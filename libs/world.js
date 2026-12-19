@@ -1,0 +1,118 @@
+import terrain, { index } from './chunk-data.js'
+
+export const radius = 5
+const key = (x, z) => x + ',' + z
+
+export function createWorld (seed, mesh) {
+  const generate = terrain(seed)
+  const columns = new Map()
+  const dirty = new Set()
+  let cx, cz, queue
+
+  function column (x, z) {
+    const id = key(x, z)
+    let entry = columns.get(id)
+    if (!entry) {
+      entry = { x, z, data: generate(x, z), drawn: false }
+      columns.set(id, entry)
+    }
+    return entry
+  }
+
+  function center (x, z) {
+    cx = x
+    cz = z
+    queue = []
+    for (const [id, c] of columns) {
+      const d = Math.hypot(c.x - cx, c.z - cz)
+      if (d > radius + 1) {
+        c.drawn = false
+        dirty.delete(c)
+      }
+      if (d > radius + 2) columns.delete(id)
+    }
+    for (let i = -radius; i <= radius; i++) {
+      for (let j = -radius; j <= radius; j++) {
+        const d = i * i + j * j
+        if (d <= radius * radius && !columns.get(key(x + i, z + j))?.drawn) {
+          queue.push({ x: x + i, z: z + j, d })
+        }
+      }
+    }
+    queue.sort((a, b) => b.d - a.d)
+  }
+
+  function change (x, y, z, block) {
+    column(x >> 4, z >> 4).data[index(x, y, z)] = block
+    // A corner edit also affects diagonal neighbors' ambient occlusion.
+    for (let i = (x - 1) >> 4; i <= (x + 1) >> 4; i++) {
+      for (let j = (z - 1) >> 4; j <= (z + 1) >> 4; j++) {
+        const c = columns.get(key(i, j))
+        if (c?.drawn) dirty.add(c)
+      }
+    }
+  }
+
+  function shuffle ([px, py, pz]) {
+    const inside = (x, y, z) => y >= 0 && y < 32 &&
+      (x + 0.5 - px) ** 2 + (y + 0.5 - py) ** 2 + (z + 0.5 - pz) ** 2 <= 400
+    const sample = p => Math.floor(p + Math.random() * 40 - 20)
+    // Bounded rejection sampling handles empty sky and solid interiors.
+    for (let n = 0; n < 512; n++) {
+      const x = sample(px), y = sample(py), z = sample(pz)
+      if (!inside(x, y, z)) continue
+      const value = column(x >> 4, z >> 4).data[index(x, y, z)]
+      if (!value) continue
+      const start = Math.floor(Math.random() * 27)
+      for (let k = 0; k < 27; k++) {
+        const i = (start + k) % 27
+        const a = x + i % 3 - 1
+        const b = y + Math.floor(i / 3) % 3 - 1
+        const c = z + Math.floor(i / 9) - 1
+        if (!inside(a, b, c) || column(a >> 4, c >> 4).data[index(a, b, c)]) continue
+        change(x, y, z, 0)
+        change(a, b, c, value)
+        return
+      }
+    }
+  }
+
+  function build (c, base) {
+    return mesh(input => {
+      for (let z = -1; z <= 16; z++) {
+        const j = c.z + (z >> 4)
+        const left = column(c.x - 1, j).data
+        const mid = column(c.x, j).data
+        const right = column(c.x + 1, j).data
+        for (let y = base - 1; y <= base + 16; y++) {
+          const offset = ((z + 1) * 18 + y - base + 1) * 18
+          if (y < 0 || y >= 32) {
+            input.fill(0, offset, offset + 18)
+            continue
+          }
+          const row = index(0, y, z)
+          input[offset] = left[row + 15]
+          input.set(mid.subarray(row, row + 16), offset + 1)
+          input[offset + 17] = right[row]
+        }
+      }
+    })
+  }
+
+  return function next (eye, chaos) {
+    const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
+    if (x !== cx || z !== cz) center(x, z)
+    if (chaos) shuffle(eye)
+    const job = queue[queue.length - 1]
+    let c
+    if (dirty.size && (!job || job.d > 4)) {
+      c = dirty.values().next().value
+      dirty.delete(c)
+    } else if (job) {
+      queue.pop()
+      c = column(job.x, job.z)
+    } else return null
+    c.drawn = true
+    return { x: c.x, z: c.z, meshes: [build(c, 0), build(c, 16)], more: !!(dirty.size || queue.length) }
+  }
+}

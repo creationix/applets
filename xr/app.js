@@ -51,7 +51,7 @@ function onButtonClicked () {
   }
 }
 
-let drawScene
+let scene
 
 // Called when we've successfully acquired a XRSession. In response we
 // will set up the necessary session state and kick off the frame loop.
@@ -78,7 +78,9 @@ async function onSessionStarted (session) {
   gl.enable(gl.CULL_FACE)
   gl.cullFace(gl.BACK)
 
-  drawScene = await makeScene(gl)
+  const ready = await makeScene(gl)
+  if (session !== xrSession) return ready.dispose()
+  scene = ready
 
   // Get a reference space, which is required for querying poses. In this
   // case an 'local' reference space means that all poses will be relative
@@ -100,12 +102,14 @@ function onSessionEnded (event) {
 
   // In this simple case discard the WebGL context too, since we're not
   // rendering anything else to the screen with it.
+  scene?.dispose()
+  scene = null
   gl = null
 }
 
 const V = mat4.create()
 const VP = mat4.create()
-const position = new Float32Array([10, 3, 8])
+const position = new Float32Array([8.5, 9, 14.5])
 const eyePos = new Float32Array(3)
 const light1Pos = new Float32Array(3)
 const light2Pos = new Float32Array(3)
@@ -135,19 +139,23 @@ function onXRFrame (time, frame) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, glLayer.framebuffer)
 
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    vec3.add(eyePos, mat4.getTranslation(eyePos, pose.transform.matrix), position)
+    scene.update(eyePos)
+    for (let i = 0; i < 2; i++) {
+      const source = session.inputSources[i]
+      const hand = source && frame.getPose(source.targetRaySpace, xrRefSpace)
+      const light = i ? light2Pos : light1Pos
+      if (hand) vec3.add(light, mat4.getTranslation(light, hand.transform.matrix), position)
+      else vec3.copy(light, eyePos)
+    }
     for (const view of pose.views) {
       const { x, y, width, height } = glLayer.getViewport(view)
       gl.viewport(x, y, width, height)
-      mat4.multiply(VP, view.projectionMatrix, mat4.translate(V, view.transform.inverse.matrix, vec3.negate([], position)))
+      mat4.copy(V, view.transform.inverse.matrix)
+      V[12] = V[13] = V[14] = 0
+      mat4.multiply(VP, view.projectionMatrix, V)
       vec3.add(eyePos, mat4.getTranslation(eyePos, view.transform.matrix), position)
-      const poses = [light1Pos,light2Pos]
-      for (let i = 0; i < poses.length && i < session.inputSources.length; i++) {
-        const lightPos = poses[i]
-        const inputSource = session.inputSources[i]
-        vec3.add(lightPos, mat4.getTranslation(lightPos, frame.getPose(inputSource.targetRaySpace, xrRefSpace).transform.matrix), position)
-
-      }
-      drawScene(VP, { eyePos, light1Pos, light2Pos })
+      scene.draw(VP, { eyePos, light1Pos, light2Pos })
     }
   }
   updateWhenIdle()

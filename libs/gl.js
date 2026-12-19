@@ -206,8 +206,15 @@ export function createArrayTexture (gl, w, h, d, img) {
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT)
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT)
-  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, w, h, d)
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1 + Math.floor(Math.log2(w)), gl.RGBA8, w, h, d + 1)
   gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, w, h, d, gl.RGBA, gl.UNSIGNED_BYTE, img)
+  // A mottled evergreen tile in the extra layer above the original atlas.
+  const leaves = new Uint8Array(w * h * 4)
+  for (let i = 0; i < w * h; i++) {
+    const shade = ((i * 12347 ^ i * 713) >>> 4) % 45
+    leaves.set([41 + shade, 89 + shade, 47 + shade, 255], i * 4)
+  }
+  gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, d, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, leaves)
   gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, null)
   return texture

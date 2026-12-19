@@ -29,7 +29,8 @@ const frag = `#version 300 es
   uniform samplerCube cubemap;
 
   void main (void) {
-    fragColor = texture(cubemap, texCoord);
+    float horizon = smoothstep(0.0, 0.38, normalize(texCoord).y);
+    fragColor = mix(vec4(0.74, 0.84, 0.92, 1.0), texture(cubemap, texCoord), horizon);
   }
 `
 
@@ -67,7 +68,15 @@ export default async function makeSky (gl, url) {
    */
   const cubemap = createCubeMap(gl, await skyImage)
 
-  return drawSky
+  return {
+    draw: drawSky,
+    dispose () {
+      gl.deleteProgram(programInfo.program)
+      gl.deleteTexture(cubemap)
+      gl.deleteBuffer(bufferInfo.indices)
+      gl.deleteBuffer(bufferInfo.attribs.position.buffer)
+    }
+  }
 
   /**
    * Draw the skybox

@@ -25,8 +25,7 @@ let width
 /** @type {number} Height of viewport in pixels */
 let height
 const ctx = canvas.getContext('webgl2', {
-  antialias: true,
-  preserveDrawingBuffer: true
+  antialias: true
 })
 if (!ctx) throw new Error('Problem getting webgl2 context')
 const gl = ctx
@@ -39,7 +38,7 @@ gl.enable(gl.DEPTH_TEST)
 gl.enable(gl.CULL_FACE)
 gl.cullFace(gl.BACK)
 
-makeScene(gl).then(drawScene => {
+makeScene(gl).then(scene => {
   // Auto resize canvas to fit in the window and have proper perspective.
   function resize() {
     width = window.innerWidth
@@ -66,8 +65,8 @@ makeScene(gl).then(drawScene => {
     get y() { return move.KeyQ - move.KeyE - move.joyZ },
     get speed() { return move.ControlLeft ? 0.008 : 0.004 },
     get fov() { return move.ControlLeft ? 75 : 60 },
-    rotateY: 0,
-    rotateX: 0
+    rotateY: 25,
+    rotateX: -12
   }
 
   window.onkeydown = evt => {
@@ -118,14 +117,12 @@ makeScene(gl).then(drawScene => {
 
   let gamepadInterval
   window.addEventListener('gamepadconnected', evt => {
-    console.log({ gamepadconnected: evt })
     if (!gamepadInterval) {
       gamepadInterval = setInterval(checkGamepad, 33)
     }
   })
 
   window.addEventListener('gamepaddisconnected', evt => {
-    console.log({ gamepaddisconnected: evt })
     if (gamepadInterval) {
       clearInterval(gamepadInterval)
       gamepadInterval = undefined
@@ -143,7 +140,6 @@ makeScene(gl).then(drawScene => {
     move.joyY = Math.abs(y1) > 0.2 ? -y1 : 0
     const l = gamepad.buttons[6].value
     const r = gamepad.buttons[7].value
-    console.log(l,r,l > 0.2 ? l : 0,r > 0.2 ? r : 0)
     move.joyZ = (l > 0.2 ? l : 0)-(r > 0.2 ? r : 0)
   }
 
@@ -209,8 +205,8 @@ makeScene(gl).then(drawScene => {
 
   let time = Date.now()
 
-  const position = vec3.create()
-  vec3.set(position, 10, 4.5, 8)
+  const position = new Float64Array(3)
+  vec3.set(position, 16.5, 16, 25)
 
   const T = vec3.create()
   const Q = quat.create()
@@ -218,7 +214,7 @@ makeScene(gl).then(drawScene => {
   window.requestAnimationFrame(render)
   function render() {
     const now = Date.now()
-    const delta = time - now
+    const delta = Math.max(-100, time - now)
     time = now
     const dist = delta * move.speed
     const ry = move.rotateY * Math.PI / 180
@@ -233,13 +229,14 @@ makeScene(gl).then(drawScene => {
     quat.rotateY(Q, Q, ry)
     quat.rotateX(Q, Q, rx)
 
-    mat4.fromRotationTranslation(V, Q, position)
+    mat4.fromQuat(V, Q)
 
     mat4.perspective(P, move.fov * Math.PI / 180, width / height, 0.1, 1000)
 
     mat4.multiply(V, P, mat4.invert(V, V))
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    drawScene(V, { light1Pos: position, light2Pos: [8, 20, 8], eyePos: position })
+    scene.update(position)
+    scene.draw(V, { light1Pos: position, light2Pos: [position[0] + 40, 100, position[2] + 30], eyePos: position })
     updateWhenIdle()
 
     window.requestAnimationFrame(render)

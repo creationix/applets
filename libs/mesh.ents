@@ -1,248 +1,236 @@
-// Greedy mesher for one 16×16×16 chunk. The host copies voxels in, calls
-// generate_mesh, and reads packed vertices out. Layout matches the old JS mesher:
-// each vertex is x, y, z, and a float that holds the packed face bits.
+// Mesher for one 16×16×16 chunk. Corner AO is computed per unit face, then
+// greedy merging keeps a rectangle only while every face has the same AO.
+// Each vertex is x, y, z, and a float holding texture, UV, normal, and AO.
+// bits: texture 0-5, v 6-10, u 11-15, normal 16-18, ao 19-20
 
 export memory 32
 
 def size = 16
-def voxels = 4096
-def face_count = 256
-def max_floats = 294912
-def block_count = 18
+def glass = 8
+def max_verts = 82944
 
-data chunk = mut [0:u16; 4096]
-data faces = mut [0:u8; 256]
-data mesh = mut [0.0:f32; 294912]
+type Vertex = (x: f32, y: f32, z: f32, meta: f32)
+
+// Host voxels are x | y << 4 | z << 8, the same order as [z][y][x].
+data chunk = mut [[[0:u16; 18]; 18]; 18]
+data cells = mut [[0:u32; size]; size]    // ao << 8 | texture + 1
+data mesh = mut [(x: 0.0, y: 0.0, z: 0.0, meta: 0.0):Vertex; max_verts]
 global mesh_len: u32 = 0
 
-// Face textures, in blockNames order: right, left, top, bottom, front, back.
-data face_tex = [
-  1:u8, 1, 0, 2, 1, 1,          // barrel
-  1, 1, 3, 2, 1, 1,             // barrelOpen
-  4, 4, 5, 5, 4, 4,             // bookshelf
-  26, 26, 26, 26, 26, 26,       // cobblestone
-  29, 29, 27, 5, 28, 29,        // craftingTable
-  13, 13, 13, 13, 13, 13,       // dirt
-  18, 18, 17, 17, 18, 19,       // furnace
-  18, 18, 17, 17, 18, 20,       // furnaceOn
-  16, 16, 16, 16, 16, 16,       // glass
-  12, 12, 11, 13, 12, 12,       // grass
-  15, 15, 14, 14, 15, 15,       // hay
-  25, 25, 23, 5, 24, 25,        // loom
-  22, 22, 21, 21, 22, 22,       // musicBox
-  6, 6, 7, 7, 6, 6,             // oakLog
-  5, 5, 5, 5, 5, 5,             // oakPlanks
-  31, 31, 30, 30, 31, 31,       // pumpkin
-  10, 10, 10, 10, 10, 10,       // stone
-  8, 8, 9, 9, 8, 8              // strippedOak
+// Face textures in blockNames order: right, left, top, bottom, front, back.
+data textures = [
+  [1:u8, 1, 0, 2, 1, 1],
+  [1, 1, 3, 2, 1, 1],
+  [4, 4, 5, 5, 4, 4],
+  [26, 26, 26, 26, 26, 26],
+  [29, 29, 27, 5, 28, 29],
+  [13, 13, 13, 13, 13, 13],
+  [18, 18, 17, 17, 18, 19],
+  [18, 18, 17, 17, 18, 20],
+  [16, 16, 16, 16, 16, 16],
+  [12, 12, 11, 13, 12, 12],
+  [15, 15, 14, 14, 15, 15],
+  [25, 25, 23, 5, 24, 25],
+  [22, 22, 21, 21, 22, 22],
+  [6, 6, 7, 7, 6, 6],
+  [5, 5, 5, 5, 5, 5],
+  [31, 31, 30, 30, 31, 31],
+  [10, 10, 10, 10, 10, 10],
+  [8, 8, 9, 9, 8, 8],
+  [32, 32, 32, 32, 32, 32]
 ]
 
-def glass_kind = 8
+// A slice walks a along the first face axis and b along the second.
+// out is the step to the voxel in front of the face. u runs along b on the
+// first four sides and along a on the last two; a set flip runs that UV back.
+def back = 0xffffffff
+
+type Side = (out: u32, flip_u: bool, flip_v: bool)
+data sides: *[6]Side = [
+  (out: 1, flip_u: true, flip_v: true),
+  (out: back, flip_u: false, flip_v: true),
+  (out: 1, flip_u: false, flip_v: false),
+  (out: back, flip_u: true, flip_v: false),
+  (out: 1, flip_u: false, flip_v: true),
+  (out: back, flip_u: true, flip_v: true)
+]
 
 export func chunk_ptr() -> u32 => chunk as u32
 export func mesh_ptr() -> u32 => mesh as u32
 
-func kind_of(voxel: u16) -> u32 => ((voxel >> 5) - 1) as u32
-
-func trans_of(kind: u32) -> u32 => if kind == glass_kind { 1 } else { 0 }
-
-func texture_of(kind: u32, face: u32) -> u8 {
-  let i = kind * 6 + face
-  assert i < 108
-  return face_tex[i]
+func kind_of(voxel: u16) -> u32#19 {
+  let kind = (voxel >> 5) as u32 - 1
+  assert kind < 19
+  return kind
 }
 
-func voxel_at(x: u32, y: u32, z: u32, x_shift: u32, y_shift: u32, z_shift: u32) -> u16 {
-  let i = (x << x_shift) | (y << y_shift) | (z << z_shift)
-  assert i < voxels
-  return chunk[i]
+// Offset by one so wrapped -1 and 16 address the neighboring halo.
+func voxel_at(side: u32#6, slice: u32, a: u32, b: u32) -> u16 {
+  let i = slice + 1
+  let j = a + 1
+  let k = b + 1
+  assert i < 18 && j < 18 && k < 18
+  return chunk[k][j][i] when side < 2
+  return chunk[j][i][k] when side < 4
+  return chunk[i][k][j]
 }
 
-func face_at(i: u32) -> u8 {
-  assert i < face_count
-  return faces[i]
+func is_glass(voxel: u16) -> bool => voxel != 0 && kind_of(voxel) == glass
+
+func opaque(side: u32#6, slice: u32, a: u32, b: u32) -> u32 {
+  let voxel = voxel_at(side, slice, a, b)
+  return (voxel != 0 && kind_of(voxel) != glass) as u32
 }
 
-func set_face(i: u32, value: u8) {
-  assert i < face_count
-  faces[i] = value
+// da and db are 1 or back, toward the corner being shaded.
+func corner_ao(side: u32#6, front: u32, a: u32, b: u32, da: u32, db: u32) -> u32 {
+  let side_a = opaque(side, front, a + da, b)
+  let side_b = opaque(side, front, a, b + db)
+  return 0 when side_a + side_b == 2
+  return 3 - side_a - side_b - opaque(side, front, a + da, b + db)
 }
 
-func push_vert(x: u32, y: u32, z: u32, meta: u32) {
-  let i0 = mesh_len
-  let i1 = i0 + 1
-  let i2 = i0 + 2
-  let i3 = i0 + 3
-  assert i0 < max_floats
-  assert i1 < max_floats
-  assert i2 < max_floats
-  assert i3 < max_floats
-  mesh[i0] = x to f32
-  mesh[i1] = y to f32
-  mesh[i2] = z to f32
-  mesh[i3] = meta to f32
-  mesh_len = i0 + 4
+func face_ao(side: u32#6, front: u32, a: u32, b: u32) -> u32 {
+  return corner_ao(side, front, a, b, back, back)
+    | corner_ao(side, front, a, b, 1, back) << 2
+    | corner_ao(side, front, a, b, back, 1) << 4
+    | corner_ao(side, front, a, b, 1, 1) << 6
 }
 
-func push_quad(
-  ax: u32, ay: u32, az: u32, am: u32,
-  bx: u32, by: u32, bz: u32, bm: u32,
-  cx: u32, cy: u32, cz: u32, cm: u32,
-  dx: u32, dy: u32, dz: u32, dm: u32,
-  ex: u32, ey: u32, ez: u32, em: u32,
-  fx: u32, fy: u32, fz: u32, fm: u32
-) {
-  push_vert(ax, ay, az, am)
-  push_vert(bx, by, bz, bm)
-  push_vert(cx, cy, cz, cm)
-  push_vert(dx, dy, dz, dm)
-  push_vert(ex, ey, ez, em)
-  push_vert(fx, fy, fz, fm)
+// Frame bits: u near 0, u near 1, v near 0, v near 1. A set bit means more glass.
+func glass_edges(side: u32#6, slice: u32, a: u32, b: u32) -> u32 {
+  let (_, flip_u, flip_v) = sides[side]
+  let a0 = is_glass(voxel_at(side, slice, a + back, b)) as u32
+  let a1 = is_glass(voxel_at(side, slice, a + 1, b)) as u32
+  let b0 = is_glass(voxel_at(side, slice, a, b + back)) as u32
+  let b1 = is_glass(voxel_at(side, slice, a, b + 1)) as u32
+  let (u0, u1, v0, v1) = if side < 4 { (b0, b1, a0, a1) } else { (a0, a1, b0, b1) }
+  let us = if flip_u { u1 | u0 << 1 } else { u0 | u1 << 1 }
+  let vs = if flip_v { v1 | v0 << 1 } else { v0 | v1 << 1 }
+  return us | vs << 2
 }
 
-func emit_face(slice: u32, y: u32, z: u32, h: u32, d: u32, face: u32, face_index: u32) {
-  if face_index == 0 {
-    let n = 0:u32 << 20
-    push_quad(
-      slice + 1, y, z, n | ((d << 15) | (h << 10)) | face,
-      slice + 1, y + h, z, n | (d << 15) | face,
-      slice + 1, y, z + d, n | (h << 10) | face,
-      slice + 1, y, z + d, n | (h << 10) | face,
-      slice + 1, y + h, z, n | (d << 15) | face,
-      slice + 1, y + h, z + d, n | face
-    )
-  } elif face_index == 1 {
-    let n = 1:u32 << 20
-    push_quad(
-      slice, y, z, n | (h << 10) | face,
-      slice, y, z + d, n | ((d << 15) | (h << 10)) | face,
-      slice, y + h, z, n | face,
-      slice, y + h, z, n | face,
-      slice, y, z + d, n | ((d << 15) | (h << 10)) | face,
-      slice, y + h, z + d, n | (d << 15) | face
-    )
-  } elif face_index == 2 {
-    let n = 2:u32 << 20
-    push_quad(
-      z, slice + 1, y, n | face,
-      z, slice + 1, y + h, n | (h << 10) | face,
-      z + d, slice + 1, y, n | (d << 15) | face,
-      z + d, slice + 1, y, n | (d << 15) | face,
-      z, slice + 1, y + h, n | (h << 10) | face,
-      z + d, slice + 1, y + h, n | ((d << 15) | (h << 10)) | face
-    )
-  } elif face_index == 3 {
-    let n = 3:u32 << 20
-    push_quad(
-      z, slice, y, n | (d << 15) | face,
-      z + d, slice, y, n | face,
-      z, slice, y + h, n | ((d << 15) | (h << 10)) | face,
-      z, slice, y + h, n | ((d << 15) | (h << 10)) | face,
-      z + d, slice, y, n | face,
-      z + d, slice, y + h, n | (h << 10) | face
-    )
-  } elif face_index == 4 {
-    let n = 4:u32 << 20
-    push_quad(
-      y, z, slice + 1, n | (d << 10) | face,
-      y + h, z, slice + 1, n | ((h << 15) | (d << 10)) | face,
-      y, z + d, slice + 1, n | face,
-      y, z + d, slice + 1, n | face,
-      y + h, z, slice + 1, n | ((h << 15) | (d << 10)) | face,
-      y + h, z + d, slice + 1, n | (h << 15) | face
-    )
-  } else {
-    let n = 5:u32 << 20
-    push_quad(
-      y, z, slice, n | ((h << 15) | (d << 10)) | face,
-      y, z + d, slice, n | (h << 15) | face,
-      y + h, z, slice, n | (d << 10) | face,
-      y + h, z, slice, n | (d << 10) | face,
-      y, z + d, slice, n | (h << 15) | face,
-      y + h, z + d, slice, n | face
-    )
+type Quad = (side: u32#6, slice: u32, a: u32, b: u32, h: u32, d: u32, cell: u32)
+
+func vertex(q: Quad, far_a: bool, far_b: bool, ao: u32) -> Vertex {
+  let (out, flip_u, flip_v) = sides[q.side]
+  let s = (q.slice + (out == 1) as u32) to f32
+  let a = (if far_a { q.a + q.h } else { q.a }) to f32
+  let b = (if far_b { q.b + q.d } else { q.b }) to f32
+  let (far_u, far_v, w, t) = if q.side < 4 { (far_b, far_a, q.d, q.h) } else { (far_a, far_b, q.h, q.d) }
+  let u = if far_u != flip_u { w } else { 0 }
+  let v = if far_v != flip_v { t } else { 0 }
+  let low = (q.cell & 255) - 1
+  if low == 16 { low = 1 << 23 | glass_edges(q.side, q.slice, q.a, q.b) }
+  let meta = (low | v << 6 | u << 11 | q.side << 16 | ao << 19) to f32
+  return (s, a, b, meta) when q.side < 2
+  return (b, s, a, meta) when q.side < 4
+  return (a, b, s, meta)
+}
+
+func push(v: Vertex) {
+  if let slot = &mesh[mesh_len] {
+    slot.* = v
+    mesh_len += 1
   }
 }
 
-func draw_side(slice: u32, x_shift: u32, y_shift: u32, z_shift: u32, face_sign: i32, face_index: u32) {
-  for z in size {
-    for y in size {
-      let i = y | (z << 4)
-      let self = voxel_at(slice, y, z, x_shift, y_shift, z_shift)
-      if self == 0 {
-        set_face(i, 0)
-        continue
-      }
-      let nx = slice as i32 + face_sign
-      let next: u16 = 0
-      if nx >= 0 && nx < 16 {
-        next = voxel_at(nx as u32, y, z, x_shift, y_shift, z_shift)
-      }
-      let kind = kind_of(self)
-      assert kind < block_count
-      if next != 0 {
-        let next_kind = kind_of(next)
-        assert next_kind < block_count
-        if trans_of(kind) >= trans_of(next_kind) {
-          set_face(i, 0)
-          continue
-        }
-      }
-      set_face(i, texture_of(kind, face_index) + 1)
+func push_quad(q: Quad) {
+  let ao = q.cell >> 8
+  let (a00, a10, a01, a11) = (ao & 3, ao >> 2 & 3, ao >> 4 & 3, ao >> 6)
+  let near = vertex(q, false, false, a00)
+  let far = vertex(q, true, true, a11)
+  let p = vertex(q, true, false, a10)
+  let r = vertex(q, false, true, a01)
+  if q.side % 2 == 1 { (p, r) = (r, p) }
+  if a00 + a11 > a01 + a10 {
+    push(near) push(p) push(far)
+    push(near) push(far) push(r)
+  } else {
+    push(near) push(p) push(r)
+    push(r) push(p) push(far)
+  }
+}
+
+func row_same(b: u32, a: u32, end: u32, cell: u32) -> bool {
+  return false when b >= size
+  for c in cells[b][a..end] ?? [] { return false when c != cell }
+  return true
+}
+
+func draw_slice(side: u32#6, slice: u32) {
+  let front = slice + sides[side].out
+  for b in size {
+    cells[b][..] = 0
+    for a in size {
+      let self = voxel_at(side, slice, a, b)
+      continue when self == 0
+      let next = voxel_at(side, front, a, b)
+      continue when next != 0 && (is_glass(self) || !is_glass(next))
+      cells[b][a] = face_ao(side, front, a, b) << 8 | textures[kind_of(self)][side] as u32 + 1
     }
   }
 
-  for z in size {
-    for y in size {
-      let i = y | (z << 4)
-      let marked = face_at(i)
-      if marked == 0 { continue }
-
-      let h: u32 = 0
-      while y + h < size {
-        if face_at(i + h) != marked { break }
-        h += 1
-      }
-
-      let d: u32 = 0
-      while z + d < size {
-        let good = true
-        for hh in h {
-          if face_at(i + hh + (d << 4)) != marked {
-            good = false
-            break
-          }
+  for b in size {
+    for a in size {
+      let cell = cells[b][a]
+      continue when cell == 0
+      let a1 = a + 1
+      let b1 = b + 1
+      if cell & 255 != 17 {
+        while a1 < size {
+          assert a1 < size
+          break when cells[b][a1] != cell
+          a1 += 1
         }
-        if !good { break }
-        for hh in h {
-          set_face(i + hh + (d << 4), 0)
-        }
-        d += 1
+        while b1 < size && row_same(b1, a, a1, cell) { b1 += 1 }
       }
-
-      emit_face(slice, y, z, h, d, (marked - 1) as u32, face_index)
+      let row = b
+      while row < b1 {
+        assert row < size
+        cells[row][a..a1] = 0
+        row += 1
+      }
+      push_quad((side, slice, a, b, h: a1 - a, d: b1 - b, cell))
     }
   }
 }
 
 export func generate_mesh() -> u32 {
   mesh_len = 0
-  for x in size { draw_side(x, 0, 4, 8, 1, 0) }
-  for x in size { draw_side(x, 0, 4, 8, -1, 1) }
-  for y in size { draw_side(y, 4, 8, 0, 1, 2) }
-  for y in size { draw_side(y, 4, 8, 0, -1, 3) }
-  for z in size { draw_side(z, 8, 0, 4, 1, 4) }
-  for z in size { draw_side(z, 8, 0, 4, -1, 5) }
-  return mesh_len
+  for side in 6 {
+    for slice in size { draw_slice(side, slice) }
+  }
+  return mesh_len * 4
+}
+
+func clear() {
+  for z in 18 {
+    for y in 18 { chunk[z][y][..] = 0 }
+  }
 }
 
 test "an empty chunk has no vertices" {
-  chunk[..] = 0
+  clear()
   assert generate_mesh() == 0
 }
 
 test "one stone block makes six quads" {
-  chunk[..] = 0
-  chunk[0] = (17 << 5) | 24
+  clear()
+  chunk[1][1][1] = 17 << 5 | 24
   assert generate_mesh() == 144
+}
+
+test "a solid stone chunk still merges to six quads" {
+  clear()
+  for z in size {
+    for y in size { chunk[z + 1][y + 1][1..17] = 17 << 5 | 24 }
+  }
+  assert generate_mesh() == 144
+}
+test "solid neighbors hide every boundary face" {
+  for z in 18 {
+    for y in 18 { chunk[z][y][..] = 17 << 5 | 24 }
+  }
+  assert generate_mesh() == 0
 }

@@ -1,13 +1,8 @@
-import data from './chunk-data.js'
-import generateMesh, { loadMesher } from './mesh.js'
-import { blockNames } from './blocks.js'
-
+import { radius } from './world.js'
 import {
   createArrayTexture,
-  createBuffer,
   createProgram,
   loadImage,
-  setBuffersAndAttributes,
   setUniforms
 } from './gl.js'
 
@@ -15,111 +10,179 @@ const vert = `#version 300 es
   precision highp float;
 
   uniform mat4 viewProjection;
+  uniform vec3 offset;
 
   in vec4 data;
 
   out vec3 uv;
   out vec3 normal;
   out vec3 position;
+  out float ao;
+  flat out int glassEdges;
 
   void main(void) {
-    gl_Position = viewProjection * vec4(data.xyz, 1.0);
+    gl_Position = viewProjection * vec4(data.xyz + offset, 1.0);
 
     int meta = int(data.w);
-    int ni = meta >> 20;
+    int ni = (meta >> 16) & 7;
     int ns = 1-(ni & 1)*2;
-    uv = vec3((meta >> 15) & 0x1f, (meta >> 10) & 0x1f, meta & 0x3ff);
+    uv = vec3((meta >> 11) & 31, (meta >> 6) & 31, meta & 63);
     normal = (ni&4)==4 ? vec3(0,0,ns) : (ni&2)==2 ? vec3(0,ns,0) : vec3(ns,0,0);
-    position = data.xyz;
+    position = data.xyz + offset;
+    ao = 0.35 + 0.65 * float((meta >> 19) & 3) / 3.0;
+    glassEdges = -1;
+    if ((meta >> 23) != 0) {
+      glassEdges = meta & 15;
+      uv.z = 16.0;
+    }
   }
 `
 
 const frag = `#version 300 es
-  precision highp float;
+  precision mediump float;
 
   uniform highp sampler2DArray blocks;
   uniform vec3 light1Pos;
   uniform vec3 light2Pos;
-  uniform vec3 eyePos;
 
   in vec3 uv;
   in vec3 normal;
   in vec3 position;
+  in float ao;
+  flat in int glassEdges;
 
   out vec4 outColor;
 
   void main(void) {
+    if (glassEdges >= 0) {
+      float edge = 1.0 / 16.0;
+      bool left = uv.x < edge;
+      bool right = uv.x >= 1.0 - edge;
+      bool low = uv.y < edge;
+      bool high = uv.y >= 1.0 - edge;
+      bool keep = (left && (glassEdges & 1) == 0) || (right && (glassEdges & 2) == 0) || (low && (glassEdges & 4) == 0) || (high && (glassEdges & 8) == 0);
+      if ((left || right || low || high) && !keep) discard;
+    }
     vec4 textureColor = texture(blocks, uv);
     if (textureColor.a < 0.5) {
       discard;
     }
-    float ambient = .2;
-
-    vec3 lightDir = normalize(light1Pos - position);
-    float diff = max(dot(normal, lightDir), 0.0)*.6;
-    vec3 viewDir = normalize(eyePos - position);
-    vec3 reflectDir = reflect(-lightDir, normal);
-    float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32.)*.2;
-    float light1 = diff + spec;
-    
-    lightDir = normalize(light2Pos - position);
-    diff = max(dot(normal, lightDir), 0.0)*.6;
-    reflectDir = reflect(-lightDir, normal);
-    spec = pow(max(dot(viewDir, reflectDir), 0.0), 32.)*.2;
-    float light2 = diff + spec;
-
-    outColor = vec4(vec3(ambient + light1 + light2),1) * textureColor;
-    // outColor = vec4(normal * 0.5 + 0.5, 1);
+    float hemi = normal.y * 0.5 + 0.5;
+    vec3 ambient = mix(vec3(0.30, 0.27, 0.24), vec3(0.52, 0.58, 0.66), hemi);
+    float light1 = max(dot(normal, normalize(light1Pos - position)), 0.0) * 0.42;
+    float light2 = max(dot(normal, normalize(light2Pos - position)), 0.0) * 0.50;
+    vec3 color = (ambient + light1 + light2) * ao * textureColor.rgb;
+    float fog = smoothstep(36.0, 68.0, length(position.xz));
+    outColor = vec4(mix(color, vec3(0.74, 0.84, 0.92), fog), 1.0);
   }
 `
 
 /** Block textures image */
 const img = loadImage('../imgs/minecraft-block-textures.webp')
-// const img2 = loadImage('../imgs/blank.avif')
 
-/**
- * @param {WebGL2RenderingContext} gl
- */
-export default async function makeChunk(gl) {
-  await loadMesher()
-  const programInfo = createProgram(gl, vert, frag)
-  const bufferInfo = createBuffer(gl, programInfo.attributes, { data: generateMesh(data) })
-  const blocks = createArrayTexture(gl, 16, 16, 32, await img)
-  // const border = createArrayTexture(gl, 16, 16, 32, await img2)
-
-  setInterval(() => {
-    let i
-    do { i = Math.floor(Math.random() * 4096) } while (!data[i])
-    let x = (i >> 0) & 15
-    let y = (i >> 4) & 15
-    let z = (i >> 8) & 15
-    do {
-      x = Math.min(16, Math.max(0, x + Math.floor(Math.random() * 3) - 1))
-      y = Math.min(16, Math.max(0, y + Math.floor(Math.random() * 3) - 1))
-      z = Math.min(16, Math.max(0, z + Math.floor(Math.random() * 3) - 1))
-    } while (data[x | (y << 4) | (z << 8)])
-    data[x | (y << 4) | (z << 8)] = data[i]
-    data[i] = 0
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, bufferInfo.attribs.data.buffer)
-    const newMesh = generateMesh(data)
-    bufferInfo.numElements = newMesh.length >> 2
-    gl.bufferData(gl.ARRAY_BUFFER, newMesh, gl.STATIC_DRAW)
-    gl.bindBuffer(gl.ARRAY_BUFFER, null)
-  }, 100)
-
-  return drawChunk
-
-  /**
-   * Draw the chunk
-   * @param {Float32Array} viewProjection
-   */
-  function drawChunk(viewProjection, { eyePos, light1Pos, light2Pos }) {
-    gl.useProgram(programInfo.program)
-    setUniforms(gl, programInfo.uniforms, { viewProjection, blocks, eyePos, light1Pos, light2Pos })
-    setBuffersAndAttributes(gl, bufferInfo)
-    gl.drawArrays(gl.TRIANGLES, 0, bufferInfo.numElements)
-    // setUniforms(gl, programInfo.uniforms, { blocks: border, position })
-    // gl.drawArrays(gl.LINES, 0, bufferInfo.numElements)
+// Test a 16³ box against each clip plane using its most positive corner.
+function visible (m, x, y, z) {
+  for (let axis = 0; axis < 3; axis++) {
+    for (let sign = -1; sign <= 1; sign += 2) {
+      const a = m[3] + sign * m[axis]
+      const b = m[7] + sign * m[axis + 4]
+      const c = m[11] + sign * m[axis + 8]
+      if (a * x + b * y + c * z + m[15] + sign * m[axis + 12] +
+          16 * (Math.max(a, 0) + Math.max(b, 0) + Math.max(c, 0)) < 0) return false
+    }
   }
+  return true
+}
+
+export default async function makeWorld (gl) {
+  const { program, attributes, uniforms } = createProgram(gl, vert, frag)
+  const blocks = createArrayTexture(gl, 16, 16, 32, await img)
+  const seed = new URLSearchParams(location.search).get('seed') || 'craft'
+  const worker = new Worker(new URL('./terrain-worker.js', import.meta.url), { type: 'module' })
+  const columns = new Map()
+  const offset = new Float32Array(3)
+  const light1Pos = new Float32Array(3)
+  const light2Pos = new Float32Array(3)
+  let cx, cz, pending, busy = false, more = true
+  let lastShuffle = performance.now()
+
+  worker.onmessage = ({ data }) => {
+    pending = data
+    more = !!data?.more
+    busy = false
+  }
+
+  function release (column) {
+    for (const part of column.parts) if (part) gl.deleteBuffer(part.buffer)
+  }
+
+  // One request in flight and at most one column uploaded per frame, even in VR.
+  function update (eye) {
+    if (busy) return
+    if (pending) {
+      const { x, z, meshes } = pending
+      const id = x + ',' + z
+      if (columns.has(id)) release(columns.get(id))
+      const parts = meshes.map(vertices => {
+        if (!vertices.length) return null
+        const buffer = gl.createBuffer()
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+        gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
+        return { buffer, count: vertices.length / 4 }
+      })
+      columns.set(id, { x, z, parts })
+      pending = null
+    }
+    const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
+    if (x !== cx || z !== cz) {
+      cx = x
+      cz = z
+      more = true
+      for (const [id, column] of columns) {
+        if (Math.hypot(column.x - x, column.z - z) > radius + 1) {
+          release(column)
+          columns.delete(id)
+        }
+      }
+    }
+    const now = performance.now()
+    const chaos = now - lastShuffle >= 200
+    if (!more && !chaos) return
+    if (chaos) lastShuffle = now
+    busy = true
+    worker.postMessage({ seed, eye, chaos })
+  }
+
+  function draw (viewProjection, positions) {
+    const { eyePos } = positions
+    for (let i = 0; i < 3; i++) {
+      light1Pos[i] = positions.light1Pos[i] - eyePos[i]
+      light2Pos[i] = positions.light2Pos[i] - eyePos[i]
+    }
+    gl.useProgram(program)
+    setUniforms(gl, uniforms, { viewProjection, blocks, light1Pos, light2Pos })
+    const location = attributes.data.location
+    gl.enableVertexAttribArray(location)
+    for (const { x, z, parts } of columns.values()) {
+      offset[0] = x * 16 - eyePos[0]
+      offset[2] = z * 16 - eyePos[2]
+      for (let i = 0; i < 2; i++) {
+        const part = parts[i]
+        offset[1] = i * 16 - eyePos[1]
+        if (!part || !visible(viewProjection, ...offset)) continue
+        gl.uniform3fv(uniforms.offset.location, offset)
+        gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer)
+        gl.vertexAttribPointer(location, 4, gl.FLOAT, false, 0, 0)
+        gl.drawArrays(gl.TRIANGLES, 0, part.count)
+      }
+    }
+  }
+
+  function dispose () {
+    worker.terminate()
+    for (const column of columns.values()) release(column)
+    gl.deleteProgram(program)
+    gl.deleteTexture(blocks)
+  }
+  return { draw, update, dispose }
 }

@@ -1,27 +1,13 @@
-import generateMeshJs from './gen-chunk-mesh.js'
-
-/** @type {(chunk: Uint16Array) => Float32Array} */
-let generate = generateMeshJs
-
-/** Load the Encantis mesher. Falls back to the JS mesher if wasm cannot start. */
+// One instance per worker. Copy the result before the next call reuses it.
 export async function loadMesher () {
-  try {
-    const bytes = await (await fetch(new URL('./mesh.wasm', import.meta.url))).arrayBuffer()
-    const { memory, chunk_ptr, mesh_ptr, generate_mesh } = (await WebAssembly.instantiate(bytes)).instance.exports
-    generate = chunk => {
-      new Uint16Array(memory.buffer, chunk_ptr(), 4096).set(chunk)
-      const n = generate_mesh()
-      return new Float32Array(memory.buffer, mesh_ptr(), n).slice()
-    }
-  } catch {
-    generate = generateMeshJs
+  const response = await fetch(new URL('./mesh.wasm', import.meta.url))
+  if (!response.ok) throw new Error('Cannot load mesh.wasm')
+  const { memory, chunk_ptr, mesh_ptr, generate_mesh } =
+    (await WebAssembly.instantiate(await response.arrayBuffer())).instance.exports
+  const input = new Uint16Array(memory.buffer, chunk_ptr(), 18 ** 3)
+  return fill => {
+    fill(input)
+    const n = generate_mesh()
+    return new Float32Array(memory.buffer, mesh_ptr(), n).slice()
   }
-}
-
-/**
- * @param {Uint16Array} chunk
- * @returns {Float32Array}
- */
-export default function generateMesh (chunk) {
-  return generate(chunk)
 }

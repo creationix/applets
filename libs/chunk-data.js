@@ -1,152 +1,141 @@
-import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
 import { blocks } from './blocks.js'
-/*
+import { simplex2 } from './noise.js'
 
-Pull block out of toolbag using controller (small haptic feedback)
-  Press joypad to toggle toolbag and move to select device
-  this also has smooth snapping and light haptic feedback
-  grid of tools is zoomed bigger in middle and maybe curves back in 3d space
-  press gripper to clone an item from the toolbar
-block tracks controller smoothly, maybe smaller than 100% or less than 100% opacity.
-an in-air grid of blue vertices glows near block and fades away
-when the block is near an aligned position it grows to proper size, grows more opaque and even moved into aligned position
-with tiny haptic feedback
-if close to grid when let go, snap fully into place with stronger haptic
-if not close, drift in space slowly and slow to a stop.
-pressing trigger while still gripped will clone/stamp a block to nearest grid "can" be removed by grabbing them with gripper
-*/
+const tile = {}
+for (const [name, block] of Object.entries(blocks)) tile[name] = ((block.index + 1) << 5) | 24
+const { stone, grass, dirt, oakLog, oakPlanks, cobblestone, glass, leaves, pumpkin } = tile
 
-// Block Orientations
-// top can be up, down, east, west, north, south
-// front can be any of the 4 touching whatever up is.
-// 24 total orientations
-// 5 bits can store all combinations
-// 10 bits left for block type index (1024 "total" in system)
+// Each column holds two stacked chunks, with contiguous horizontal rows.
+export const index = (x, y, z) => (x & 15) + (z & 15) * 16 + y * 256
 
-/* base 6
-0 east
-1 west
-2 up
-3 down
-4 south
-5 north
+export default function terrain (seed) {
+  let key = 2166136261
+  for (const c of seed) key = Math.imul(key ^ c.codePointAt(0), 16777619)
+  function random (x, z, salt) {
+    let h = key ^ Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ salt
+    h = Math.imul(h ^ (h >>> 16), 0x7feb352d)
+    h = Math.imul(h ^ (h >>> 15), 0x846ca68b)
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+  }
 
-      02 03 04 05
-      12 13 14 15
-20 21       24 25
-30 31       34 35
-40 41 42 43
-50 51 52 53
+  const dx = random(0, 0, 73) * 10000
+  const dz = random(0, 0, 91) * 10000
+  function ridge (x, z) {
+    x += dx
+    z += dz
+    return 9 + 6 * simplex2(x / 57, z / 57) + 3 * simplex2(x / 21, z / 21) +
+      4 * Math.max(0, simplex2(x / 32, z / 32)) ** 2
+  }
 
-n cannot be paired with either of:
-  a = n - (n % 2)
-  b = a + 1
+  // Keep clearings away from district edges. Adjacent columns can reconstruct
+  // the same landmark and clip it to their bounds in any generation order.
+  function landmark (x, z) {
+    const i = Math.round((x - 8) / 64)
+    const j = Math.round((z - 8) / 64)
+    if (!i && !j) return { x: 8, z: 8, y: 8, type: 0 }
+    const cx = 8 + i * 64 + Math.floor(random(i, j, 1) * 25) - 12
+    const cz = 8 + j * 64 + Math.floor(random(i, j, 2) * 25) - 12
+    return { x: cx, z: cz, y: Math.round(ridge(cx, cz)), type: Math.floor(random(i, j, 3) * 3) }
+  }
 
-00 east
-01 west
-02 up
-03 down
-04 south
-05 north
+  function height (x, z, site) {
+    // Extend the starting meadow toward the Fly camera, even on steep seeds.
+    let distance = Math.hypot(x - site.x, z - site.z)
+    if (site.x === 8 && site.z === 8) {
+      distance = Math.min(distance, Math.hypot(x - 15, z - 22) + 1)
+    }
+    const t = Math.max(0, Math.min(1, (distance - 7) / 12))
+    return Math.round(site.y + (ridge(x, z) - site.y) * t * t * (3 - 2 * t))
+  }
 
-*/
-
-/**
- * @param {number} d direction index (0=+x 1=-x 2=+y 3=-y 4=+z 5=-z)
- * @returns {[number,number,number`]}
- */
-function directionToNormal (d) {
-  const s = (d & 1) ? -1 : 1
-  return (d & 4) ? [0, 0, s] : (d & 2) ? [0, s, 0] : [s, 0, 0]
-}
-
-/**
- * @param {number} o orientation index from 0-31 mapping to the 24 different block orientations.
- * @returns {[number,number]} direction indices of top and front of block.
- */
-function orientationToDirections (o) {
-  o += 2
-  return [(o / 6) | 0, o % 6]
-}
-
-/**
- * @param {number} o orientation index from 0-31 mapping to the 24 different block orientations.
- * @returns {[[number,number,number],[number,number,number]]}
- */
-function orientationToNormals (o) {
-  return orientationToDirections(o).map(directionToNormal)
-}
-
-// Face Orientations
-// Each face can be rotated 4 directions in 90 degree clockwise increments
-// down faces down for sides, down faces front for top and bottom.
-// 2 bits for face rotation.
-// 10 bits for texture index
-// 6 bits free
-
-// 5 bits for orientation, rest for type
-const chunk = new Uint16Array(16 * 16 * 16)
-
-function setBlocks (chunk, x, y, z, w, h, d, block, orientation = 24) {
-  const blockIndex = block.index + 1
-  for (let i = x; i < x + w; i++) {
-    for (let j = y; j < y + h; j++) {
-      for (let k = z; k < z + d; k++) {
-        chunk[i + j * 16 + k * 256] = (blockIndex << 5) | orientation
+  return function generate (cx, cz) {
+    const data = new Uint16Array(8192)
+    const left = cx * 16
+    const back = cz * 16
+    function put (x, y, z, value) {
+      if (x >= left && x < left + 16 && z >= back && z < back + 16 && y >= 0 && y < 32) {
+        data[index(x, y, z)] = value
       }
     }
+    for (let z = back; z < back + 16; z++) {
+      for (let x = left; x < left + 16; x++) {
+        const site = landmark(x, z)
+        const h = height(x, z, site)
+        const u = x - site.x
+        const v = z - site.z
+        const path = site.type === 0 && v >= 3 && v < 14 && Math.abs(u - Math.round(Math.sin((v - 3) / 3))) <= 1
+        for (let y = 0; y <= h; y++) {
+          data[index(x, y, z)] = y < h - 2 ? stone : y < h || path ? dirt : grass
+        }
+        if (Math.abs(u) <= 6 && Math.abs(v) <= 6) {
+          const stack = (y, value) => put(x, site.y + y, z, value)
+          if (site.type === 0) cottage(u, v, stack)
+          else if (site.type === 1) tower(u, v, stack)
+          else arch(u, v, stack)
+        }
+      }
+    }
+    // Include tree centers just beyond the boundary for overhanging branches.
+    for (let i = cx * 2 - 1; i <= cx * 2 + 2; i++) {
+      for (let j = cz * 2 - 1; j <= cz * 2 + 2; j++) {
+        if (random(i, j, 4) > 0.48) continue
+        const x = i * 8 + 1 + Math.floor(random(i, j, 5) * 6)
+        const z = j * 8 + 1 + Math.floor(random(i, j, 6) * 6)
+        const site = landmark(x, z)
+        if (Math.hypot(x - 15, z - 22) < 10) continue
+        if (Math.hypot(x - site.x, z - site.z) < 12 || (Math.abs(x - site.x) < 5 && z > site.z && z < site.z + 18)) continue
+        const h = height(x, z, site)
+        const top = h + 5 + Math.floor(random(i, j, 7) * 4)
+        for (let y = h + 1; y <= top; y++) {
+          const r = y < h + 3 ? -1 : y === top ? 0 : y >= top - 2 || y === h + 4 ? 1 : 2
+          for (let a = -r; a <= r; a++) {
+            for (let b = -r; b <= r; b++) {
+              if (a * a + b * b <= r * r + 1) put(x + a, y, z + b, leaves)
+            }
+          }
+          if (y < top) put(x, y, z, oakLog)
+        }
+      }
+    }
+    return data
   }
 }
 
-setBlocks(chunk, 0, 0, 0, 16, 1, 16, blocks.stone)
-setBlocks(chunk, 0, 1, 0, 16, 1, 16, blocks.dirt)
-setBlocks(chunk, 0, 2, 0, 5, 1, 16, blocks.grass)
-setBlocks(chunk, 14, 2, 0, 2, 1, 16, blocks.grass)
-setBlocks(chunk, 5, 2, 0, 9, 1, 4, blocks.grass)
-setBlocks(chunk, 5, 2, 11, 9, 1, 5, blocks.grass)
-setBlocks(chunk, 5, 2, 4, 9, 1, 7, blocks.cobblestone)
-setBlocks(chunk, 5, 3, 4, 1, 5, 1, blocks.oakLog)
-setBlocks(chunk, 5, 3, 10, 1, 5, 1, blocks.oakLog)
-setBlocks(chunk, 13, 3, 4, 1, 5, 1, blocks.oakLog)
-setBlocks(chunk, 13, 3, 10, 1, 5, 1, blocks.oakLog)
-setBlocks(chunk, 5, 3, 5, 1, 2, 5, blocks.strippedOak)
-setBlocks(chunk, 5, 6, 5, 1, 2, 5, blocks.strippedOak)
-setBlocks(chunk, 5, 8, 6, 1, 1, 3, blocks.strippedOak)
-setBlocks(chunk, 5, 9, 7, 1, 1, 1, blocks.strippedOak)
-setBlocks(chunk, 5, 5, 5, 1, 1, 5, blocks.glass)
-setBlocks(chunk, 6, 3, 4, 1, 5, 1, blocks.oakPlanks)
-setBlocks(chunk, 12, 3, 4, 1, 5, 1, blocks.oakPlanks)
-setBlocks(chunk, 7, 3, 4, 5, 1, 1, blocks.oakPlanks)
-setBlocks(chunk, 7, 6, 4, 5, 2, 1, blocks.oakPlanks)
-setBlocks(chunk, 7, 4, 4, 5, 2, 1, blocks.glass)
-setBlocks(chunk, 6, 3, 10, 1, 5, 1, blocks.oakPlanks)
-setBlocks(chunk, 12, 3, 10, 1, 5, 1, blocks.oakPlanks)
-setBlocks(chunk, 7, 3, 10, 5, 1, 1, blocks.oakPlanks)
-setBlocks(chunk, 7, 6, 10, 5, 2, 1, blocks.oakPlanks)
-setBlocks(chunk, 7, 4, 10, 5, 2, 1, blocks.glass)
-setBlocks(chunk, 7, 6, 10, 5, 2, 1, blocks.oakPlanks)
-setBlocks(chunk, 1, 3, 2, 1, 1, 1, blocks.pumpkin)
-setBlocks(chunk, 2, 3, 4, 1, 1, 1, blocks.pumpkin)
-setBlocks(chunk, 3, 3, 3, 1, 1, 1, blocks.pumpkin)
-setBlocks(chunk, 2, 3, 2, 1, 1, 1, blocks.pumpkin)
-setBlocks(chunk, 4, 3, 1, 1, 1, 1, blocks.pumpkin)
-setBlocks(chunk, 6, 3, 5, 2, 2, 3, blocks.hay)
-setBlocks(chunk, 8, 3, 5, 1, 1, 1, blocks.barrel)
-setBlocks(chunk, 6, 3, 8, 1, 1, 1, blocks.barrelOpen)
-setBlocks(chunk, 6, 3, 9, 2, 3, 1, blocks.bookshelf)
-setBlocks(chunk, 9, 3, 9, 1, 1, 1, blocks.furnace)
-setBlocks(chunk, 10, 3, 9, 1, 1, 1, blocks.furnaceOn)
-setBlocks(chunk, 11, 3, 9, 1, 1, 1, blocks.musicBox)
-setBlocks(chunk, 11, 3, 5, 1, 1, 1, blocks.loom)
-setBlocks(chunk, 12, 3, 5, 1, 1, 1, blocks.craftingTable)
-
-export default chunk
-
-if (import.meta.main) {
-  for (let i = 0; i < 32; i++) {
-    const [t, f] = orientationToNormals(i)
-    // console.log(i, orientationToDirections(i))
-    if (vec3.dot(t, f)) continue
-    console.log(i, t, f)
+function cottage (u, v, stack) {
+  const a = Math.abs(u)
+  const b = Math.abs(v)
+  if (a <= 4 && b <= 3) {
+    stack(0, cobblestone)
+    if (a === 4 || b === 3) {
+      for (let y = 1; y <= (b === 3 ? 8 - a : 4); y++) {
+        if (v === 3 && !u && y <= 2) continue
+        const window = (y === 2 || y === 3) && (a === 4 ? b <= 1 : a === 2)
+        stack(y, a === 4 && b === 3 ? oakLog : window ? glass : oakPlanks)
+      }
+    }
+    if (v === -2 && a <= 3) stack(1, [tile.craftingTable, tile.furnaceOn, tile.bookshelf, tile.barrel][a])
   }
+  if (a <= 5 && b <= 4) stack(9 - a, tile.strippedOak)
+  if (u === 3 && v === -2) for (let y = 2; y <= 9; y++) stack(y, cobblestone)
+  if (u === -4 && v === 5 || u === -3 && v === 4) stack(1, pumpkin)
+}
+
+function tower (u, v, stack) {
+  const r = Math.max(Math.abs(u), Math.abs(v))
+  if (r === 3) {
+    for (let y = 1; y <= 10; y++) {
+      if (u === 0 && v === 3 && y <= 2) continue
+      stack(y, (u === 0 || v === 0) && y % 4 === 3 ? glass : cobblestone)
+    }
+  }
+  if (r <= 4) stack(11, stone)
+  if (r === 4 && (u + v) % 2 === 0) stack(12, cobblestone)
+}
+
+function arch (u, v, stack) {
+  if (Math.abs(v) > 1 || Math.abs(u) > 6) return
+  const a = Math.abs(u)
+  const base = [8, 8, 7, 6, 4, 1, 1][a]
+  for (let y = base; y <= 10 - Math.floor(a * a / 8); y++) stack(y, stone)
+  stack(11 - Math.floor(a * a / 8), grass)
 }
