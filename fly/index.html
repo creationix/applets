@@ -97,6 +97,75 @@
       bottom: 50px;
     }
 
+    #gamepad {
+      position: absolute;
+      z-index: 110;
+      pointer-events: none;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: max(18px, env(safe-area-inset-bottom));
+      width: max-content;
+      max-width: calc(100% - 24px);
+      padding: 10px 15px;
+      border: 1px solid #ffffff42;
+      border-radius: 9px;
+      background: rgba(14, 21, 25, .88);
+      box-shadow: 0 3px 0 #0006;
+      color: white;
+      font: 600 14px/1 system-ui, sans-serif;
+    }
+
+    #gamepad:not([hidden]) {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 17px;
+    }
+
+    .touch #gamepad {
+      top: max(12px, env(safe-area-inset-top));
+      bottom: auto;
+    }
+
+    #gamepad span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    #gamepad:not(.walking) .walk-only,
+    #gamepad.walking .flight-only {
+      display: none;
+    }
+
+    #gamepad kbd {
+      display: grid;
+      place-items: center;
+      height: 25px;
+      min-width: 25px;
+      padding: 0 4px;
+      border-radius: 50%;
+      border: 1px solid #ffffff70;
+      box-shadow: 0 2px 0 #0009;
+      background: #374349;
+      font: 750 12px system-ui, sans-serif;
+    }
+
+    #gamepad .flight-only kbd { border-radius: 5px 5px 9px 9px; }
+    #gamepad .mode { color: #ffdb73; }
+    #gamepad .jump { color: #9af3ad; }
+    #gamepad kbd.active { background: #bcf59c; color: #172e21; }
+
+    @media (max-width: 580px) {
+      #gamepad:not([hidden]) {
+        max-width: min(320px, 96%);
+        gap: 7px 12px;
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+    }
+
     #update {
       position: absolute;
       top: max(12px, env(safe-area-inset-top));
@@ -113,6 +182,15 @@
 
 <body>
   <script type="module" src="app.js"></script>
+  <aside id="gamepad" aria-label="Gamepad controls" hidden>
+    <span><kbd>LS</kbd> Move</span>
+    <span><kbd>RS</kbd> Look</span>
+    <span><kbd>L3</kbd> <span data-speed>Boost</span></span>
+    <span><kbd class="mode">Y</kbd> <span data-mode>Walk</span></span>
+    <span class="walk-only"><kbd class="jump">A</kbd> Jump</span>
+    <span class="flight-only"><kbd>LT</kbd> Descend</span>
+    <span class="flight-only"><kbd>RT</kbd> Ascend</span>
+  </aside>
   <div id="arrows">
     <div id="up">⥣</div>
     <div id="down">⥥</div>

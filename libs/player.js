@@ -1,0 +1,80 @@
+// Feet are centered on X/Z. Sweep the leading face through every crossed
+// voxel plane, resolving axes separately so diagonal motion slides along walls.
+const radius = 0.28
+const headroom = 0.16
+const epsilon = 1e-6
+const gravity = 33
+const jumpSpeed = 9.2 // About 1.28 blocks high and 0.56 seconds airborne.
+
+export function makePlayer (solid, x, y, z) {
+  const feet = [x, y, z]
+  const eye = new Float64Array([x, y + 1.62, z])
+  const low = [-radius, 0, -radius]
+  const high = [radius, 1.62 + headroom, radius]
+  const cell = [0, 0, 0]
+  let velocity = 0
+  let grace = 0
+  let buffered = 0
+  let jumpHeld = false
+
+  function queueJump () {
+    buffered = 0.1
+  }
+
+  function sweep (axis, delta) {
+    if (!delta) return 0
+    const sign = Math.sign(delta)
+    const edge = feet[axis] + (sign > 0 ? high : low)[axis]
+    const a = (axis + 1) % 3
+    const b = (axis + 2) % 3
+    const end = edge + delta
+    for (let plane = sign > 0 ? Math.ceil(edge - epsilon) : Math.floor(edge + epsilon);
+      sign * (end - plane) > 0; plane += sign) {
+      cell[axis] = sign > 0 ? plane : plane - 1
+      for (cell[a] = Math.floor(feet[a] + low[a] + epsilon); cell[a] < feet[a] + high[a] - epsilon; cell[a]++) {
+        for (cell[b] = Math.floor(feet[b] + low[b] + epsilon); cell[b] < feet[b] + high[b] - epsilon; cell[b]++) {
+          if (solid(cell[0], cell[1], cell[2])) return plane - edge
+        }
+      }
+    }
+    return delta
+  }
+
+  // dx/dz include physical room movement. A numeric flight delta disables gravity.
+  function move (seconds, dx, dz, jump, flight = null, height = 1.62) {
+    if (flight !== null) {
+      velocity = grace = buffered = 0
+    } else if (jump && !jumpHeld) queueJump()
+    jumpHeld = jump
+    if (solid(Math.floor(feet[0]), Math.floor(feet[1]), Math.floor(feet[2]))) {
+      buffered = 0
+      return
+    }
+    const growth = Math.max(0.2, height) + headroom - high[1]
+    high[1] += growth > 0 ? sweep(1, growth) : growth
+    const steps = Math.max(1, Math.ceil(seconds * 90), Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) * 4))
+    const dt = seconds / steps
+    for (let i = 0; i < steps; i++) {
+      // Accept a tap just before landing or within 70 ms of leaving a ledge.
+      if (buffered > 0 && (grace > 0 || (velocity <= 0 && sweep(1, -0.0001) === 0))) {
+        velocity = jumpSpeed
+        grace = buffered = 0
+      }
+      grace = Math.max(0, grace - dt)
+      buffered = Math.max(0, buffered - dt)
+      feet[0] += sweep(0, dx / steps)
+      feet[2] += sweep(2, dz / steps)
+      const previous = velocity
+      if (flight === null) velocity = Math.max(-32, velocity - gravity * dt)
+      const requested = flight === null ? (previous + velocity) * 0.5 * dt : flight / steps
+      const dy = sweep(1, requested)
+      feet[1] += dy
+      if (flight === null && dy !== requested && requested < 0) grace = 0.07
+      if (dy !== requested) velocity = 0
+    }
+    eye[0] = feet[0]
+    eye[1] = feet[1] + high[1] - headroom
+    eye[2] = feet[2]
+  }
+  return { eye, move, queueJump }
+}

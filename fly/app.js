@@ -1,3 +1,5 @@
+import { makeGamepad } from './gamepad.js'
+import { makePlayer } from '../libs/player.js'
 import makeScene from '../libs/scene.js'
 import * as mat4 from '../vendor/gl-matrix-3.3.0/mat4.js'
 import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
@@ -50,7 +52,10 @@ makeScene(gl).then(scene => {
   window.onresize = resize
   resize()
 
+  let flying = true
   const move = {
+    ShiftLeft: 0,
+    ShiftRight: 0,
     KeyQ: 0,
     KeyE: 0,
     KeyW: 0,
@@ -63,13 +68,17 @@ makeScene(gl).then(scene => {
     get z() { return move.KeyW - move.KeyS + move.joyY },
     get x() { return move.KeyA - move.KeyD - move.joyX },
     get y() { return move.KeyQ - move.KeyE - move.joyZ },
-    get speed() { return move.ControlLeft ? 0.008 : 0.004 },
-    get fov() { return move.ControlLeft ? 75 : 60 },
     rotateY: 25,
     rotateX: -12
   }
 
   window.onkeydown = evt => {
+    if (evt.code === 'Space') {
+      evt.preventDefault()
+      if (!flying && !evt.repeat) player.queueJump()
+      return
+    }
+    if (evt.code === 'KeyF' && !evt.repeat) flying = !flying
     if (typeof move[evt.code] !== 'number') return
     evt.preventDefault()
     if (evt.repeat) return
@@ -115,33 +124,7 @@ makeScene(gl).then(scene => {
     document.body.requestFullscreen()
   }
 
-  let gamepadInterval
-  window.addEventListener('gamepadconnected', evt => {
-    if (!gamepadInterval) {
-      gamepadInterval = setInterval(checkGamepad, 33)
-    }
-  })
-
-  window.addEventListener('gamepaddisconnected', evt => {
-    if (gamepadInterval) {
-      clearInterval(gamepadInterval)
-      gamepadInterval = undefined
-    }
-  })
-
-  let gx2 = 0, gy2 = 0
-  function checkGamepad() {
-    var [gamepad] = navigator.getGamepads();
-    const [x1, y1, x2, y2] = gamepad.axes
-    if (Math.abs(x2) > 0.2 || Math.abs(y2) > 0.2) {
-      onDrag(x2 * 10, y2 * 10)
-    }
-    move.joyX = Math.abs(x1) > 0.2 ? x1 : 0
-    move.joyY = Math.abs(y1) > 0.2 ? -y1 : 0
-    const l = gamepad.buttons[6].value
-    const r = gamepad.buttons[7].value
-    move.joyZ = (l > 0.2 ? l : 0)-(r > 0.2 ? r : 0)
-  }
+  const gamepad = makeGamepad(document.getElementById('gamepad'))
 
   /** @type {{[id:number]:{clientX:number,clientY:number,isRotate:boolean}}} */
   const touches = {}
@@ -149,6 +132,7 @@ makeScene(gl).then(scene => {
   window.addEventListener('touchstart', evt => {
     if (!touch) {
       touch = true
+      document.body.classList.add('touch')
       document.getElementById('arrows').style.display = 'block'
       document.getElementById('fly').style.display = 'block'
     }
@@ -203,27 +187,37 @@ makeScene(gl).then(scene => {
     }
   })
 
-  let time = Date.now()
+  window.addEventListener('blur', () => {
+    for (const key of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight']) move[key] = 0
+  })
 
-  const position = new Float64Array(3)
-  vec3.set(position, 16.5, 16, 25)
+  let time = performance.now()
+
+  const player = makePlayer(scene.solid, 16.5, 16 - 1.62, 25)
+  const position = player.eye
 
   const T = vec3.create()
   const Q = quat.create()
 
   window.requestAnimationFrame(render)
   function render() {
-    const now = Date.now()
-    const delta = Math.max(-100, time - now)
+    const now = performance.now()
+    const delta = Math.min(100, now - time)
     time = now
-    const dist = delta * move.speed
+    const pad = gamepad.poll()
+    if (pad.toggle) flying = !flying
+    if (pad.jump && !flying) player.queueJump()
+    gamepad.display(flying)
+    onDrag(pad.lookX * delta * 0.36, pad.lookY * delta * 0.24)
+    const fast = pad.fast || move.ShiftLeft || move.ShiftRight
+    const dist = -delta * (fast ? 0.007 : 0.004)
     const ry = move.rotateY * Math.PI / 180
     const rx = move.rotateX * Math.PI / 180
 
-    // Movement is enabled when pointer is locked
-    const l = vec3.length(vec3.set(T, move.x, move.y, move.z))
+    const l = vec3.length(vec3.set(T, move.x - pad.x, flying ? move.y - pad.lift : 0, move.z + pad.z))
     if (l > 1) vec3.scale(T, T, 1 / l)
-    vec3.scaleAndAdd(position, position, vec3.rotateY(T, T, [0, 0, 0], ry), dist)
+    vec3.rotateY(T, T, [0, 0, 0], ry)
+    player.move(delta / 1000, T[0] * dist, T[2] * dist, false, flying ? T[1] * dist : null)
 
     quat.identity(Q)
     quat.rotateY(Q, Q, ry)
@@ -231,7 +225,7 @@ makeScene(gl).then(scene => {
 
     mat4.fromQuat(V, Q)
 
-    mat4.perspective(P, move.fov * Math.PI / 180, width / height, 0.1, 1000)
+    mat4.perspective(P, 60 * Math.PI / 180, width / height, 0.1, 1000)
 
     mat4.multiply(V, P, mat4.invert(V, V))
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)

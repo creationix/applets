@@ -6,6 +6,7 @@ export default async function makeScene (gl) {
   const world = await makeWorld(gl)
   return {
     update: world.update,
+    solid: world.solid,
     draw (viewProjection, positions) {
       world.draw(viewProjection, positions)
       sky.draw(viewProjection)

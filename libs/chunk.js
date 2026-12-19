@@ -120,7 +120,7 @@ export default async function makeWorld (gl) {
   function update (eye) {
     if (busy) return
     if (pending) {
-      const { x, z, meshes } = pending
+      const { x, z, meshes, occupancy } = pending
       const id = x + ',' + z
       if (columns.has(id)) release(columns.get(id))
       const parts = meshes.map(vertices => {
@@ -130,7 +130,7 @@ export default async function makeWorld (gl) {
         gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
         return { buffer, count: vertices.length / 4 }
       })
-      columns.set(id, { x, z, parts })
+      columns.set(id, { x, z, parts, occupancy })
       pending = null
     }
     const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
@@ -184,5 +184,11 @@ export default async function makeWorld (gl) {
     gl.deleteProgram(program)
     gl.deleteTexture(blocks)
   }
-  return { draw, update, dispose }
+  function solid (x, y, z) {
+    if (y < 0) return true
+    const column = columns.get(Math.floor(x / 16) + ',' + Math.floor(z / 16))
+    if (!column) return true
+    return y < 32 && !!(column.occupancy[(x & 15) + (z & 15) * 16] & (1 << y))
+  }
+  return { draw, update, dispose, solid }
 }

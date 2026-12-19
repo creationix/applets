@@ -20,3 +20,24 @@ five columns of the camera. GPU buffers are released beyond six columns
 and voxel data beyond seven. A nearby block moves into adjacent air every
 200 ms when a suitable pair exists within 20 blocks of the camera.
 These edits disappear when their voxel data is evicted.
+
+## Player movement
+
+In Fly, press F to switch between flight and walking. Hold Shift to run or
+fly faster. Press Space to jump while walking. All movement respects solid
+blocks, including glass and foliage. Unloaded columns block movement until
+their meshes arrive.
+
+In XR, use the left thumbstick to walk relative to your view, click it to
+toggle running, and press A on the right controller to jump. Physical steps
+also collide with the terrain. Gravity acts on the virtual floor, so crouching
+still changes your eye height.
+
+## Standard gamepads in Fly
+
+Press a controller button to let the browser detect it. The on-screen guide
+shows the available actions and lights up as you use them. Use the left stick
+to move and the right stick to look. Click the left stick (L3) to toggle
+running or flight boost. Press Y (Triangle) to switch between walking and
+flight. A (Cross) jumps while walking. LT and RT (L2 and R2) descend and
+ascend while flying. Other layouts use the standard button positions.

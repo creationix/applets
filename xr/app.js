@@ -1,3 +1,4 @@
+import { makeMovement } from './movement.js'
 import makeScene from '../libs/scene.js'
 import * as mat4 from '../vendor/gl-matrix-3.3.0/mat4.js'
 import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
@@ -51,7 +52,7 @@ function onButtonClicked () {
   }
 }
 
-let scene
+let scene, movement
 
 // Called when we've successfully acquired a XRSession. In response we
 // will set up the necessary session state and kick off the frame loop.
@@ -81,6 +82,7 @@ async function onSessionStarted (session) {
   const ready = await makeScene(gl)
   if (session !== xrSession) return ready.dispose()
   scene = ready
+  movement = makeMovement(scene.solid)
 
   // Get a reference space, which is required for querying poses. In this
   // case an 'local' reference space means that all poses will be relative
@@ -104,12 +106,12 @@ function onSessionEnded (event) {
   // rendering anything else to the screen with it.
   scene?.dispose()
   scene = null
+  movement = null
   gl = null
 }
 
 const V = mat4.create()
 const VP = mat4.create()
-const position = new Float32Array([8.5, 9, 14.5])
 const eyePos = new Float32Array(3)
 const light1Pos = new Float32Array(3)
 const light2Pos = new Float32Array(3)
@@ -139,6 +141,7 @@ function onXRFrame (time, frame) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, glLayer.framebuffer)
 
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    const position = movement(time, pose, session.inputSources)
     vec3.add(eyePos, mat4.getTranslation(eyePos, pose.transform.matrix), position)
     scene.update(eyePos)
     for (let i = 0; i < 2; i++) {

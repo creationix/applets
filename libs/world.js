@@ -70,6 +70,8 @@ export function createWorld (seed, mesh) {
         const b = y + Math.floor(i / 3) % 3 - 1
         const c = z + Math.floor(i / 9) - 1
         if (!inside(a, b, c) || column(a >> 4, c >> 4).data[index(a, b, c)]) continue
+        // Leave room for the player and movement during the worker round trip.
+        if (Math.abs(a + 0.5 - px) < 2 && Math.abs(c + 0.5 - pz) < 2) continue
         change(x, y, z, 0)
         change(a, b, c, value)
         return
@@ -113,6 +115,11 @@ export function createWorld (seed, mesh) {
       c = column(job.x, job.z)
     } else return null
     c.drawn = true
-    return { x: c.x, z: c.z, meshes: [build(c, 0), build(c, 16)], more: !!(dirty.size || queue.length) }
+    // One bit per voxel, shared lifetime with the matching rendered column.
+    const occupancy = new Uint32Array(256)
+    for (let i = 0; i < c.data.length; i++) {
+      if (c.data[i]) occupancy[i & 255] |= 1 << (i >> 8)
+    }
+    return { x: c.x, z: c.z, occupancy, meshes: [build(c, 0), build(c, 16)], more: !!(dirty.size || queue.length) }
   }
 }
