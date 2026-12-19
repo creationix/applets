@@ -82,6 +82,7 @@ export function makeHunt (seed = Math.random() * 0xffffffff) {
       until = immune = now + 1800
       return true
     }
+    const seconds = now / 1000
     if (now >= until) game.message = ''
     game.visible.length = 0
     for (const column of columns.values()) {
@@ -90,7 +91,8 @@ export function makeHunt (seed = Math.random() * 0xffffffff) {
       for (const item of column.items) {
         if (found.has(item.id)) continue
         // The renderer and contact checks use the same moving centers.
-        const offset = item.midpoint + item.amplitude * Math.sin(now * (item.danger ? 0.95 : 1.55) + item.phase)
+        const offset = item.midpoint + item.amplitude * Math.sin(seconds * (item.danger ? 0.95 : 1.55) + item.phase)
+        item.wave = Math.sin(seconds * 3.5 + item.phase)
         item.x = item.homeX + (item.alongX ? offset : 0)
         item.z = item.homeZ + (item.alongX ? 0 : offset)
         const distance = (item.x - x) ** 2 + (item.z - z) ** 2

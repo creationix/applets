@@ -17,8 +17,20 @@ visit(14, 20, 150)
 assert.equal(hunt.score, 1)
 const spike = hunt.visible.find(item => item.id === '10,15')
 const star = hunt.visible.find(item => item.id === '6,14')
+// Check real frame increments, including a dropped frame. Rates are in blocks/s.
 const initial = [spike.x, star.x]
-visit(16, 25, 700)
+let time = 150
+for (const ms of [16, 17, 14, 33, 66, 16, 16, 17, 16, 16, 16, 16]) {
+  const previous = [spike.x, star.x, spike.wave, star.wave]
+  time += ms
+  visit(16, 25, time)
+  const dt = ms / 1000
+  assert.ok(Math.abs(spike.x - previous[0]) <= 1.9 * dt)
+  assert.ok(Math.abs(star.x - previous[1]) <= 1.06 * dt)
+  assert.ok(Math.abs(spike.wave - previous[2]) <= 3.5 * dt)
+  assert.ok(Math.abs(star.wave - previous[3]) <= 3.5 * dt)
+}
+visit(16, 25, 1200)
 assert.ok(Math.abs(spike.x - initial[0]) > 0.1)
 assert.ok(Math.abs(star.x - initial[1]) > 0.1)
 for (const c of columns.values()) {

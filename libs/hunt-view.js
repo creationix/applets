@@ -5,7 +5,7 @@ const vertex = `#version 300 es
 in vec4 item;
 uniform mat4 vp;
 uniform vec3 eye;
-uniform float time;
+in float wave;
 uniform vec4 panel;
 out vec2 uv;
 out float alpha;
@@ -19,13 +19,12 @@ void main() {
   }
   vec3 pos = item.xyz - eye;
   bool danger = item.w > 0.5;
-  float phase = time * 3.5 + item.x + item.z;
-  pos.y += danger ? 0.54 + 0.22 * abs(sin(phase)) : 1.08 + sin(phase) * 0.27;
+  pos.y += danger ? 0.54 + 0.22 * wave * wave : 1.08 + wave * 0.27;
   vec3 right = normalize(vec3(-pos.z, 0.0, pos.x) + vec3(0.0001,0,0));
   vec3 up = normalize(cross(right, pos));
-  float size = danger ? 1.65 : 2.25 + 0.08 * cos(phase);
+  float size = danger ? 1.65 : 2.25 + 0.08 * wave;
   alpha = 1.0 - smoothstep(24.0,32.0,length(pos));
-  float tilt = sin(phase) * (danger ? 0.16 : 0.23);
+  float tilt = wave * (danger ? 0.16 : 0.23);
   vec2 local = mat2(cos(tilt), sin(tilt), -sin(tilt), cos(tilt)) * (corner - 0.5);
   pos += (right * local.x + up * local.y) * size;
   gl_Position = vp * vec4(pos, 1.0);
@@ -154,11 +153,15 @@ export function makeHuntView (gl, game) {
   gl.bindVertexArray(vao)
   const buffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-  const data = new Float32Array(256 * 4)
+  const data = new Float32Array(256 * 5)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
   const loc = attributes.item.location
   gl.enableVertexAttribArray(loc)
-  gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 0, 0)
+  gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 20, 0)
+  const wave = attributes.wave.location
+  gl.enableVertexAttribArray(wave)
+  gl.vertexAttribPointer(wave, 1, gl.FLOAT, false, 20, 16)
+  gl.vertexAttribDivisor(wave, 1)
   gl.vertexAttribDivisor(loc, 1)
   gl.bindVertexArray(null)
   const atlas = sprites()
@@ -177,14 +180,15 @@ export function makeHuntView (gl, game) {
   function update () {
     count = 0
     for (const item of game.visible) {
-      const i = count++ * 4
+      const i = count++ * 5
       data[i] = item.x
       data[i + 1] = item.y
       data[i + 2] = item.z
       data[i + 3] = +item.danger
+      data[i + 4] = item.wave
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-    if (count) gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, count * 4)
+    if (count) gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, count * 5)
   }
 
   function draw (vp, { eyePos, projection }) {
@@ -195,7 +199,6 @@ export function makeHuntView (gl, game) {
     gl.depthMask(false)
     gl.uniformMatrix4fv(uniforms.vp.location, false, vp)
     gl.uniform3fv(uniforms.eye.location, eyePos)
-    gl.uniform1f(uniforms.time.location, performance.now() / 1000)
     gl.uniform4f(uniforms.panel.location, 0, 0, 0, 0)
     gl.bindTexture(gl.TEXTURE_2D, icons)
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count)
