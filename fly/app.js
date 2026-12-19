@@ -1,7 +1,14 @@
 import makeScene from '../libs/scene.js'
-import * as mat4 from '../libs/gl-matrix/src/mat4.js'
-import * as vec3 from '../libs/gl-matrix/src/vec3.js'
-import * as quat from '../libs/gl-matrix/src/quat.js'
+import * as mat4 from '../vendor/gl-matrix-3.3.0/mat4.js'
+import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
+import * as quat from '../vendor/gl-matrix-3.3.0/quat.js'
+import { setBusy, updateWhenIdle } from '../update.js'
+import { keepAwake, preventBrowserZoom, watchUpdates } from '../phone.js'
+
+preventBrowserZoom()
+keepAwake()
+watchUpdates()
+setBusy(() => document.visibilityState === 'visible')
 
 // if ('serviceWorker' in navigator) {
 //   navigator.serviceWorker.register('service-worker.js').then(function () {
@@ -233,6 +240,7 @@ makeScene(gl).then(drawScene => {
     mat4.multiply(V, P, mat4.invert(V, V))
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     drawScene(V, { light1Pos: position, light2Pos: [8, 20, 8], eyePos: position })
+    updateWhenIdle()
 
     window.requestAnimationFrame(render)
   }

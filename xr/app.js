@@ -1,6 +1,13 @@
 import makeScene from '../libs/scene.js'
-import * as mat4 from '../libs/gl-matrix/src/mat4.js'
-import * as vec3 from '../libs/gl-matrix/src/vec3.js'
+import * as mat4 from '../vendor/gl-matrix-3.3.0/mat4.js'
+import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
+import { setBusy, updateWhenIdle } from '../update.js'
+import { keepAwake, preventBrowserZoom, watchUpdates } from '../phone.js'
+
+preventBrowserZoom()
+keepAwake()
+watchUpdates()
+setBusy(() => !!xrSession)
 
 // XR globals.
 const xrButton = document.getElementById('xr-button')
@@ -89,6 +96,7 @@ async function onSessionStarted (session) {
 function onSessionEnded (event) {
   xrSession = null
   xrButton.textContent = 'Enter VR'
+  updateWhenIdle()
 
   // In this simple case discard the WebGL context too, since we're not
   // rendering anything else to the screen with it.
@@ -142,7 +150,9 @@ function onXRFrame (time, frame) {
       drawScene(VP, { eyePos, light1Pos, light2Pos })
     }
   }
+  updateWhenIdle()
 }
 
 // Start the XR application.
+updateWhenIdle()
 initXR()

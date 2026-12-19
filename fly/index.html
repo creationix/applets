@@ -3,21 +3,26 @@
 
 <head>
   <meta charset="utf-8">
-  <title>Craft Webby</title>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+  <title>Craft</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="mobile-web-app-status-bar-style" content="black">
-  <meta name="theme-color" content="#2f2">
-  <link rel="apple-touch-icon" href="/imgs/icon-flat-192.png">
-  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2f2f2f">
+  <meta name="app-update" content="manual">
+  <meta name="release" content="dev">
+  <link rel="apple-touch-icon" href="/icons/180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <style>
     * {
       box-sizing: border-box;
       touch-action: none;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html {
+      touch-action: pan-x pan-y;
     }
 
     html,
@@ -28,6 +33,14 @@
       position: absolute;
       width: 100%;
       height: 100%;
+      height: 100dvh;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+      background: #000;
+    }
+
+    canvas {
+      touch-action: none;
     }
 
     #arrows,
@@ -35,17 +48,17 @@
       display: none;
       z-index: 100;
       position: absolute;
-      bottom: 25px;
+      bottom: max(25px, env(safe-area-inset-bottom));
       height: 150px;
     }
 
     #arrows {
-      left: 25px;
+      left: max(25px, env(safe-area-inset-left));
       width: 150px;
     }
 
     #fly {
-      right: 25px;
+      right: max(25px, env(safe-area-inset-right));
       width: 100px;
     }
 
@@ -83,7 +96,19 @@
       right: 0;
       bottom: 50px;
     }
+
+    #update {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
+      z-index: 200;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+      font-size: 16px;
+    }
   </style>
+  <script type="module" src="/update.js"></script>
 </head>
 
 <body>

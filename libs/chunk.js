@@ -1,5 +1,5 @@
 import data from './chunk-data.js'
-import generateMesh from './gen-chunk-mesh.js'
+import generateMesh, { loadMesher } from './mesh.js'
 import { blockNames } from './blocks.js'
 
 import {
@@ -81,6 +81,7 @@ const img = loadImage('../imgs/minecraft-block-textures.webp')
  * @param {WebGL2RenderingContext} gl
  */
 export default async function makeChunk(gl) {
+  await loadMesher()
   const programInfo = createProgram(gl, vert, frag)
   const bufferInfo = createBuffer(gl, programInfo.attributes, { data: generateMesh(data) })
   const blocks = createArrayTexture(gl, 16, 16, 32, await img)

@@ -1,0 +1,15 @@
+{
+  "exclude": [
+    "fly/app.bundle.js",
+    "fly/app.bundle.min.js",
+    "fly/app.bundle.min.js.map",
+    "fly/service-worker.js",
+    "fly/manifest.json",
+    "static",
+    "jsconfig.json",
+    "code-budget.mjs",
+    "code-budget.json",
+    "revision.d.ts",
+    ".vscode"
+  ]
+}

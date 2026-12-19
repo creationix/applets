@@ -1,0 +1,18 @@
+{
+  "include": [
+    "fly/app.js",
+    "xr/app.js",
+    "libs",
+    "update.js",
+    "phone.js",
+    "index.html",
+    "fly/index.html",
+    "xr/index.html"
+  ],
+  "exclude": [
+    "libs/gl-matrix",
+    "libs/noise.js"
+  ],
+  "tokens": 8724,
+  "decisions": 133
+}

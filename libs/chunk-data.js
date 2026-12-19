@@ -1,4 +1,4 @@
-import * as vec3 from './gl-matrix/src/vec3.js'
+import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
 import { blocks } from './blocks.js'
 /*
 

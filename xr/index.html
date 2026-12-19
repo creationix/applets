@@ -3,23 +3,54 @@
 
 <head>
   <meta charset="utf-8">
-  <meta name='viewport' content='width=device-width, initial-scale=1, user-scalable=no'>
-  <meta name='mobile-web-app-capable' content='yes'>
-  <meta name='apple-mobile-web-app-capable' content='yes'>
-  <title>XR - craft.revision.studio</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#2f2f2f">
+  <meta name="app-update" content="manual">
+  <meta name="release" content="dev">
+  <link rel="apple-touch-icon" href="/icons/180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <title>Craft XR</title>
+  <style>
+    html, body {
+      margin: 0;
+      min-height: 100dvh;
+      background: #111;
+      color: #eee;
+      font: 18px/1.4 system-ui, sans-serif;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    header, main {
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+    button {
+      min-width: 44px;
+      min-height: 44px;
+      font-size: 16px;
+    }
+    #update {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
+      z-index: 200;
+    }
+  </style>
+  <script type="module" src="/update.js"></script>
 </head>
 
 <body>
   <header>
     <details open>
-      <summary>Revision Studio XR</summary>
+      <summary>Craft XR</summary>
       <p>
-        Create your own universe a block at a time and share the revisions!
+        Create your own universe a block at a time and share the revisions.
       </p>
       <button id="xr-button" disabled>XR not found</button>
     </details>
   </header>
-  <main style='text-align: center;'>
+  <main style="text-align: center;">
     <p>Click 'Enter VR' to see content</p>
   </main>
 

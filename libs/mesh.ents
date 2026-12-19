@@ -1,0 +1,248 @@
+// Greedy mesher for one 16×16×16 chunk. The host copies voxels in, calls
+// generate_mesh, and reads packed vertices out. Layout matches the old JS mesher:
+// each vertex is x, y, z, and a float that holds the packed face bits.
+
+export memory 32
+
+def size = 16
+def voxels = 4096
+def face_count = 256
+def max_floats = 294912
+def block_count = 18
+
+data chunk = mut [0:u16; 4096]
+data faces = mut [0:u8; 256]
+data mesh = mut [0.0:f32; 294912]
+global mesh_len: u32 = 0
+
+// Face textures, in blockNames order: right, left, top, bottom, front, back.
+data face_tex = [
+  1:u8, 1, 0, 2, 1, 1,          // barrel
+  1, 1, 3, 2, 1, 1,             // barrelOpen
+  4, 4, 5, 5, 4, 4,             // bookshelf
+  26, 26, 26, 26, 26, 26,       // cobblestone
+  29, 29, 27, 5, 28, 29,        // craftingTable
+  13, 13, 13, 13, 13, 13,       // dirt
+  18, 18, 17, 17, 18, 19,       // furnace
+  18, 18, 17, 17, 18, 20,       // furnaceOn
+  16, 16, 16, 16, 16, 16,       // glass
+  12, 12, 11, 13, 12, 12,       // grass
+  15, 15, 14, 14, 15, 15,       // hay
+  25, 25, 23, 5, 24, 25,        // loom
+  22, 22, 21, 21, 22, 22,       // musicBox
+  6, 6, 7, 7, 6, 6,             // oakLog
+  5, 5, 5, 5, 5, 5,             // oakPlanks
+  31, 31, 30, 30, 31, 31,       // pumpkin
+  10, 10, 10, 10, 10, 10,       // stone
+  8, 8, 9, 9, 8, 8              // strippedOak
+]
+
+def glass_kind = 8
+
+export func chunk_ptr() -> u32 => chunk as u32
+export func mesh_ptr() -> u32 => mesh as u32
+
+func kind_of(voxel: u16) -> u32 => ((voxel >> 5) - 1) as u32
+
+func trans_of(kind: u32) -> u32 => if kind == glass_kind { 1 } else { 0 }
+
+func texture_of(kind: u32, face: u32) -> u8 {
+  let i = kind * 6 + face
+  assert i < 108
+  return face_tex[i]
+}
+
+func voxel_at(x: u32, y: u32, z: u32, x_shift: u32, y_shift: u32, z_shift: u32) -> u16 {
+  let i = (x << x_shift) | (y << y_shift) | (z << z_shift)
+  assert i < voxels
+  return chunk[i]
+}
+
+func face_at(i: u32) -> u8 {
+  assert i < face_count
+  return faces[i]
+}
+
+func set_face(i: u32, value: u8) {
+  assert i < face_count
+  faces[i] = value
+}
+
+func push_vert(x: u32, y: u32, z: u32, meta: u32) {
+  let i0 = mesh_len
+  let i1 = i0 + 1
+  let i2 = i0 + 2
+  let i3 = i0 + 3
+  assert i0 < max_floats
+  assert i1 < max_floats
+  assert i2 < max_floats
+  assert i3 < max_floats
+  mesh[i0] = x to f32
+  mesh[i1] = y to f32
+  mesh[i2] = z to f32
+  mesh[i3] = meta to f32
+  mesh_len = i0 + 4
+}
+
+func push_quad(
+  ax: u32, ay: u32, az: u32, am: u32,
+  bx: u32, by: u32, bz: u32, bm: u32,
+  cx: u32, cy: u32, cz: u32, cm: u32,
+  dx: u32, dy: u32, dz: u32, dm: u32,
+  ex: u32, ey: u32, ez: u32, em: u32,
+  fx: u32, fy: u32, fz: u32, fm: u32
+) {
+  push_vert(ax, ay, az, am)
+  push_vert(bx, by, bz, bm)
+  push_vert(cx, cy, cz, cm)
+  push_vert(dx, dy, dz, dm)
+  push_vert(ex, ey, ez, em)
+  push_vert(fx, fy, fz, fm)
+}
+
+func emit_face(slice: u32, y: u32, z: u32, h: u32, d: u32, face: u32, face_index: u32) {
+  if face_index == 0 {
+    let n = 0:u32 << 20
+    push_quad(
+      slice + 1, y, z, n | ((d << 15) | (h << 10)) | face,
+      slice + 1, y + h, z, n | (d << 15) | face,
+      slice + 1, y, z + d, n | (h << 10) | face,
+      slice + 1, y, z + d, n | (h << 10) | face,
+      slice + 1, y + h, z, n | (d << 15) | face,
+      slice + 1, y + h, z + d, n | face
+    )
+  } elif face_index == 1 {
+    let n = 1:u32 << 20
+    push_quad(
+      slice, y, z, n | (h << 10) | face,
+      slice, y, z + d, n | ((d << 15) | (h << 10)) | face,
+      slice, y + h, z, n | face,
+      slice, y + h, z, n | face,
+      slice, y, z + d, n | ((d << 15) | (h << 10)) | face,
+      slice, y + h, z + d, n | (d << 15) | face
+    )
+  } elif face_index == 2 {
+    let n = 2:u32 << 20
+    push_quad(
+      z, slice + 1, y, n | face,
+      z, slice + 1, y + h, n | (h << 10) | face,
+      z + d, slice + 1, y, n | (d << 15) | face,
+      z + d, slice + 1, y, n | (d << 15) | face,
+      z, slice + 1, y + h, n | (h << 10) | face,
+      z + d, slice + 1, y + h, n | ((d << 15) | (h << 10)) | face
+    )
+  } elif face_index == 3 {
+    let n = 3:u32 << 20
+    push_quad(
+      z, slice, y, n | (d << 15) | face,
+      z + d, slice, y, n | face,
+      z, slice, y + h, n | ((d << 15) | (h << 10)) | face,
+      z, slice, y + h, n | ((d << 15) | (h << 10)) | face,
+      z + d, slice, y, n | face,
+      z + d, slice, y + h, n | (h << 10) | face
+    )
+  } elif face_index == 4 {
+    let n = 4:u32 << 20
+    push_quad(
+      y, z, slice + 1, n | (d << 10) | face,
+      y + h, z, slice + 1, n | ((h << 15) | (d << 10)) | face,
+      y, z + d, slice + 1, n | face,
+      y, z + d, slice + 1, n | face,
+      y + h, z, slice + 1, n | ((h << 15) | (d << 10)) | face,
+      y + h, z + d, slice + 1, n | (h << 15) | face
+    )
+  } else {
+    let n = 5:u32 << 20
+    push_quad(
+      y, z, slice, n | ((h << 15) | (d << 10)) | face,
+      y, z + d, slice, n | (h << 15) | face,
+      y + h, z, slice, n | (d << 10) | face,
+      y + h, z, slice, n | (d << 10) | face,
+      y, z + d, slice, n | (h << 15) | face,
+      y + h, z + d, slice, n | face
+    )
+  }
+}
+
+func draw_side(slice: u32, x_shift: u32, y_shift: u32, z_shift: u32, face_sign: i32, face_index: u32) {
+  for z in size {
+    for y in size {
+      let i = y | (z << 4)
+      let self = voxel_at(slice, y, z, x_shift, y_shift, z_shift)
+      if self == 0 {
+        set_face(i, 0)
+        continue
+      }
+      let nx = slice as i32 + face_sign
+      let next: u16 = 0
+      if nx >= 0 && nx < 16 {
+        next = voxel_at(nx as u32, y, z, x_shift, y_shift, z_shift)
+      }
+      let kind = kind_of(self)
+      assert kind < block_count
+      if next != 0 {
+        let next_kind = kind_of(next)
+        assert next_kind < block_count
+        if trans_of(kind) >= trans_of(next_kind) {
+          set_face(i, 0)
+          continue
+        }
+      }
+      set_face(i, texture_of(kind, face_index) + 1)
+    }
+  }
+
+  for z in size {
+    for y in size {
+      let i = y | (z << 4)
+      let marked = face_at(i)
+      if marked == 0 { continue }
+
+      let h: u32 = 0
+      while y + h < size {
+        if face_at(i + h) != marked { break }
+        h += 1
+      }
+
+      let d: u32 = 0
+      while z + d < size {
+        let good = true
+        for hh in h {
+          if face_at(i + hh + (d << 4)) != marked {
+            good = false
+            break
+          }
+        }
+        if !good { break }
+        for hh in h {
+          set_face(i + hh + (d << 4), 0)
+        }
+        d += 1
+      }
+
+      emit_face(slice, y, z, h, d, (marked - 1) as u32, face_index)
+    }
+  }
+}
+
+export func generate_mesh() -> u32 {
+  mesh_len = 0
+  for x in size { draw_side(x, 0, 4, 8, 1, 0) }
+  for x in size { draw_side(x, 0, 4, 8, -1, 1) }
+  for y in size { draw_side(y, 4, 8, 0, 1, 2) }
+  for y in size { draw_side(y, 4, 8, 0, -1, 3) }
+  for z in size { draw_side(z, 8, 0, 4, 1, 4) }
+  for z in size { draw_side(z, 8, 0, 4, -1, 5) }
+  return mesh_len
+}
+
+test "an empty chunk has no vertices" {
+  chunk[..] = 0
+  assert generate_mesh() == 0
+}
+
+test "one stone block makes six quads" {
+  chunk[..] = 0
+  chunk[0] = (17 << 5) | 24
+  assert generate_mesh() == 144
+}
