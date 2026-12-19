@@ -4,9 +4,31 @@ export const lives = 3
 // The first star sits directly in the player's path. Keep a clear route
 // through the meadow and roll the rest as the player explores.
 const meadow = [
-  [14, 20], [11, 16], [8, 13], [5, 16], [9, 20], [17, 15], [20, 21],
-  [11, 19, true], [15, 16, true], [6, 14, true], [18, 22, true]
+  [14, 20], [6, 14], [16, 6], [23, 17], [21, 27],
+  [10, 15, true], [20, 22, true]
 ]
+
+// Pick a straight stretch of level ground. Staying inside the home column
+// keeps patrols stable when neighboring terrain loads or unloads.
+function route (ground, index, danger) {
+  const limit = danger ? 2 : 1
+  function reach (step) {
+    let n = 0
+    while (n < limit) {
+      const next = index + step * (n + 1)
+      if (next < 0 || next >= 256 || (Math.abs(step) === 1 && (next >> 4) !== (index >> 4))) break
+      if (ground[next] !== ground[index]) break
+      n++
+    }
+    return n
+  }
+  const left = reach(-1), right = reach(1)
+  const back = reach(-16), front = reach(16)
+  const alongX = left + right >= back + front
+  const min = alongX ? -left : -back
+  const max = alongX ? right : front
+  return { alongX, midpoint: (min + max) / 2, amplitude: (max - min) * (danger ? 0.5 : 0.34) }
+}
 
 export function makeHunt (seed = Math.random() * 0xffffffff) {
   const found = new Set()
@@ -20,21 +42,26 @@ export function makeHunt (seed = Math.random() * 0xffffffff) {
     const left = column.x * 16, back = column.z * 16
     function add (x, z, danger = false) {
       if (x < left || x >= left + 16 || z < back || z >= back + 16) return
-      const y = column.ground[(x - left) + (z - back) * 16]
+      const index = (x - left) + (z - back) * 16
+      const y = column.ground[index]
       if (!y) return
-      items.push({ x: x + 0.5, y, z: z + 0.5, danger, id: x + ',' + z })
+      items.push({
+        homeX: x + 0.5, homeZ: z + 0.5, y, danger, id: x + ',' + z,
+        phase: x * 1.7 + z * 2.3, ...route(column.ground, index, danger)
+      })
     }
-    for (const point of meadow) add(...point)
+    if (left >= 0 && left < 32 && back >= 0 && back < 32) {
+      for (const point of meadow) add(...point)
+    }
     let state = seed ^ Math.imul(column.x, 374761393) ^ Math.imul(column.z, 668265263) ^ round
     function roll () {
       state = (Math.imul(state, 1664525) + 1013904223) >>> 0
       return state / 4294967296
     }
-    for (let i = 0; i < 4; i++) {
-      const x = left + (i % 2) * 8 + 1 + Math.floor(roll() * 6)
-      const z = back + (i >> 1) * 8 + 1 + Math.floor(roll() * 6)
-      if (x >= 2 && x <= 23 && z >= 10 && z <= 28) continue
-      if (Math.hypot(x - 8, z - 14) < 6) continue
+    // One random encounter per 16×16 column, with a margin at each edge.
+    for (let i = 0; !items.length && i < 6; i++) {
+      const x = left + 4 + Math.floor(roll() * 8)
+      const z = back + 4 + Math.floor(roll() * 8)
       add(x, z, roll() < 0.4)
     }
     column.items = items
@@ -62,6 +89,10 @@ export function makeHunt (seed = Math.random() * 0xffffffff) {
       if (column.round !== round) populate(column)
       for (const item of column.items) {
         if (found.has(item.id)) continue
+        // The renderer and contact checks use the same moving centers.
+        const offset = item.midpoint + item.amplitude * Math.sin(now * (item.danger ? 0.95 : 1.55) + item.phase)
+        item.x = item.homeX + (item.alongX ? offset : 0)
+        item.z = item.homeZ + (item.alongX ? 0 : offset)
         const distance = (item.x - x) ** 2 + (item.z - z) ** 2
         if (distance > 32 * 32) continue
         item.distance = distance

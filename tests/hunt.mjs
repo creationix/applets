@@ -15,19 +15,31 @@ const visit = (x, z, time, height = 9) => hunt.update(columns, [x + 0.5, height,
 visit(14, 20, 0)
 visit(14, 20, 150)
 assert.equal(hunt.score, 1)
-visit(11, 19, 300, 10)
+const spike = hunt.visible.find(item => item.id === '10,15')
+const star = hunt.visible.find(item => item.id === '6,14')
+const initial = [spike.x, star.x]
+visit(16, 25, 700)
+assert.ok(Math.abs(spike.x - initial[0]) > 0.1)
+assert.ok(Math.abs(star.x - initial[1]) > 0.1)
+for (const c of columns.values()) {
+  if (c.x < 0 || c.z < 0 || c.x > 1 || c.z > 1) assert.ok(c.items.length <= 1)
+}
+function collide (item, time, jump = 0) {
+  visit(16, 25, time)
+  hunt.update(columns, [item.x, item.y + jump, item.z], time)
+}
+collide(spike, 1300, 1)
 assert.equal(hunt.hearts, 3)
-visit(11, 19, 400)
+collide(spike, 1400)
 assert.equal(hunt.hearts, 2)
 assert.equal(hunt.score, 0)
-visit(15, 16, 800)
+collide(spike, 1800)
 assert.equal(hunt.hearts, 2)
-visit(11, 19, 2600)
-visit(11, 19, 5000)
+collide(spike, 3600)
 assert.equal(hunt.hearts, 1)
-visit(15, 16, 5100)
+collide(spike, 6100)
 assert.equal(hunt.phase, 'down')
-assert.equal(hunt.update(columns, spawn, 6800), true)
+assert.equal(hunt.update(columns, spawn, 7800), true)
 assert.equal(hunt.hearts, 3)
 
 // Walk a continuous route from spawn using the real terrain collision masks.
@@ -36,7 +48,7 @@ const player = makePlayer((x, y, z) => {
   return y < 0 || !!(c.occupancy[(x & 15) + 16 * (z & 15)] & (1 << y))
 }, ...spawn)
 let now = 9000
-for (const [tx, tz] of [[14,20],[13,16],[11,16],[8,13],[8,16],[5,16],[9,16],[9,20]]) {
+for (const [tx, tz] of [[14,20],[13,16],[13,13],[6,13],[6,14],[6,13],[14,13],[16,6],[16,17],[23,17],[23,25],[21,27]]) {
   const dx = tx + 0.5 - player.feet[0], dz = tz + 0.5 - player.feet[2]
   const steps = Math.ceil(Math.hypot(dx, dz) * 15)
   for (let i = 0; i < steps; i++) {

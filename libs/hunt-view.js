@@ -20,12 +20,14 @@ void main() {
   vec3 pos = item.xyz - eye;
   bool danger = item.w > 0.5;
   float phase = time * 3.5 + item.x + item.z;
-  pos.y += danger ? 0.55 : 1.03 + sin(phase) * 0.12;
+  pos.y += danger ? 0.54 + 0.22 * abs(sin(phase)) : 1.08 + sin(phase) * 0.27;
   vec3 right = normalize(vec3(-pos.z, 0.0, pos.x) + vec3(0.0001,0,0));
   vec3 up = normalize(cross(right, pos));
   float size = danger ? 1.65 : 2.25 + 0.08 * cos(phase);
   alpha = 1.0 - smoothstep(24.0,32.0,length(pos));
-  pos += (right * (corner.x - 0.5) + up * (corner.y - 0.5)) * size;
+  float tilt = sin(phase) * (danger ? 0.16 : 0.23);
+  vec2 local = mat2(cos(tilt), sin(tilt), -sin(tilt), cos(tilt)) * (corner - 0.5);
+  pos += (right * local.x + up * local.y) * size;
   gl_Position = vp * vec4(pos, 1.0);
   uv.x = (uv.x + item.w) * 0.5;
 }`
