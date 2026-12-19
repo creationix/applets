@@ -41,3 +41,14 @@ to move and the right stick to look. Click the left stick (L3) to toggle
 running or flight boost. Press Y (Triangle) to switch between walking and
 flight. A (Cross) jumps while walking. LT and RT (L2 and R2) descend and
 ascend while flying. Other layouts use the standard button positions.
+
+## Star Hunt
+
+Visit `/fly/?hunt` or `/xr/?hunt` for a walking game. Collect five glowing
+stars by touching them. Jump over red spikes or go around. Each hit costs
+a heart and one collected star. Three hits restart the round at the cottage.
+After winning, press Space or A, or tap the screen to play again.
+
+The meadow has a starter route. Other stars and spikes are randomized each
+round. The block shuffle pauses during a hunt. Progress lasts for this session.
+Use `/fly/` or `/xr/` for free exploration.

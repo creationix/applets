@@ -94,7 +94,7 @@ function visible (m, x, y, z) {
   return true
 }
 
-export default async function makeWorld (gl) {
+export default async function makeWorld (gl, hunting) {
   const { program, attributes, uniforms } = createProgram(gl, vert, frag)
   const blocks = createArrayTexture(gl, 16, 16, 32, await img)
   const seed = new URLSearchParams(location.search).get('seed') || 'craft'
@@ -120,7 +120,7 @@ export default async function makeWorld (gl) {
   function update (eye) {
     if (busy) return
     if (pending) {
-      const { x, z, meshes, occupancy } = pending
+      const { x, z, meshes, occupancy, ground } = pending
       const id = x + ',' + z
       if (columns.has(id)) release(columns.get(id))
       const parts = meshes.map(vertices => {
@@ -130,7 +130,7 @@ export default async function makeWorld (gl) {
         gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
         return { buffer, count: vertices.length / 4 }
       })
-      columns.set(id, { x, z, parts, occupancy })
+      columns.set(id, { x, z, parts, occupancy, ground })
       pending = null
     }
     const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
@@ -146,11 +146,11 @@ export default async function makeWorld (gl) {
       }
     }
     const now = performance.now()
-    const chaos = now - lastShuffle >= 200
+    const chaos = !hunting && now - lastShuffle >= 200
     if (!more && !chaos) return
     if (chaos) lastShuffle = now
     busy = true
-    worker.postMessage({ seed, eye, chaos })
+    worker.postMessage({ seed, eye, chaos, hunting })
   }
 
   function draw (viewProjection, positions) {
@@ -190,5 +190,5 @@ export default async function makeWorld (gl) {
     if (!column) return true
     return y < 32 && !!(column.occupancy[(x & 15) + (z & 15) * 16] & (1 << y))
   }
-  return { draw, update, dispose, solid }
+  return { draw, update, dispose, solid, columns }
 }

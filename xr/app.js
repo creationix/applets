@@ -82,7 +82,7 @@ async function onSessionStarted (session) {
   const ready = await makeScene(gl)
   if (session !== xrSession) return ready.dispose()
   scene = ready
-  movement = makeMovement(scene.solid)
+  movement = makeMovement(scene.solid, scene.game)
 
   // Get a reference space, which is required for querying poses. In this
   // case an 'local' reference space means that all poses will be relative
@@ -143,7 +143,10 @@ function onXRFrame (time, frame) {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     const position = movement(time, pose, session.inputSources)
     vec3.add(eyePos, mat4.getTranslation(eyePos, pose.transform.matrix), position)
-    scene.update(eyePos)
+    if (scene.update(eyePos, movement.feet, movement.replay)) {
+      movement = makeMovement(scene.solid, scene.game)
+      return
+    }
     for (let i = 0; i < 2; i++) {
       const source = session.inputSources[i]
       const hand = source && frame.getPose(source.targetRaySpace, xrRefSpace)
@@ -158,7 +161,7 @@ function onXRFrame (time, frame) {
       V[12] = V[13] = V[14] = 0
       mat4.multiply(VP, view.projectionMatrix, V)
       vec3.add(eyePos, mat4.getTranslation(eyePos, view.transform.matrix), position)
-      scene.draw(VP, { eyePos, light1Pos, light2Pos })
+      scene.draw(VP, { projection: view.projectionMatrix, eyePos, light1Pos, light2Pos })
     }
   }
   updateWhenIdle()

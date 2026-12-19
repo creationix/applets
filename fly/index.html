@@ -166,6 +166,19 @@
       }
     }
 
+    .hunting #gamepad .switch-mode, .hunting #fly div { display: none; }
+    .hunting #fly::after {
+      content: "Jump";
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #10182bcc;
+      border: 2px solid white;
+      height: 96px;
+      color: white;
+      font: bold 22px system-ui;
+    }
+
     #update {
       position: absolute;
       top: max(12px, env(safe-area-inset-top));
@@ -186,7 +199,7 @@
     <span><kbd>LS</kbd> Move</span>
     <span><kbd>RS</kbd> Look</span>
     <span><kbd>L3</kbd> <span data-speed>Boost</span></span>
-    <span><kbd class="mode">Y</kbd> <span data-mode>Walk</span></span>
+    <span class="switch-mode"><kbd class="mode">Y</kbd> <span data-mode>Walk</span></span>
     <span class="walk-only"><kbd class="jump">A</kbd> Jump</span>
     <span class="flight-only"><kbd>LT</kbd> Descend</span>
     <span class="flight-only"><kbd>RT</kbd> Ascend</span>

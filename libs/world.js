@@ -1,3 +1,4 @@
+import { blocks } from './blocks.js'
 import terrain, { index } from './chunk-data.js'
 
 export const radius = 5
@@ -101,7 +102,7 @@ export function createWorld (seed, mesh) {
     })
   }
 
-  return function next (eye, chaos) {
+  return function next (eye, chaos, hunting) {
     const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
     if (x !== cx || z !== cz) center(x, z)
     if (chaos) shuffle(eye)
@@ -120,6 +121,16 @@ export function createWorld (seed, mesh) {
     for (let i = 0; i < c.data.length; i++) {
       if (c.data[i]) occupancy[i & 255] |= 1 << (i >> 8)
     }
-    return { x: c.x, z: c.z, occupancy, meshes: [build(c, 0), build(c, 16)], more: !!(dirty.size || queue.length) }
+    // Spawn only on exposed grass and paths, never roofs or treetops.
+    let ground
+    if (hunting) {
+      ground = new Uint8Array(256)
+      for (let i = 0; i < 256; i++) {
+        const top = 31 - Math.clz32(occupancy[i])
+        const kind = (c.data[top * 256 + i] >> 5) - 1
+        if (kind === blocks.grass.index || kind === blocks.dirt.index) ground[i] = top + 1
+      }
+    }
+    return { x: c.x, z: c.z, occupancy, ground, meshes: [build(c, 0), build(c, 16)], more: !!(dirty.size || queue.length) }
   }
 }

@@ -76,5 +76,5 @@ export function makePlayer (solid, x, y, z) {
     eye[1] = feet[1] + high[1] - headroom
     eye[2] = feet[2]
   }
-  return { eye, move, queueJump }
+  return { eye, feet, move, queueJump }
 }

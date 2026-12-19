@@ -1,13 +1,17 @@
 import { makePlayer } from '../libs/player.js'
 
-export function makeMovement (solid) {
-  const player = makePlayer(solid, 8.5, 9, 14.5)
+export function makeMovement (solid, game) {
+  const player = game ? makePlayer(solid, 16.5, 9, 25) : makePlayer(solid, 8.5, 9, 14.5)
   const offset = new Float64Array(3)
   let lastX, lastZ, lastTime
   let running = false
   let stickHeld = false
 
-  return function movement (time, pose, sources) {
+  let held = false
+  movement.feet = player.feet
+  return movement
+
+  function movement (time, pose, sources) {
     const m = pose.transform.matrix
     const dt = Math.min(0.1, (time - (lastTime ?? time)) / 1000)
     let x = 0, z = 0, stick = false, jump = false
@@ -33,7 +37,9 @@ export function makeMovement (solid) {
     lastX = m[12]
     lastZ = m[14]
     lastTime = time
-    player.move(dt, dx, dz, jump, null, m[13])
+    movement.replay = jump && !held
+    held = jump
+    if (!game || game.phase === 'play') player.move(dt, dx, dz, jump, null, m[13])
     // Apply the same translation to both eyes and hands, preserving stereo.
     for (let i = 0; i < 3; i++) offset[i] = player.eye[i] - m[i + 12]
     return offset

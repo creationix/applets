@@ -52,7 +52,14 @@ makeScene(gl).then(scene => {
   window.onresize = resize
   resize()
 
-  let flying = true
+  const hunt = scene.game
+  let flying = !hunt
+  let replay = false
+  if (hunt) document.body.classList.add('hunting')
+  function jump () {
+    if (hunt?.phase === 'won') replay = true
+    else if (!flying) player.queueJump()
+  }
   const move = {
     ShiftLeft: 0,
     ShiftRight: 0,
@@ -75,10 +82,10 @@ makeScene(gl).then(scene => {
   window.onkeydown = evt => {
     if (evt.code === 'Space') {
       evt.preventDefault()
-      if (!flying && !evt.repeat) player.queueJump()
+      if (!evt.repeat) jump()
       return
     }
-    if (evt.code === 'KeyF' && !evt.repeat) flying = !flying
+    if (!hunt && evt.code === 'KeyF' && !evt.repeat) flying = !flying
     if (typeof move[evt.code] !== 'number') return
     evt.preventDefault()
     if (evt.repeat) return
@@ -120,8 +127,12 @@ makeScene(gl).then(scene => {
   }
 
   document.body.onclick = evt => {
-    document.body.requestPointerLock()
-    document.body.requestFullscreen()
+    if (hunt?.phase === 'won') {
+      replay = true
+      return
+    }
+    document.body.requestPointerLock?.()
+    document.body.requestFullscreen?.()
   }
 
   const gamepad = makeGamepad(document.getElementById('gamepad'))
@@ -130,6 +141,10 @@ makeScene(gl).then(scene => {
   const touches = {}
   let touch = false
   window.addEventListener('touchstart', evt => {
+    if (hunt?.phase === 'won') {
+      replay = true
+      return
+    }
     if (!touch) {
       touch = true
       document.body.classList.add('touch')
@@ -143,21 +158,29 @@ makeScene(gl).then(scene => {
       if (y >= 25 && y <= 175) {
         if (x >= 25 && x <= 175) {
           touches[identifier] = { mode: 'joy' }
-          return onJoy(x, y)
+          onJoy(x, y)
+          continue
         }
         const rx = window.innerWidth - clientX
+        if (hunt && rx >= 25 && rx <= 125) {
+          touches[identifier] = { mode: 'jump' }
+          jump()
+          continue
+        }
         if (rx >= 25 && rx <= 75) {
           touches[identifier] = { mode: 'fly' }
-          return onFly(y)
+          onFly(y)
+          continue
         }
       }
       touches[identifier] = { clientX, clientY, mode: 'drag' }
     }
   })
 
-  window.addEventListener('touchend', evt => {
+  function releaseTouches (evt) {
     evt.preventDefault()
     for (const { identifier } of evt.changedTouches) {
+      if (!touches[identifier]) continue
       const { mode } = touches[identifier]
       delete touches[identifier]
       if (mode === 'joy') {
@@ -167,12 +190,15 @@ makeScene(gl).then(scene => {
         move.joyZ = 0
       }
     }
-  })
+  }
+  window.addEventListener('touchend', releaseTouches)
+  window.addEventListener('touchcancel', releaseTouches)
 
   window.addEventListener('touchmove', evt => {
     evt.preventDefault()
     for (const { identifier, clientX, clientY } of evt.changedTouches) {
       const touch = touches[identifier]
+      if (!touch) continue
       if (touch.mode === 'drag') {
         const mx = clientX - touch.clientX
         const my = clientY - touch.clientY
@@ -193,8 +219,8 @@ makeScene(gl).then(scene => {
 
   let time = performance.now()
 
-  const player = makePlayer(scene.solid, 16.5, 16 - 1.62, 25)
-  const position = player.eye
+  const spawn = () => makePlayer(scene.solid, 16.5, hunt ? 9 : 16 - 1.62, 25)
+  let player = spawn()
 
   const T = vec3.create()
   const Q = quat.create()
@@ -205,8 +231,8 @@ makeScene(gl).then(scene => {
     const delta = Math.min(100, now - time)
     time = now
     const pad = gamepad.poll()
-    if (pad.toggle) flying = !flying
-    if (pad.jump && !flying) player.queueJump()
+    if (!hunt && pad.toggle) flying = !flying
+    if (pad.jump) jump()
     gamepad.display(flying)
     onDrag(pad.lookX * delta * 0.36, pad.lookY * delta * 0.24)
     const fast = pad.fast || move.ShiftLeft || move.ShiftRight
@@ -217,7 +243,7 @@ makeScene(gl).then(scene => {
     const l = vec3.length(vec3.set(T, move.x - pad.x, flying ? move.y - pad.lift : 0, move.z + pad.z))
     if (l > 1) vec3.scale(T, T, 1 / l)
     vec3.rotateY(T, T, [0, 0, 0], ry)
-    player.move(delta / 1000, T[0] * dist, T[2] * dist, false, flying ? T[1] * dist : null)
+    if (!hunt || hunt.phase === 'play') player.move(delta / 1000, T[0] * dist, T[2] * dist, false, flying ? T[1] * dist : null)
 
     quat.identity(Q)
     quat.rotateY(Q, Q, ry)
@@ -229,7 +255,13 @@ makeScene(gl).then(scene => {
 
     mat4.multiply(V, P, mat4.invert(V, V))
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    scene.update(position)
+    if (scene.update(player.eye, player.feet, replay)) {
+      player = spawn()
+      move.rotateY = 25
+      move.rotateX = -12
+    }
+    replay = false
+    const position = player.eye
     scene.draw(V, { light1Pos: position, light2Pos: [position[0] + 40, 100, position[2] + 30], eyePos: position })
     updateWhenIdle()
 
