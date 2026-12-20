@@ -24,6 +24,9 @@ export function aim (origin, direction, solid) {
 }
 
 const throwScale = 2
+// Scale both launch and fall so the higher arc keeps its flight time and range.
+const heightScale = 3.5
+export const blastGravity = 18 * heightScale
 const same = (p, q) => p[0] === q[0] && p[1] === q[1] && p[2] === q[2]
 const distance = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])
 
@@ -36,7 +39,7 @@ function launch (charge, source, now, solid) {
   // Keep the arc and fuse consistent. Give adjacent crates over four
   // times the horizontal speed of crates at the four-block blast edge.
   const speed = throwScale * (2 + (4 - distance(p, source)) * 2.2)
-  charge.velocity = [Math.cos(angle) * speed, 8.5, Math.sin(angle) * speed]
+  charge.velocity = [Math.cos(angle) * speed, 8.5 * heightScale, Math.sin(angle) * speed]
   charge.sweep = makeSweep(solid, p, [0, 0, 0], [1, 1, 1])
   charge.time = now
   charge.due = Math.min(charge.due, now + 1200)
@@ -50,7 +53,7 @@ function advance (charge, now) {
   const tick = 1000 / 120
   while (charge.time + tick <= end) {
     charge.time += tick
-    velocity[1] -= 18 / 120
+    velocity[1] -= blastGravity / 120
     for (let axis = 0; axis < 3; axis++) {
       const delta = velocity[axis] / 120
       const travel = sweep(axis, delta)
@@ -60,7 +63,7 @@ function advance (charge, now) {
       if (axis === 1 && delta < 0) {
         velocity[0] *= 0.65
         velocity[2] *= 0.65
-        if (velocity[1] < 0.4) {
+        if (velocity[1] < 0.4 * heightScale) {
           charge.velocity = null
           return
         }
@@ -104,7 +107,7 @@ export function makeBlast (world, sound = () => {}) {
         p: [cx * 16 + (slot & 15), slot >> 8, cz * 16 + ((slot >> 4) & 15)],
         kind: removed[i + 1], born: game.now, split: 0.52 + Math.random() * 0.34,
         vx: speed * Math.cos(angle), vz: speed * Math.sin(angle),
-        vy: 5 + 4 * force + Math.random() * 2 + Math.max(0, -dy) * 0.8,
+        vy: heightScale * (5 + 4 * force + Math.random() * 2 + Math.max(0, -dy) * 0.8),
         spin: (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 5)
       })
     }
@@ -117,7 +120,8 @@ export function makeBlast (world, sound = () => {}) {
       const angle = Math.random() * 2 * Math.PI
       const speed = (0.25 + Math.random()) * (boom ? 6 * throwScale : 2)
       debris.push({ p, born: now, vx: Math.cos(angle) * speed,
-        vy: Math.random() * (boom ? 9 : 3) + 1, vz: Math.sin(angle) * speed,
+        vy: (Math.random() * (boom ? 9 : 3) + 1) * (boom ? heightScale : 1),
+        gravity: boom ? blastGravity : 18, vz: Math.sin(angle) * speed,
         size: (0.1 + Math.random() * 0.25) * (boom ? 1 : 0.55),
         color: boom ? 1 + i % 6 : 5 + i % 2 })
     }

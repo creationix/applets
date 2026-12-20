@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { blocks, blockNames } from '../libs/blocks.js'
-import { aim, makeBlast, maxFragments } from '../libs/blast.js'
+import { aim, blastGravity, makeBlast, maxFragments } from '../libs/blast.js'
 import { createWorld } from '../libs/world.js'
 
 const world = {
@@ -47,7 +47,10 @@ const ranges = [1, 2, 3, 4].map(gap => {
   trial.charges.length = 0
   trial.charges.push({ p: [0, 9, 0], due: 0 }, target)
   trial.update(0, null)
+  trial.update(470, null)
+  assert.ok(target.p[1] > 15.5 && target.p[1] < 16.2)
   trial.update(1200, null)
+  assert.ok(target.p[1] < 10.1)
   return target.p[0] - gap
 })
 assert.ok(ranges.every((range, i) => range > 0 && (!i || range < ranges[i - 1])))
@@ -113,6 +116,7 @@ game.scatter(-1, -2, samples)
 assert.deepEqual(game.fragments.map(d => d.kind), blockNames.map((_, i) => i))
 assert.deepEqual(game.fragments[0].p, [-16, 0, -32])
 for (const d of game.fragments) {
+  assert.ok(d.vy ** 2 / (2 * blastGravity) > 6)
   const speed = Math.hypot(d.vx, d.vz)
   assert.ok(speed >= 14.5 && speed < 16.5)
 }

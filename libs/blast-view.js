@@ -1,4 +1,4 @@
-import { maxFragments } from './blast.js'
+import { blastGravity, maxFragments } from './blast.js'
 import { blocks, blockNames } from './blocks.js'
 import { createProgram } from './gl.js'
 
@@ -161,13 +161,13 @@ export function makeBlastView (gl, game, terrain) {
     }
     for (const d of game.debris) {
       const t = (now - d.born) / 1000
-      cube(d.p, d.size * Math.max(0, 1 - t), d.color, 0, d.vx * t, d.vy * t - 9 * t * t, d.vz * t)
+      cube(d.p, d.size * Math.max(0, 1 - t), d.color, 0, d.vx * t, d.vy * t - 0.5 * d.gravity * t * t, d.vz * t)
     }
     for (const d of game.fragments) {
       const t = (now - d.born) / 1000
       const age = t - d.split
       if (age >= 0.5) continue
-      const x = d.vx * t, y = d.vy * t - 9 * t * t, z = d.vz * t
+      const x = d.vx * t, y = d.vy * t - 0.5 * blastGravity * t * t, z = d.vz * t
       const spin = d.spin * t
       if (age < 0) {
         cube(d.p, 0.9 - 0.46 * t, 8 + d.kind, spin, x, y, z)
