@@ -1,10 +1,14 @@
+import { colors } from './profile.js'
+
 // Draw the explorer in the same instanced box batch as the creatures.
 // Body coordinates are in blocks, with +Z forward and +X to the left.
 const jackets = [0x19c5bd, 0xff8757, 0xa583fc, 0x529bf7, 0x8bce47, 0xf65d96]
-const navy = 0x21344a, boot = 0x182433, gold = 0xffb737, cream = 0xffefbf
+const navy = 0x21344a, boot = 0x182433, cream = 0xffefbf
 
 export function explorer (box, body, time, first, stride) {
-  const coat = jackets[body.seat % jackets.length]
+  const look = body.look
+  const coat = colors[look?.coat] ?? jackets[body.seat % jackets.length]
+  const gold = colors[look?.trim] ?? 0xffb737
   const height = Math.max(.55, body.eye[1]-body.feet[1])
   const h = height/1.62
   const swing = Math.sin(stride.phase)*stride.amount
@@ -20,15 +24,34 @@ export function explorer (box, body, time, first, stride) {
   if (!first) box(0,shoulder+.036,back,.52,.1,.38,gold)
   if (!first) box(.14,shoulder-.09,back+.185,.102,.25,.04,gold)
   if (!first) {
-    box(0,chest,-.23,.39,.47,.18,0x673f31)
-    box(0,chest+.105,-.254,.42,.18,.19,0xab6439)
-    box(0,chest+.024,-.36,.09,.11,.03,gold)
-    box(0,chest+.285,-.25,.53,.13,.15,0x447174)
-    for (const side of [-1,1]) box(side*.145,chest+.285,-.25,.045,.14,.16,cream)
+    if (look?.pack===1) {
+      for (const side of [-1,1]) {
+        box(side*.145,chest,-.27,.23,.5,.23,0x556d90)
+        box(side*.145,chest+.15,-.27,.235,.08,.24,gold)
+        box(side*.145,chest-.27,-.27,.16,.08,.16,0x66edff)
+      }
+    } else if (!look?.pack) {
+      box(0,chest,-.23,.39,.47,.18,0x673f31)
+      box(0,chest+.105,-.254,.42,.18,.19,0xab6439)
+      box(0,chest+.024,-.36,.09,.11,.03,gold)
+      box(0,chest+.285,-.25,.53,.13,.15,0x447174)
+      for (const side of [-1,1]) box(side*.145,chest+.285,-.25,.045,.14,.16,cream)
+    }
     box(0,height+bob,0,.51,.45,.47,navy)
     box(0,height+bob+.163,0,.56,.19,.52,coat)
-    box(0,height+bob+.098,.115,.59,.055,.46,coat)
-    box(0,height+bob+.195,.267,.12,.11,.03,cream)
+    if (look?.hat===1) {
+      box(0,height+bob+.24,0,.59,.105,.55,gold)
+      for (const side of [-1,0,1]) box(side*.227,height+bob+.33,.21,.11,.14,.1,gold)
+      box(0,height+bob+.255,.28,.095,.095,.03,0xe64763)
+    } else if (look?.hat===2) {
+      for (const side of [-1,1]) {
+        box(side*.2,height+bob+.31,.08,.155,.2,.16,coat)
+        box(side*.2,height+bob+.31,.17,.08,.11,.03,gold)
+      }
+    } else {
+      box(0,height+bob+.098,.115,.59,.055,.46,coat)
+      box(0,height+bob+.195,.267,.12,.11,.03,cream)
+    }
     box(0,height+bob-.02,.237,.46,.17,.045,0x0c2236)
     for (const side of [-1,1]) {
       box(side*.26,height+bob-.025,0,.073,.19,.18,gold)

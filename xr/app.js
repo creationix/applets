@@ -103,7 +103,7 @@ async function onSessionStarted (session) {
         return
       }
     }
-    if (session === xrSession) stream = share(true,nearby,text => { roomText = text },scene.coop)
+    if (session === xrSession) stream = share(true,nearby,text => { roomText = text },scene.coop,scene.account)
   }
   // A slow room connection must not block headset rendering.
   startSharing()

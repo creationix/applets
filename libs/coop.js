@@ -1,3 +1,4 @@
+import { advertise, appearance } from './profile.js'
 import { roomCode } from './room-code.js'
 import { maxCharges } from './blast.js'
 import { materials } from './materials.js'
@@ -57,13 +58,13 @@ export async function connect (code, seed) {
   const seat = hosting ? 0 : Math.max(1, room.members.size - 1)
   const slot = hosting ? { role:'host' } : await guestSlot(room.info.seed,seat)
   let online = true, synced = hosting, closed = false, next = 0, version = -1
-  let world, game, local, lastState, hostHour, offset = 0
+  let unlist, world, game, local, lastState, hostHour, offset = 0
   const players = new Map(), log = []
   const roster = document.querySelector('#peer-modes')
   function showModes () {
     if (!roster) return
     roster.textContent = Array.from(players.values(),p => {
-      const name = p.seat ? 'Player '+(p.seat+1) : 'Host'
+      const name = p.look?.name || (p.seat ? 'Player '+(p.seat+1) : 'Host')
       return name+' · '+(p.survival === undefined ? 'Connected' : p.survival ? 'Survival' : 'Creative')
     }).join('   /   ')
     roster.hidden = !players.size
@@ -80,6 +81,7 @@ export async function connect (code, seed) {
     online = false
     players.clear()
     showModes()
+    unlist?.()
     slot.release?.()
     room.close()
     window.removeEventListener('pagehide', close)
@@ -188,10 +190,11 @@ export async function connect (code, seed) {
       players.set(id, { feet: data.feet, eye: data.eye, yaw: data.yaw, at: performance.now(),
         from: old?.feet || data.feet, oldEye: old?.eye || data.eye, oldYaw: old?.yaw ?? data.yaw,
         hands, oldHands: old?.hands, seat: Number.isInteger(data.seat) ? Math.abs(data.seat) : 0,
+        look: data.look ? appearance(data.look) : undefined,
         survival: typeof data.survival === 'boolean' ? data.survival : undefined,
         using: !!data.using, burning: !!data.burning })
       if (!old) status()
-      else if (old.survival !== data.survival) showModes()
+      else if (old.survival !== data.survival || old.look?.name !== data.look?.name) showModes()
     } else if (hosting) {
       if (Number.isInteger(data.sync) && data.sync >= 0 && data.sync <= log.length) {
         for (let i = data.sync; i < log.length; i += 512) room.send(id, { start: i, edits: log.slice(i,i+512) })
@@ -221,7 +224,7 @@ export async function connect (code, seed) {
     const now = performance.now()
     if (!online || now < next || !synced || (hosting && room.members.size === 1)) return
     next = now + 100
-    room.broadcast({ hour, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now })
+    room.broadcast({ hour, look:game.look, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now })
     if (hosting && players.size) {
       const data = state(false)
       const key = JSON.stringify([data.charges,data.flames])
@@ -235,6 +238,7 @@ export async function connect (code, seed) {
     game = blast
     game.coop = { hosting, players, command, seat }
     if (hosting) {
+      unlist = advertise(game.account,room,'Playground',location.pathname.startsWith('/xr/'))
       world.record = record
       // Joining peers start with pristine terrain. Clear before replacing
       // so blocks placed in a previously mined space survive the replay.

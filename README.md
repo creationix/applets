@@ -276,6 +276,26 @@ from [Impact Sounds](https://kenney.nl/assets/impact-sounds),
 [Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds), via the
 [Open Game SFX Index](https://github.com/Mcamento8/open-game-sfx-index).
 
+## Profiles and live games
+
+Sign in with Revision on each device. Select Edit avatar to choose a
+nickname, jacket, trim, headwear and backpack. A guest profile stays
+in that browser. Signed-in profiles follow the account. A new session
+loads the latest look and shares the nickname and appearance with peers.
+
+Open Friends and create a single-use code. A second signed-in player
+enters it within ten minutes to pair both accounts. Either player can
+remove the friendship. This stops discovery. Previously shared room
+codes remain usable until that session ends.
+
+Live games lists your own sessions and paired friends’ sessions. Each
+hosted Playground offers Play, VR and Watch. Other game modes and a
+guest’s own perspective offer Watch only. The game list refreshes every
+ten seconds and entries expire after a minute without a heartbeat.
+Revision stores profiles, friendships, temporary invitations and active
+room listings. Builds and inventories remain in browser storage.
+Preview and production have separate sign-ins and databases.
+
 ## Watching and building together
 
 A shared Playground has one game code. On the home page enter it and
@@ -286,9 +306,10 @@ private. Only low-resolution game frames are captured for waiting viewers,
 without sound, browser UI, camera or microphone. Star Hunt and Fly support
 watching only.
 
-Host a separate world from the home page or share your current Playground
-from the pause menu. In the latter case friends’ edits persist in your solo
-save. VR shares automatically until exit. Clear the nearby checkbox before
+Host a separate world from the home page or use your current Playground.
+Signed-in Playgrounds are automatically available to your other devices
+and friends. Guests can start hosting from the pause menu. When hosting
+your current world, friends’ edits persist in your solo save. VR shares automatically until exit. Clear the nearby checkbox before
 entering VR for code-only sharing. The host orders terrain edits
 and runs the simulation. Stay near the host for fire, fluids and TNT.
 Mobs and world resets pause while other players are connected. Each player chooses

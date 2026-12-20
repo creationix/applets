@@ -1,3 +1,4 @@
+import { nameplates } from './nameplates.js'
 import { explorer } from './avatar.js'
 import { createProgram } from './gl.js'
 import { mobLimit } from './mobs.js'
@@ -197,12 +198,14 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       box(-.08,1.07*scale,0,.28,.1,.14,0xc0ff60)
     }
   }
+  let names
   const strides = new Map()
   function draw (vp, { eyePos, avatar, casting }, sky) {
     n = 0
     const now = performance.now()
     function player (id, body, first) {
       if (!body) return
+      if (id === 'self' && game.look) body.look = game.look
       const { feet, yaw } = body
       x = feet[0]-eyePos[0]
       y = feet[1]-eyePos[1]
@@ -237,7 +240,9 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
         const hands = remote.hands?.map((hand,i) => hand && remote.oldHands?.[i] ? mix(remote.oldHands[i],hand) : hand)
         const turn = remote.yaw-remote.oldYaw
         const yaw = remote.oldYaw + t*Math.atan2(Math.sin(turn),Math.cos(turn))
-        player(id, { ...remote, feet, hands, yaw, eye: mix(remote.oldEye,remote.eye) }, false)
+        const eye = mix(remote.oldEye,remote.eye)
+        if (!casting) remote.head = [feet[0]-eyePos[0],eye[1]+.64-eyePos[1],feet[2]-eyePos[2]]
+        player(id, { ...remote, feet, hands, yaw, eye }, false)
       }
     }
     for (const m of game.mobs.animals) {
@@ -335,6 +340,10 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       box(0,-.22,0,.11,.09,.11,0x2369a9)
       box(.08,.02,.19,.07,.08,.018,0xffffff)
     }
+    if (!casting) {
+      if (!names && game.coop?.players.size) names = nameplates(gl)
+      names?.draw(vp,game.coop?.players)
+    }
     if (!n) return
     gl.useProgram(program)
     gl.bindVertexArray(vao)
@@ -347,6 +356,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
     gl.bindVertexArray(null)
   }
   function dispose () {
+    names?.dispose()
     gl.deleteBuffer(buffer)
     gl.deleteVertexArray(vao)
     gl.deleteProgram(program)

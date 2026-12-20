@@ -1,3 +1,4 @@
+import { identity } from './profile.js'
 import { showJoinError } from './room-code.js'
 import { checkpoint } from './checkpoint.js'
 import { buildSave } from './build-save.js'
@@ -20,6 +21,7 @@ window.addEventListener('wheel', event => {
 }, { passive: false, capture: true })
 
 export default async function makeScene (gl) {
+  const account = identity()
   const sky = await makeSky(gl, '../imgs/blue-sky.webp')
   const game = new URLSearchParams(location.search).has('hunt') ? makeHunt() : null
   const playground = !game && new URLSearchParams(location.search).has('blast')
@@ -68,6 +70,10 @@ export default async function makeScene (gl) {
       })
     } catch { saveFailed() }
   }
+  if (blast) {
+    blast.account = account
+    account.then(({look})=>{ blast.look = look })
+  }
   coop?.attach(world, blast)
   // A solo game can start hosting after the worker has consumed world.saved.
   // Replay its current build in the same way as an explicitly hosted world.
@@ -100,7 +106,7 @@ export default async function makeScene (gl) {
   const feedback = (blast || game) && makeFeedback(gl, blast, game)
   const hunt = game && makeHuntView(gl, game)
   return {
-    game, blast, host, stopHosting, get coop () { return coop }, feedback, state, unlockAudio: audio?.unlock,
+    game, blast, account, host, stopHosting, get coop () { return coop }, feedback, state, unlockAudio: audio?.unlock,
     update (eye, feet, replay, action, now = performance.now(), yaw = 0, hands, landing, framebuffer = null) {
       day.update(now, coop?.hostHour)
       coop?.update(eye, feet, yaw, hands, !!(action?.mine || action?.build), day.hour)

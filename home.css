@@ -1,0 +1,71 @@
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+:root { color-scheme:dark; font:16px/1.45 system-ui,sans-serif; background:#101923; color:#f4f7fa }
+body { margin:0 }
+main { width:min(100%, 780px); margin:auto; padding:max(18px,env(safe-area-inset-top)) 18px 40px }
+header,.bar,.row,.join,h1,.intro,.layout { display:flex; align-items:center; gap:10px }
+header,.bar { justify-content:space-between }
+header { margin-bottom:22px }
+h1,h2,p { margin:0 }
+h1 { font-size:34px; letter-spacing:-1.5px; font-weight:900 }
+h2 { font-size:21px; letter-spacing:-.5px }
+button,input,select,.start a,.row a { border:1px solid #405368; padding:10px 15px; border-radius:9px; font:inherit; color:inherit; background:#26394d; min-height:44px; min-width:0 }
+button,.start a,.row a { font-size:15px; font-weight:700; text-decoration:none; text-align:center; cursor:pointer }
+button:hover,a:hover { filter:brightness(1.15) }
+:focus-visible { outline:3px solid #ffd679; outline-offset:3px }
+button:disabled { opacity:.6 }
+a { color:#93ebc0; text-underline-offset:3px }
+input,select { background:#101b28; width:100% }
+.primary { background:#9af1b8!important; color:#0e3428!important; border-color:transparent!important; box-shadow:0 3px #459e76 }
+.intro,.card,dialog { border-radius:18px; border:1px solid #2d3e50; background:#192634; padding:22px }
+.intro { background:linear-gradient(112deg,#224c58,#203247 68%); padding:0 24px 0 4px; overflow:hidden }
+#portrait { width:30%; flex-shrink:0; background:radial-gradient(ellipse 32% 5% at 50% 90%,#101c2d88 95%,transparent) }
+canvas { display:block; width:100%; touch-action:pan-y }
+.welcome { flex:1; min-width:0 }
+.eyebrow { font-size:12px; color:#9ee8dc; font-weight:800; letter-spacing:1.4px; text-transform:uppercase }
+#name { margin:3px 0 12px; font-size:clamp(21px,4vw,30px); line-height:1.16; overflow-wrap:anywhere }
+.start { display:grid; gap:12px; width:31% }
+.card { margin-top:16px }
+p,small,#notice,#version { color:#b4c6d6 }
+.card p,dialog p,#account-note,#notice:not(:empty) { margin:14px 0 10px }
+#account-note,#notice { font-size:14px; padding:0 5px }
+#notice:empty,dialog p:empty { display:none }
+#notice,dialog [role=status] { color:#ffda89 }
+.join { margin-top:16px; flex-wrap:wrap }
+.join input { flex:1 1 160px; text-transform:uppercase; letter-spacing:1px }
+.join input::placeholder { text-transform:none; letter-spacing:0 }
+.row { margin:12px 0; padding-top:12px; border-top:1px solid #344558; flex-wrap:wrap }
+.row b { flex:1; overflow-wrap:anywhere }
+.row small { display:block; font-weight:500 }
+#games:empty::before,#people:empty::before { display:block; padding:16px 0; color:#bdcedd; content:'No games open yet' }
+#people:empty::before { content:'No friends paired yet' }
+dialog { color:inherit; width:min(94%,610px); max-height:94dvh; margin:auto }
+dialog::backdrop { background:#060d18cc }
+.layout { margin:18px 0; gap:22px }
+.studio { flex:1; background:linear-gradient(#20374c,#305966); border-radius:12px; padding:10px; text-align:center }
+.options { width:52% }
+.options label,legend { font-size:14px; font-weight:700 }
+.options label { display:block; margin:8px 0 4px }
+.options input,.options select { margin-top:5px; font-size:16px }
+fieldset { margin:12px 0; padding:0; border:0; min-width:0 }
+fieldset div { display:grid; grid-template-columns:repeat(8,1fr); gap:6px; margin-top:6px }
+fieldset button { padding:0; min-height:30px; border:none; border-radius:6px; box-shadow:inset 0 -4px #0002 }
+fieldset [aria-pressed=true] { outline:2px solid white; outline-offset:2px; color:#101923 }
+#look>.primary { width:100% }
+output { color:#97f1c6; font:bold 20px monospace; display:block; margin:12px 0 }
+#version { text-align:center; font-size:13px; margin:0 10px 28px }
+@media(max-width:600px) {
+  main { padding-inline:12px }
+  .card,dialog { padding:16px }
+  .intro { flex-wrap:wrap; padding:8px 14px 16px }
+  #portrait { width:40% }
+  .start { width:100%; grid-template-columns:1.6fr 1fr }
+  .join input[name=coop] { flex-basis:100% }
+  .join button { flex:auto }
+  .layout { display:block; margin:12px 0 }
+  .studio { display:flex; align-items:center; justify-content:center; padding:0 }
+  #preview { width:min(42vw,21dvh) }
+  .options { width:100% }
+  .row { gap:6px }
+  .row a,.row button { padding:10px }
+}

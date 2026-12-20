@@ -1,11 +1,13 @@
+import { advertise } from './profile.js'
+
 // One JPEG per frame, even when both code and nearby viewers are watching.
 // Nearby discovery uses a video-only room and never publishes the game code.
-export function share (xr, nearby, status, coop) {
-  let room, retry, stopped = false, next = 0, encoding = false
+export function share (xr, nearby, status, coop, account) {
+  let room, unlist, retry, stopped = false, next = 0, encoding = false
   const feeds = new Map()
   const test = new URLSearchParams(location.search).has('roomtest')
   const info = { type: 'craft-view', xr, test, game: location.search.includes('blast') ? 'Playground' :
-    location.search.includes('hunt') ? 'Star Hunt' : 'Explore' }
+    location.search.includes('hunt') ? 'Star Hunt' : 'Fly' }
   function update () {
     if (stopped) return
     let count = 0
@@ -65,6 +67,7 @@ export function share (xr, nearby, status, coop) {
       if (stopped) return host.close()
       room = host
       host.setInfo({ ...info, host: host.id })
+      if (!coop?.hosting && account) unlist = advertise(account,host,coop ? 'Guest' : info.game, xr)
       listen(host, nearby)
     } catch { reconnect() }
   }
@@ -79,12 +82,13 @@ export function share (xr, nearby, status, coop) {
     clearTimeout(retry)
     for (const feed of feeds.values()) for (const off of feed.off) off?.()
     feeds.clear()
+    unlist?.()
     room?.close()
     window.removeEventListener('pagehide', close)
   }
   window.addEventListener('pagehide', close)
   if (coop?.hosting) listen(coop.room,false)
-  if (!coop || nearby) open()
+  if (!coop?.hosting || nearby) open()
   let small
   function capture (source) {
     if (!xr) {
