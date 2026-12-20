@@ -52,3 +52,17 @@ After winning, press Space or A, or tap the screen to play again.
 The meadow has a starter route. Other stars and spikes are randomized each
 round. The block shuffle pauses during a hunt. Progress lasts for this session.
 Use `/fly/` or `/xr/` for free exploration.
+
+## Destruction Playground
+
+Open `/fly/?blast` or `/xr/?blast`. A mining swing takes 0.3 seconds.
+Tap once for a single block or hold to tunnel. Hit a red crate to start
+a chain reaction, or place fresh TNT with an automatic fuse. Blasts
+remove blocks within a four-block radius. The bottom layer stays intact.
+No player damage. Edits last until the terrain unloads or you rebuild.
+
+- Mouse or touch — select Mine or TNT, then tap a block. Drag to look.
+  Right-click places TNT. Use Rebuild or R to start over.
+- Gamepad — aim with the right stick. RB mines, LB places TNT and X rebuilds.
+- XR — aim with the right hand. Right trigger mines, left trigger places
+  TNT and B rebuilds.

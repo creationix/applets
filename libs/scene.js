@@ -1,3 +1,6 @@
+import { makeBlast } from './blast.js'
+import { makeBlastView } from './blast-view.js'
+import { effects } from './blast-audio.js'
 import makeSky from './sky.js'
 import makeWorld from './chunk.js'
 import { makeHunt } from './hunt.js'
@@ -6,11 +9,20 @@ import { makeHuntView } from './hunt-view.js'
 export default async function makeScene (gl) {
   const sky = await makeSky(gl, '../imgs/blue-sky.webp')
   const game = new URLSearchParams(location.search).has('hunt') ? makeHunt() : null
-  const world = await makeWorld(gl, !!game)
+  const playground = !game && new URLSearchParams(location.search).has('blast')
+  const world = await makeWorld(gl, !!game, playground)
+  const audio = playground ? effects() : null
+  const blast = playground && makeBlast(world, audio.play)
+  const view = playground && makeBlastView(gl, blast)
   const hunt = game && makeHuntView(gl, game)
   return {
-    game,
-    update (eye, feet, replay) {
+    game, blast, unlockAudio: audio?.unlock,
+    update (eye, feet, replay, action) {
+      if (blast && action?.reset) {
+        blast.rebuild()
+        return true
+      }
+      if (blast) blast.update(performance.now(), action)
       world.update(eye)
       if (!game) return false
       const reset = game.update(world.columns, feet, performance.now(), replay)
@@ -21,9 +33,14 @@ export default async function makeScene (gl) {
     draw (viewProjection, positions) {
       world.draw(viewProjection, positions)
       sky.draw(viewProjection)
+      if (view) view.draw(viewProjection, positions)
       hunt?.draw(viewProjection, positions)
     },
     dispose () {
+      if (view) {
+        view.dispose()
+        audio.dispose()
+      }
       hunt?.dispose()
       world.dispose()
       sky.dispose()

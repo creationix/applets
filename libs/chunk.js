@@ -94,7 +94,7 @@ function visible (m, x, y, z) {
   return true
 }
 
-export default async function makeWorld (gl, hunting) {
+export default async function makeWorld (gl, hunting, playground) {
   const { program, attributes, uniforms } = createProgram(gl, vert, frag)
   const blocks = createArrayTexture(gl, 16, 16, 32, await img)
   const seed = new URLSearchParams(location.search).get('seed') || 'craft'
@@ -104,6 +104,8 @@ export default async function makeWorld (gl, hunting) {
   const light1Pos = new Float32Array(3)
   const light2Pos = new Float32Array(3)
   let cx, cz, pending, busy = false, more = true
+  let reset = false
+  const edits = []
   let lastShuffle = performance.now()
 
   worker.onmessage = ({ data }) => {
@@ -119,6 +121,12 @@ export default async function makeWorld (gl, hunting) {
   // One request in flight and at most one column uploaded per frame, even in VR.
   function update (eye) {
     if (busy) return
+    if (reset) {
+      for (const column of columns.values()) release(column)
+      columns.clear()
+      pending = null
+      more = true
+    }
     if (pending) {
       const { x, z, meshes, occupancy, ground } = pending
       const id = x + ',' + z
@@ -146,11 +154,13 @@ export default async function makeWorld (gl, hunting) {
       }
     }
     const now = performance.now()
-    const chaos = !hunting && now - lastShuffle >= 200
-    if (!more && !chaos) return
+    const chaos = !hunting && !playground && now - lastShuffle >= 200
+    if (!more && !chaos && !edits.length) return
     if (chaos) lastShuffle = now
     busy = true
-    worker.postMessage({ seed, eye, chaos, hunting })
+    worker.postMessage({ seed, eye, chaos, hunting, edits, reset })
+    edits.length = 0
+    reset = false
   }
 
   function draw (viewProjection, positions) {
@@ -184,11 +194,18 @@ export default async function makeWorld (gl, hunting) {
     gl.deleteProgram(program)
     gl.deleteTexture(blocks)
   }
+  function loaded (x, z) {
+    return columns.has(Math.floor(x / 16) + ',' + Math.floor(z / 16))
+  }
   function solid (x, y, z) {
     if (y < 0) return true
     const column = columns.get(Math.floor(x / 16) + ',' + Math.floor(z / 16))
     if (!column) return true
     return y < 32 && !!(column.occupancy[(x & 15) + (z & 15) * 16] & (1 << y))
   }
-  return { draw, update, dispose, solid, columns }
+  function rebuild () {
+    reset = true
+    edits.length = 0
+  }
+  return { draw, update, dispose, solid, columns, edits, rebuild, loaded }
 }

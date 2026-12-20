@@ -53,6 +53,31 @@ function onButtonClicked () {
 }
 
 let scene, movement
+let planting = false, resetting = false
+if (new URLSearchParams(location.search).has('blast')) {
+  document.querySelector('main p').textContent = 'Aim with your right hand. Hold the right trigger to mine, press the left trigger for TNT. B rebuilds the world.'
+}
+function tools (frame, position) {
+  let hand, mine = false, plant = false, reset = false
+  for (const source of frame.session.inputSources) {
+    const buttons = source.gamepad?.buttons
+    if (source.handedness === 'left') plant = !!buttons?.[0]?.pressed
+    if (source.handedness !== 'right') continue
+    hand = frame.getPose(source.targetRaySpace, xrRefSpace)
+    mine = !!buttons?.[0]?.pressed
+    reset = !!buttons?.[5]?.pressed
+  }
+  const rebuild = reset && !resetting
+  resetting = reset
+  if (rebuild) return { reset: true }
+  if (!hand) return null
+  const m = hand.transform.matrix
+  const origin = [position[0] + m[12], position[1] + m[13], position[2] + m[14]]
+  const direction = [-m[8], -m[9], -m[10]]
+  const action = { origin, direction, mine, plant: plant && !planting }
+  planting = plant
+  return action
+}
 
 // Called when we've successfully acquired a XRSession. In response we
 // will set up the necessary session state and kick off the frame loop.
@@ -82,7 +107,8 @@ async function onSessionStarted (session) {
   const ready = await makeScene(gl)
   if (session !== xrSession) return ready.dispose()
   scene = ready
-  movement = makeMovement(scene.solid, scene.game)
+  movement = makeMovement(scene.solid, scene.game, scene.blast)
+  if (scene.blast) session.addEventListener('selectstart', scene.unlockAudio)
 
   // Get a reference space, which is required for querying poses. In this
   // case an 'local' reference space means that all poses will be relative
@@ -143,8 +169,9 @@ function onXRFrame (time, frame) {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     const position = movement(time, pose, session.inputSources)
     vec3.add(eyePos, mat4.getTranslation(eyePos, pose.transform.matrix), position)
-    if (scene.update(eyePos, movement.feet, movement.replay)) {
-      movement = makeMovement(scene.solid, scene.game)
+    const action = scene.blast && tools(frame, position)
+    if (scene.update(eyePos, movement.feet, movement.replay, action)) {
+      movement = makeMovement(scene.solid, scene.game, scene.blast)
       return
     }
     for (let i = 0; i < 2; i++) {

@@ -1,5 +1,6 @@
 // Standard Gamepad layout. Keep controller input separate from touch input.
 export function makeGamepad (guide) {
+  const blast = document.body.classList.contains('playground')
   const keys = guide.querySelectorAll('kbd')
   const mode = guide.querySelector('[data-mode]')
   const speed = guide.querySelector('[data-speed]')
@@ -16,6 +17,7 @@ export function makeGamepad (guide) {
     guide.hidden = true
     for (const key of keys) key.classList.remove('active')
     state.x = state.z = state.lift = state.lookX = state.lookY = 0
+    state.mine = state.plant = state.reset = false
     state.fast = state.jump = state.toggle = false
   }
 
@@ -52,6 +54,11 @@ export function makeGamepad (guide) {
       keys[4].textContent = sony ? '×' : 'A'
       keys[5].textContent = sony ? 'L2' : 'LT'
       keys[6].textContent = sony ? 'R2' : 'RT'
+      if (blast) {
+        keys[7].textContent = sony ? 'L1' : 'LB'
+        keys[8].textContent = sony ? 'R1' : 'RB'
+        keys[9].textContent = sony ? '□' : 'X'
+      }
       guide.hidden = false
     }
 
@@ -70,10 +77,14 @@ export function makeGamepad (guide) {
     // Bits follow the order of the keycaps in the guide.
     const pressed = (move ? 1 : 0) | (look ? 2 : 0) | (buttons[10]?.pressed ? 4 : 0) |
       (buttons[3]?.pressed ? 8 : 0) | (buttons[0]?.pressed ? 16 : 0) |
-      (down ? 32 : 0) | (up ? 64 : 0)
+      (down ? 32 : 0) | (up ? 64 : 0) |
+      (buttons[4]?.pressed ? 128 : 0) | (buttons[5]?.pressed ? 256 : 0) | (buttons[2]?.pressed ? 512 : 0)
     const tapped = pressed & ~previous
     previous = pressed
     if (tapped & 4) state.fast = !state.fast
+    state.mine = !!(pressed & 256)
+    state.plant = !!(tapped & 128)
+    state.reset = !!(tapped & 512)
     state.toggle = !!(tapped & 8)
     state.jump = !!(tapped & 16)
     return state

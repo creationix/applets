@@ -54,6 +54,20 @@ export function createWorld (seed, mesh) {
     }
   }
 
+  // Apply a single mining hit or a spherical blast. Keep the bottom layer.
+  function excavate ([x, y, z, radius]) {
+    for (let dz = -radius; dz <= radius; dz++) {
+      for (let dy = -radius; dy <= radius; dy++) {
+        if (y + dy < 1 || y + dy >= 32) continue
+        for (let dx = -radius; dx <= radius; dx++) {
+          if (dx * dx + dy * dy + dz * dz > radius * radius) continue
+          const a = x + dx, b = y + dy, c = z + dz
+          if (column(a >> 4, c >> 4).data[index(a, b, c)]) change(a, b, c, 0)
+        }
+      }
+    }
+  }
+
   function shuffle ([px, py, pz]) {
     const inside = (x, y, z) => y >= 0 && y < 32 &&
       (x + 0.5 - px) ** 2 + (y + 0.5 - py) ** 2 + (z + 0.5 - pz) ** 2 <= 400
@@ -102,9 +116,10 @@ export function createWorld (seed, mesh) {
     })
   }
 
-  return function next (eye, chaos, hunting) {
+  return function next (eye, chaos, hunting, edits) {
     const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
     if (x !== cx || z !== cz) center(x, z)
+    if (edits) for (const edit of edits) excavate(edit)
     if (chaos) shuffle(eye)
     const job = queue[queue.length - 1]
     let c

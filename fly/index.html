@@ -179,6 +179,92 @@
       font: bold 22px system-ui;
     }
 
+    #tools, #gamepad .blast-action { display: none; }
+    .playground #gamepad .blast-action { display: inline-flex; }
+    .playground #gamepad { top: max(12px, env(safe-area-inset-top)); bottom: auto; }
+    .playground canvas { cursor: crosshair; }
+    .playground #tools {
+      position: absolute;
+      z-index: 120;
+      display: flex;
+      gap: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: max(16px, env(safe-area-inset-bottom));
+      padding: 7px;
+      border: 2px solid #ffffff50;
+      border-radius: 16px;
+      background: #162028e8;
+      box-shadow: 0 4px 0 #10182088;
+      font: 700 15px system-ui;
+    }
+    #tools small {
+      position: absolute;
+      bottom: calc(100% + 9px);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 12px;
+      white-space: nowrap;
+      color: white;
+      background: #101820cf;
+      border-radius: 8px;
+    }
+    #tools button {
+      cursor: pointer;
+      display: grid;
+      justify-items: center;
+      gap: 2px;
+      min-width: 78px;
+      padding: 5px 8px;
+      font: inherit;
+      background: #33434e;
+      color: white;
+      border: 2px solid transparent;
+      border-radius: 10px;
+    }
+    #tools button[aria-pressed=true] {
+      background: #68401b;
+      border-color: #ffdc65;
+      color: #ffec9b;
+    }
+    #tools svg { width: 37px; height: 37px; }
+    #pick {
+      position: absolute;
+      width: min(24vw, 29vh);
+      z-index: 80;
+      right: 10%;
+      bottom: 12%;
+      pointer-events: none;
+      opacity: 0;
+      transform-origin: 12% 88%;
+    }
+    #pick.swing { animation: strike 0.3s ease-out; }
+    @keyframes strike {
+      0% { transform: rotate(20deg); opacity: 0; }
+      35% { transform: rotate(-48deg); opacity: 1; }
+      75% { transform: rotate(-12deg); opacity: 1; }
+      100% { transform: rotate(10deg); opacity: 0; }
+    }
+    #aim {
+      pointer-events: none;
+      position: absolute;
+      z-index: 90;
+      left: 50%;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: white;
+      box-shadow: 0 0 0 2px #0009;
+    }
+    @media (max-width: 660px), (max-height: 420px) {
+      .playground.touch #tools { top: max(8px, env(safe-area-inset-top)); bottom: auto; }
+      .playground.touch #tools small { display: none; }
+      #tools button { min-width: 62px; font-size: 12px; padding: 3px; }
+      #tools svg { width: 28px; height: 28px; }
+    }
+
     #update {
       position: absolute;
       top: max(12px, env(safe-area-inset-top));
@@ -195,6 +281,30 @@
 
 <body>
   <script type="module" src="app.js"></script>
+  <div id="aim" hidden></div>
+  <div id="tools">
+    <small></small>
+    <button id="mine" type="button">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path stroke="#613317" stroke-width="7" d="M4 28L24 8"/>
+        <path stroke="#eda456" stroke-width="4" d="M4 28L24 8"/>
+        <path fill="#42dbdc" stroke="#0b4352" stroke-width="2" d="M5 4L15 2L21 4L28 11L30 17L28 27L24 16L16 8Z"/>
+        <path stroke="#daffff" stroke-width="2" d="M10 4L17 4L22 7L27 13"/>
+      </svg>Mine
+    </button>
+    <button id="tnt" type="button">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path stroke="#ffb828" stroke-width="3" fill="none" d="M16 9V5L22 2"/>
+        <rect x="2" y="7" width="28" height="24" fill="#eb3926"/>
+        <path stroke="#932322" stroke-width="3" d="M9 7V31M16 7V31M23 7V31"/>
+        <rect x="2" y="13" width="28" height="12" fill="#ffda5e"/>
+        <text x="16" y="22.5" text-anchor="middle" font-size="10" font-weight="900">TNT</text>
+      </svg>TNT
+    </button>
+    <button id="rebuild" type="button">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="#d6eeff" stroke-width="4" d="M5 15a11 11 0 1 1 3 9M3 5v11h11"/></svg>Rebuild
+    </button>
+  </div>
   <aside id="gamepad" aria-label="Gamepad controls" hidden>
     <span><kbd>LS</kbd> Move</span>
     <span><kbd>RS</kbd> Look</span>
@@ -203,6 +313,9 @@
     <span class="walk-only"><kbd class="jump">A</kbd> Jump</span>
     <span class="flight-only"><kbd>LT</kbd> Descend</span>
     <span class="flight-only"><kbd>RT</kbd> Ascend</span>
+    <span class="blast-action"><kbd>LB</kbd> TNT</span>
+    <span class="blast-action"><kbd>RB</kbd> Mine</span>
+    <span class="blast-action"><kbd>X</kbd> Rebuild</span>
   </aside>
   <div id="arrows">
     <div id="up">⥣</div>

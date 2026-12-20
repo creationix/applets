@@ -1,3 +1,4 @@
+import { controls } from './playground.js'
 import { makeGamepad } from './gamepad.js'
 import { makePlayer } from '../libs/player.js'
 import makeScene from '../libs/scene.js'
@@ -53,6 +54,7 @@ makeScene(gl).then(scene => {
   resize()
 
   const hunt = scene.game
+  const playground = scene.blast && controls(canvas, scene, onDrag)
   let flying = !hunt
   let replay = false
   if (hunt) document.body.classList.add('hunting')
@@ -75,8 +77,8 @@ makeScene(gl).then(scene => {
     get z() { return move.KeyW - move.KeyS + move.joyY },
     get x() { return move.KeyA - move.KeyD - move.joyX },
     get y() { return move.KeyQ - move.KeyE - move.joyZ },
-    rotateY: 25,
-    rotateX: -12
+    rotateY: playground ? 37 : 25,
+    rotateX: playground ? -21 : -12
   }
 
   window.onkeydown = evt => {
@@ -127,6 +129,7 @@ makeScene(gl).then(scene => {
   }
 
   document.body.onclick = evt => {
+    if (playground) return
     if (hunt?.phase === 'won') {
       replay = true
       return
@@ -145,6 +148,7 @@ makeScene(gl).then(scene => {
       replay = true
       return
     }
+    if (playground && evt.target.closest('#tools')) return
     if (!touch) {
       touch = true
       document.body.classList.add('touch')
@@ -173,11 +177,13 @@ makeScene(gl).then(scene => {
           continue
         }
       }
+      if (playground) continue
       touches[identifier] = { clientX, clientY, mode: 'drag' }
     }
   })
 
   function releaseTouches (evt) {
+    if (playground && evt.target.closest('#tools')) return
     evt.preventDefault()
     for (const { identifier } of evt.changedTouches) {
       if (!touches[identifier]) continue
@@ -219,7 +225,8 @@ makeScene(gl).then(scene => {
 
   let time = performance.now()
 
-  const spawn = () => makePlayer(scene.solid, 16.5, hunt ? 9 : 16 - 1.62, 25)
+  const spawn = () => playground ? makePlayer(scene.solid, 14.5, 13.5 - 1.62, 23.5)
+    : makePlayer(scene.solid, 16.5, hunt ? 9 : 16 - 1.62, 25)
   let player = spawn()
 
   const T = vec3.create()
@@ -255,10 +262,12 @@ makeScene(gl).then(scene => {
 
     mat4.multiply(V, P, mat4.invert(V, V))
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    if (scene.update(player.eye, player.feet, replay)) {
+    const action = playground && playground(pad, player.eye, Q, width / height, now)
+    if (scene.update(player.eye, player.feet, replay, action)) {
       player = spawn()
-      move.rotateY = 25
-      move.rotateX = -12
+      if (playground) flying = true
+      move.rotateY = playground ? 37 : 25
+      move.rotateX = playground ? -21 : -12
     }
     replay = false
     const position = player.eye
