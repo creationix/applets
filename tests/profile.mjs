@@ -8,11 +8,11 @@ assert.equal(appearance({name:'a'.repeat(30)}).name.length,18)
 assert.equal('owner' in appearance({owner:'private'}),false)
 const body = {feet:[0,0,0],eye:[0,1.62,0],seat:0,yaw:0}
 for (let hat=0;hat<hats.length;hat++) for (let pack=0;pack<packs.length;pack++) {
-  const look = appearance({coat:6,trim:4,hat,pack})
+  const look = appearance({coat:8,trim:9,hat,pack})
   const boxes = []
   explorer((...args)=>boxes.push(args),{...body,look},0,false,{phase:0,amount:0})
-  assert.ok(boxes.some(box=>box[6]===colors[6]))
-  assert.ok(boxes.some(box=>box[6]===colors[4]))
+  assert.ok(boxes.some(box=>box[6]===colors[8]))
+  assert.ok(boxes.some(box=>box[6]===colors[9]))
   assert.ok(boxes.length+6<=48)
   assert.ok(boxes.flat().every(Number.isFinite))
 }

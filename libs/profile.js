@@ -1,5 +1,5 @@
-export const colors = [0x19c5bd,0xff8757,0xa583fc,0xffbc37,0x529bf7,0x8bce47,0xf65d96,0xf5f1df]
-export const colorNames = ['Teal','Tangerine','Violet','Gold','Blue','Lime','Berry','Cream']
+export const colors = [0x19c5bd,0xff8757,0xa583fc,0xffbc37,0x529bf7,0x8bce47,0xf65d96,0xf5f1df,0x949aa2,0x19191f]
+export const colorNames = ['Teal','Tangerine','Violet','Gold','Blue','Lime','Berry','Cream','Grey','Black']
 export const hats = ['Cap','Crown','Cat ears']
 export const packs = ['Trail pack','Jetpack','No pack']
 export const defaults = { name:'Explorer', coat:0, trim:3, hat:0, pack:0 }

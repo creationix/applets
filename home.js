@@ -43,6 +43,7 @@ for (const key of ['coat','trim']) {
     const button = document.createElement('button')
     button.type = 'button'
     button.title = colorNames[i]
+    if (colorNames[i] === 'Black') button.style.color = 'white'
     button.setAttribute('aria-label',key+' '+colorNames[i])
     button.style.backgroundColor = '#'+color.toString(16).padStart(6,'0')
     button.onclick = () => { draft[key]=i; paint() }
