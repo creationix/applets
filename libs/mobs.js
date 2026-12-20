@@ -4,14 +4,14 @@ import { makeSweep } from './player.js'
 
 export const mobLimit = 14
 const tau = Math.PI * 2
-const meadow = [[6, 17, 'sheep'], [11, 16, 'pig'], [8, 18, 'chicken']]
-const species = ['pig', 'sheep', 'chicken', 'hopper', 'ram']
-const enemies = [[14, 13, 'hopper'], [3, 18, 'ram']]
+const meadow = [[6, 17, 'sheep'], [11, 16, 'pig'], [8, 18, 'chicken'], [13, 15, 'villager'], [16, 27, 'villager'], [21, 10, 'villager']]
+const species = ['pig', 'sheep', 'chicken', 'hopper', 'ram', 'bandit']
+const enemies = [[14, 13, 'hopper'], [3, 18, 'ram'], [7, 27, 'bandit']]
 export const maxHearts = 5
 
 export function makeMobs (world, liquids, solid = world.solid, reward = () => {}, sound = () => {}, fire) {
   const animals = []
-  let last, night = false, nextSpawn = 0
+  let last, night = false, nextSpawn = 0, healReady = 0
   const defeated = new Map()
   const stats = { hearts: maxHearts, gems: 0, immune: 0, respawn: 0, hit: 0, pickup: 0, swing: 0 }
 
@@ -64,6 +64,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
 
   function pursue (m, now, feet, distance, angle) {
     const ram = m.type === 'ram'
+    const bandit = m.type === 'bandit'
     if (m.hurt > now || m.recoil > now) return false
     if (m.charge > now) {
       if (distance > 1.8) return true
@@ -77,21 +78,22 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       }
       return false
     }
+    m.charge = 0
     if (m.warning) {
       if (now >= m.warning) {
         m.warning = 0
         m.charge = now + (ram ? 520 : 380)
         m.ready = now + 1850
-        if (m.grounded) m.vy = ram ? 2.8 : 5
+        if (m.grounded && !bandit && !m.aquatic) m.vy = ram ? 2.8 : 5
       }
       return false
     }
     m.goal = angle
-    if (now >= m.ready && distance < (ram ? 3.7 : 2.5) && m.grounded) {
-      m.warning = now + 560
+    if (now >= m.ready && distance < (bandit ? 3.2 : ram ? 3.7 : 2.5) && (m.grounded || m.aquatic)) {
+      m.warning = now + (bandit ? 750 : 560)
       return false
     }
-    if (!ram && m.grounded && distance > 1.7 && now >= m.hop) {
+    if (m.type === 'hopper' && m.grounded && distance > 1.7 && now >= m.hop) {
       m.vy = 4.8
       m.hop = now + 760
     }
@@ -110,40 +112,66 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     stats.hearts = maxHearts
     stats.gems = stats.immune = stats.respawn = stats.hit = stats.pickup = stats.swing = 0
     last = undefined
-    nextSpawn = 0
+    nextSpawn = healReady = 0
   }
 
-  function spawn (x, z, type, home, eye, now) {
-    const hostile = type === 'ram' || type === 'hopper'
+  function spawn (x, z, type, home, eye, now, surface) {
+    const aquatic = type === 'snapper'
+    const hostile = aquatic || type === 'bandit' || type === 'hopper' || type === 'ram'
     if (defeated.has(home) || (hostile && animals.filter(m => m.hostile).length >= 5)) return
     if (animals.length >= mobLimit || animals.some(m => m.home === home)) return
     const col = world.columns.get((x >> 4) + ',' + (z >> 4))
     if (!col?.kinds) return
     const slot = (x & 15) + (z & 15) * 16
-    const y = 32 - Math.clz32(col.occupancy[slot])
-    if (!y || y > 30 || solid(x, y, z) || liquids.get(x, y, z)) return
-    const kind = col.kinds[slot + (y - 1) * 256] - 1
-    if (kind !== blocks.grass.index && kind !== blocks.dirt.index) return
+    const y = aquatic ? surface : 32 - Math.clz32(col.occupancy[slot])
+    if (!y || y > 30 || solid(x, y, z) || solid(x, y+1, z)) return
+    if (!aquatic) {
+      const kind = col.kinds[slot + (y - 1) * 256] - 1
+      if (liquids.get(x,y,z) || (kind !== blocks.grass.index && kind !== blocks.dirt.index)) return
+    }
     x += 0.5
     z += 0.5
     const range = Math.hypot(eye[0] - x, eye[2] - z)
     if (range < (hostile ? 6 : 3) || range > 36) return
-    const p = [x, y, z]
+    const p = [x, aquatic ? y+.55 : y, z]
     const yaw = Math.atan2(eye[0] - x, eye[2] - z)
     const r = type === 'chicken' ? 0.26 : 0.43
-    const height = type === 'chicken' ? 0.91 : type === 'sheep' || type === 'ram' ? 1.34 : 1.05
-    animals.push({ type, p, home, x, z, r, height, yaw, goal: yaw, speed: 0, moving: false,
+    const human = type === 'villager' || type === 'bandit'
+    const height = human ? 1.89 : aquatic ? .78 : type === 'chicken' ? 0.91 : type === 'sheep' || type === 'ram' ? 1.34 : 1.05
+    animals.push({ type, aquatic, surface, p, home, x, z, r, height, yaw, goal: yaw, speed: 0, moving: false,
       sweep: makeSweep(solid, p, [-r, 0, -r], [r, height, r]),
-      hostile, hp: type === 'ram' ? 3 : 2, warning: 0, charge: 0, ready: now + 1800,
-      hurt: 0, dead: 0, recoil: 0, hop: now + 1000, stride: 0, vy: 0, grounded: true, petUntil: 0, scared: 0,
+      hostile, hp: type === 'ram' || type === 'bandit' ? 3 : 2, warning: 0, charge: 0, ready: now + 1800,
+      hurt: 0, dead: 0, recoil: 0, hop: now + 1000, stride: 0, vy: 0, grounded: !aquatic, petUntil: 0, scared: 0,
       think: now + 1600 + Math.random() * 2000 })
+  }
+
+  function water (x,y,z) {
+    return liquids.get(Math.floor(x),Math.floor(y),Math.floor(z))?.type === 'water'
+  }
+
+  // Only inspect nearby generated pond slots on spawn ticks. Prefer deep water.
+  function pondSpawn (cx,cz,eye,now) {
+    const id = cx+','+cz
+    const slots = world.columns.get(id)?.pond
+    if (!slots?.length || defeated.has('pond'+id) || animals.some(m=>m.home==='pond'+id)) return
+    for (const slot of slots) {
+      const x = cx*16+(slot&15), z = cz*16+((slot>>4)&15), y = slot>>8
+      if (!water(x,y,z) || water(x,y+1,z) || !water(x,y-2,z)) continue
+      if (animals.some(m=>m.aquatic && Math.hypot(m.x-x,m.z-z)<12)) return
+      if (Math.hypot(eye[0]-x-.5,eye[2]-z-.5)<6) continue
+      spawn(x,z,'snapper','pond'+id,eye,now,y)
+      return
+    }
   }
 
   function populate (eye, now) {
     for (const [id, until] of defeated) if (now >= until) defeated.delete(id)
-    for (const [x, z, type] of (night ? enemies : meadow)) spawn(x, z, type, type, eye, now)
+    for (const [x, z, type] of (night ? enemies : meadow)) spawn(x, z, type, type+':'+x+','+z, eye, now)
     // Visit nearer columns first. Stable home IDs survive remeshing and border crossings.
     const cx = Math.floor(eye[0] / 16), cz = Math.floor(eye[2] / 16)
+    if (night && animals.length < 5) {
+      for (let i=-1; i<=1; i++) for (let j=-1; j<=1; j++) pondSpawn(cx+i,cz+j,eye,now)
+    }
     for (let ring = 0; ring <= 2 && animals.length < mobLimit; ring++) {
       for (let i = -ring; i <= ring; i++) {
         for (let j = -ring; j <= ring; j++) {
@@ -153,7 +181,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
           let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263)
           h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0
           const a = x * 16 + 3 + h % 10, b = z * 16 + 3 + (h >>> 8) % 10
-          spawn(a, b, species[night ? 3 + ((h >>> 16) % 2) : (h >>> 16) % 3], x + ',' + z, eye, now)
+          spawn(a, b, species[night ? 3 + ((h >>> 16) % 3) : (h >>> 16) % 3], x + ',' + z, eye, now)
         }
       }
     }
@@ -201,6 +229,10 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
         animals.splice(i, 1)
         continue
       }
+      if (m.aquatic && !water(x,y,z)) {
+        animals.splice(i,1)
+        continue
+      }
       if (liquids.contact(m, p, m.r, m.height, now, fire)) {
         damage(m, 1, now)
         if (m.dead) continue
@@ -211,9 +243,9 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
         m.think = now + 500
       }
       const chasing = m.hostile && feet && !fleeing && !stats.respawn &&
-        distance < 13 && Math.abs(feet[1] - p[1]) < 2.1
+        distance < 13 && (m.aquatic ? liquids.underwater(feet,.1) : Math.abs(feet[1] - p[1]) < 2.1)
       if (!chasing) m.warning = m.charge = 0
-      const following = !m.hostile && lure && distance < 13 && !fleeing
+      const following = !m.hostile && m.type !== 'villager' && lure && distance < 13 && !fleeing
       if (chasing) {
         m.moving = pursue(m, now, feet, distance, Math.atan2(dx, dz))
         m.think = now + 300
@@ -234,6 +266,10 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       m.yaw += Math.max(-rate, Math.min(rate, turn))
       const sx = Math.sin(m.yaw), sz = Math.cos(m.yaw)
       let walk = m.moving && Math.abs(turn) < 0.9
+      if (walk && m.aquatic && !water(p[0]+sx*.7,y,p[2]+sz*.7)) {
+        m.goal = Math.atan2(m.x-p[0],m.z-p[2])
+        walk = false
+      }
       if (walk && m.grounded) {
         const a = Math.floor(p[0] + sx * (m.r + 0.38))
         const b = Math.floor(p[2] + sz * (m.r + 0.38))
@@ -254,11 +290,19 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       const speed = !walk ? 0 : m.charge > now ? 6 : chasing ? 1.85 : fleeing ? 3.9 : following ? 2.6 : 0.85
       m.speed += (speed - m.speed) * Math.min(1, dt * 9)
       const travelSpeed = now < m.recoil ? -3 : m.speed
-      const mx = m.sweep(0, (sx * travelSpeed + m.current[0]) * dt)
+      let mx = m.sweep(0, (sx * travelSpeed + m.current[0]) * dt)
+      if (m.aquatic && !water(p[0]+mx,y,z)) mx = 0
       p[0] += mx
-      const mz = m.sweep(2, (sz * travelSpeed + m.current[2]) * dt)
+      let mz = m.sweep(2, (sz * travelSpeed + m.current[2]) * dt)
+      if (m.aquatic && !water(p[0],y,p[2]+mz)) mz = 0
       p[2] += mz
       m.stride += Math.hypot(mx, mz) * (m.type === 'chicken' ? 12 : 7)
+      if (m.aquatic) {
+        const target = Math.min(m.surface+.55, chasing ? feet[1]+.2 : m.surface+.55)
+        const dive = m.sweep(1,Math.max(-2,Math.min(2,(target-p[1])*4))*dt)
+        if (water(p[0],p[1]+dive,p[2])) p[1] += dive
+        continue
+      }
       const dy = (m.vy - 11 * dt + m.current[1]) * dt
       m.vy = Math.max(-25, m.vy - 22 * dt)
       const travel = m.sweep(1, dy)
@@ -309,7 +353,16 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     }
     if (nearest.petUntil <= now) {
       nearest.petUntil = now + 1300
-      if (nearest.grounded) nearest.vy = 3.9
+      if (nearest.type === 'villager') {
+        if (stats.hearts >= maxHearts) gear.notice('Villager · Stay safe after dark!',now)
+        else if (now < healReady) gear.notice('Healing ready in '+Math.ceil((healReady-now)/1000)+'s',now)
+        else {
+          stats.hearts = Math.min(maxHearts,stats.hearts+1)
+          healReady = now+15000
+          gear.notice('Villager · Healed one heart',now)
+          sound('gem')
+        }
+      } else if (nearest.grounded) nearest.vy = 3.9
     }
     return true
   }

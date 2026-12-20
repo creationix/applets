@@ -212,13 +212,20 @@ without taking damage. Animals are temporary and repopulate as you travel.
 The playground draws up to 14 creatures, including at most five hostiles,
 in one instanced batch per view.
 
+During the day look for straw hats on the village paths. Aim at a villager
+and use Mine to wave and recover up to one heart. Villagers share a
+15-second healing cooldown.
+
 ### Combat and gems
 
 Land near a green hopper or a purple horned ram to get its attention.
 When it flashes orange and shows an exclamation mark, sidestep its attack.
 Use Mine to fight (left click, tap with Mine selected, RT or XR right trigger).
 Keep aiming and hold to attack repeatedly. Hoppers take two hits and rams
-take three. TNT blasts and lava can also defeat them.
+take three. At night masked bandits raise a sword before rushing you.
+They take three hits. Blue snappers patrol deep ponds, dive after swimmers
+and stop attacking when you leave the water. They take two hits.
+Bandits and snappers each drop one gem. TNT blasts and lava can also defeat them.
 
 Walk over the floating gems to collect them. Each gem restores one missing
 heart. Hoppers drop one gem and rams drop two. After losing all five hearts,

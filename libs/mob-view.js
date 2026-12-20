@@ -74,6 +74,67 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       box(a,h*.28,d,.23,h*.55,.23,0xffdc52)
     }
   }
+  function person (m,wave) {
+    const bandit = m.type === 'bandit'
+    const waveHello = !bandit && m.petUntil > game.now
+    const attack = m.warning > game.now || m.charge > game.now
+    const coat = m.hurt > game.now ? 0xff7280 : bandit ? 0x433550 : 0x258a79
+    const accent = bandit ? 0xe34235 : 0xffcd59
+    const boots = 0x402b36, skin = 0xdc935e
+    y += Math.abs(wave)*.04
+    box(0,.88,0,.57,.74,.4,coat)
+    box(0,.71,0,.6,.12,.42,boots)
+    box(0,.71,.22,.16,.11,.04,0xffbf39)
+    box(0,1.49,0,.56,.55,.5,skin)
+    box(0,1.53,-.19,.59,.53,.21,bandit ? coat : boots)
+    for (const side of [-1,1]) {
+      const step = side*wave
+      const raised = side === 1 && (attack || waveHello)
+      const lift = raised ? .42+.075*Math.sin(game.now*.018) : 0
+      const reach = raised ? .32 : -.17*step
+      box(side*.14,.34,.14*step,.225,.56,.24,0x34415d)
+      box(side*.14,.11,.14*step+.04,.24,.21,.32,boots)
+      box(side*.37,.99+lift*.5,reach*.5,.18,.44,.22,coat)
+      box(side*.37,.75+lift,reach,.18,.2,.2,skin)
+      box(side*.115,1.51,.256,.075,.1,.025,0x261d32)
+      if (!bandit) box(side*.18,1.43,.256,.1,.045,.025,0xf17c56)
+    }
+    if (bandit) {
+      box(0,1.72,0,.65,.32,.61,coat)
+      box(0,1.35,.05,.59,.19,.51,accent)
+      box(-.18,1.11,.24,.13,.33,.06,accent)
+      box(.37,.75+(attack ? .42 : 0),attack ? .44 : .14,.34,.08,.09,0xffbd35)
+      box(.37,1.01+(attack ? .42 : 0),attack ? .44 : .14,.135,.46,.07,0xb9deef)
+    } else {
+      box(0,1.73,0,.93,.09,.85,0xffcf65)
+      box(0,1.84,0,.63,.19,.56,0xe6a43b)
+      box(0,1.8,0,.65,.07,.58,0xad5035)
+      box(0,1.36,.26,.12,.04,.02,boots)
+      box(0,1.03,.21,.09,.26,.025,accent)
+      box(-.19,1.09,.22,.055,.17,.03,0xffffff)
+      box(-.19,1.09,.22,.17,.055,.03,0xffffff)
+    }
+  }
+
+  function snapper (m,wave) {
+    const fin = 0x145077, gold = 0xffab38
+    const skin = m.hurt > game.now ? 0xff7280 : m.warning ? gold : 0x18bfc2
+    const swing = .18*Math.sin(game.now*.008+m.x) + .1*wave
+    y += .04*Math.sin(game.now*.005+m.x)
+    box(0,.38,0,.78,.59,.94,skin)
+    box(0,.18,.04,.72,.21,.92,0xa6f4df)
+    box(0,.74,-.14,.12,.28,.34,fin)
+    box(swing,.39,-.59,.28,.33,.38,fin)
+    box(swing*1.6,.39,-.81,.12,.62,.18,gold)
+    box(0,.34,.48,.62,m.charge > game.now ? .22 : .11,.06,0x102444)
+    for (const side of [-1,1]) {
+      box(side*.46,.37+swing*.3,-.1,.26,.11,.35,fin)
+      box(side*.22,.59,.45,.21,.22,.12,0xffffff)
+      box(side*.2,.59,.52,.11,.14,.045,0x142843)
+      box(side*.19,.36,.52,.09,.11,.04,0xfffae9)
+    }
+  }
+
   function monster (m, wave) {
     const now = game.now
     const ram = m.type === 'ram'
@@ -96,6 +157,21 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       }
       return
     }
+    if (m.type === 'bandit') person(m,wave)
+    else if (m.aquatic) snapper(m,wave)
+    else beast(m,wave,ram,scale,width,front,skin,trim,mouth,warning)
+    const angle = Math.atan2(-x,-z)
+    c = Math.cos(angle)
+    s = Math.sin(angle)
+    const top = m.height+.36+.04*pulse
+    if (warning) {
+      box(0,top,0,.11,.31,.11,0xff4020)
+      box(0,top-.26,0,.11,.11,.11,0xffe96a)
+    } else if (m.hp < (ram || m.type === 'bandit' ? 3 : 2)) {
+      for (let i = 0; i < m.hp; i++) box((i-(m.hp-1)/2)*.2,top,0,.16,.075,.05,0xff475d)
+    }
+  }
+  function beast (m,wave,ram,scale,width,front,skin,trim,mouth,warning) {
     y += ram ? .18 + .045*Math.abs(wave) : .03
     box(0,.46*scale,front,width,.84*scale,.88,skin)
     box(0,.19*scale,front+.01,width+.025,.25*scale,.89,trim)
@@ -119,15 +195,6 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
     if (!ram) {
       box(.06,.96*scale,0,.09,.24,.09,trim)
       box(-.08,1.07*scale,0,.28,.1,.14,0xc0ff60)
-    }
-    const angle = Math.atan2(-x,-z)
-    c = Math.cos(angle)
-    s = Math.sin(angle)
-    if (warning) {
-      box(0,1.4+.04*pulse,0,.11,.31,.11,0xff4020)
-      box(0,1.14+.04*pulse,0,.11,.11,.11,0xffe96a)
-    } else if (m.hp < (ram ? 3 : 2)) {
-      for (let i = 0; i < m.hp; i++) box((i-(m.hp-1)/2)*.2,1.43,0,.16,.075,.05,0xff475d)
     }
   }
   const strides = new Map()
@@ -195,7 +262,8 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       const fur = sheep ? 0x714b43 : pink
       if (m.grounded) box(0,.009,0,m.r*1.55,.01,m.r*1.6,0x596044)
       y += bob
-      if (bird) {
+      if (m.type === 'villager') person(m,wave)
+      else if (bird) {
         box(0,.4,0,.48,.42,.55,wool)
         box(0,face,.16,.4,.4,.38,0xfffcf1)
         box(0,.89,.15,.12,.16,.24,0xe33230)
@@ -212,7 +280,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
         }
         box(.09*Math.sin(game.now*.01+m.x),sheep ? .79 : .62,-.55,.15,.15,.16,sheep ? wool : 0xe97887)
       }
-      for (const side of [-1,1]) {
+      if (m.type !== 'villager') for (const side of [-1,1]) {
         const a = side * (bird ? .125 : .2)
         box(a,face+.055,front,.092,blink ? .026 : .12,.032,dark)
         if (!blink) box(a-.018,face+.083,front+.019,.032,.035,.012,0xffffff)

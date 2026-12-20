@@ -24,14 +24,15 @@ const generate = terrain('craft')
 const columns = new Map()
 let benches = 0
 for (let x = -1; x <= 2; x++) for (let z = -1; z <= 2; z++) {
-  const data = generate(x,z)
+  const pond = []
+  const data = generate(x,z,pond)
   const kinds = data.map(n=>n>>5)
   const occupancy = new Uint32Array(256)
   for (let i=0;i<data.length;i++) {
     if (kinds[i] === blocks.craftingTable.index+1) benches++
     if (data[i]) occupancy[i&255] |= 1 << (i>>8)
   }
-  columns.set([x,z].join(),{ occupancy,kinds })
+  columns.set([x,z].join(),{ occupancy,kinds,pond })
 }
 assert.equal(benches,10)
 const world = {
@@ -47,3 +48,42 @@ for (const [time,night] of [[0,false],[360000,true],[720000,false]]) {
   assert.ok(animals.every(a=>a.hostile===night))
 }
 console.log('Village, accelerated clock and day/night spawns passed')
+
+const villagers = animals.filter(m=>m.type==='villager')
+assert.ok(villagers.length >= 2)
+const {stats} = game.mobs
+stats.hearts = 3
+function greet (m,now) {
+  assert.ok(game.mobs.interact([m.p[0],m.p[1]+1,m.p[2]+1],[0,0,-1],null,now))
+}
+greet(villagers[0],721000)
+assert.equal(stats.hearts,4)
+greet(villagers[1],723000)
+assert.equal(stats.hearts,4)
+greet(villagers[1],736000)
+assert.equal(stats.hearts,5)
+assert.equal(stats.gems,0)
+
+// Use the real starter pond, then follow a swimmer under the surface and back to land.
+const {pond} = columns.get('1,1')
+game.columnReady(1,1,737000,pond)
+const tick = (t,feet) => game.mobs.update(t,[feet[0],feet[1]+1.62,feet[2]],false,feet,true)
+tick(737000,[14.5,9,23.5])
+assert.ok(animals.some(m=>m.type==='bandit'))
+const fish = animals.find(m=>m.type==='snapper')
+assert.ok(fish)
+const swimmer = [fish.p[0],fish.p[1]-1.5,fish.p[2]]
+let warned = false
+for (let t=737050;t<=740000;t+=50) {
+  tick(t,swimmer)
+  if (fish.warning) warned = true
+}
+assert.ok(warned && fish.p[1]<8)
+assert.equal(stats.hearts,4)
+for (let t=740050;t<=743000;t+=50) {
+  tick(t,[17.5,9,20.5])
+  assert.equal(fish.charge,0)
+  assert.ok(game.liquids.underwater(fish.p))
+}
+assert.ok(animals.includes(fish))
+console.log('Villager healing, shared cooldown, night bandits, diving and shoreline safety passed')
