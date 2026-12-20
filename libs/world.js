@@ -7,14 +7,13 @@ const wood = new Set([
   blocks.loom, blocks.musicBox, blocks.spruce, blocks.cherry, blocks.parquet, blocks.stair
 ].map(block => block.index + 1))
 
-export const radius = 5
 const key = (x, z) => x + ',' + z
 
 export function createWorld (seed, mesh, changes = new Map()) {
   const generate = terrain(seed)
   const columns = new Map()
   const dirty = new Set()
-  let cx, cz, queue, withWater
+  let cx, cz, queue, withWater, radius
 
   function column (x, z) {
     const id = key(x, z)
@@ -151,10 +150,13 @@ export function createWorld (seed, mesh, changes = new Map()) {
     })
   }
 
-  return function next (eye, chaos, hunting, edits, playground) {
+  return function next (eye, chaos, hunting, edits, playground, range = 5) {
     withWater = playground
     const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
-    if (x !== cx || z !== cz) center(x, z)
+    if (x !== cx || z !== cz || range !== radius) {
+      radius = range
+      center(x,z)
+    }
     if (edits) for (const edit of edits) editWorld(edit)
     if (chaos) shuffle(eye)
     const job = queue[queue.length - 1]

@@ -54,7 +54,7 @@ export default async function makeScene (gl) {
   const view = playground && makeBlastView(gl, blast, world.blocks)
   const combat = playground && makeCombatView(gl, blast)
   const mobs = makeMobView(gl, blast || undefined)
-  const liquids = playground && makeLiquidView(gl, blast)
+  const liquids = playground && makeLiquidView(gl, blast, world)
   const feedback = (blast || game) && makeFeedback(gl, blast, game)
   const hunt = game && makeHuntView(gl, game)
   return {

@@ -1,6 +1,6 @@
 import { blocks as kindsByName } from './blocks.js'
 import { makeFlowers } from './flowers.js'
-import { radius } from './world.js'
+import { viewDistance } from './view-distance.js'
 import {
   createArrayTexture,
   createProgram,
@@ -49,6 +49,7 @@ const frag = `#version 300 es
   uniform highp sampler2DArray blocks;
   uniform vec3 tint;
   uniform vec3 haze;
+  uniform float horizon;
   uniform vec3 light1Pos;
   uniform vec3 light2Pos;
 
@@ -80,7 +81,7 @@ const frag = `#version 300 es
     float light1 = max(dot(normal, normalize(light1Pos - position)), 0.0) * 0.42;
     float light2 = max(dot(normal, normalize(light2Pos - position)), 0.0) * 0.50;
     vec3 color = (ambient + light1 + light2) * ao * textureColor.rgb;
-    float fog = smoothstep(36.0, 68.0, length(position.xz));
+    float fog = smoothstep(horizon*.53, horizon, length(position.xz));
     float nearby = 1. - smoothstep(1., 7., length(position));
     color *= mix(tint,vec3(1.,.89,.73),nearby * (1.-tint.g)*.67);
     if (elevation < 8.) {
@@ -114,6 +115,9 @@ export default async function makeWorld (gl, hunting, playground, seed) {
   const { program, attributes, uniforms } = createProgram(gl, vert, frag)
   const blocks = createArrayTexture(gl, 16, 16, 32, await img)
   const worker = new Worker(new URL('./terrain-worker.js', import.meta.url), { type: 'module' })
+  const range = viewDistance(new URLSearchParams(location.search).get('view'),
+    location.pathname.startsWith('/xr/'), navigator.hardwareConcurrency, navigator.deviceMemory)
+  let radius = 5
   const columns = new Map()
   const fields = makeFlowers(gl,columns)
   const offset = new Float32Array(3)
@@ -134,12 +138,23 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     for (const part of column.parts) if (part) gl.deleteBuffer(part.buffer)
   }
 
+  // Keep simulation local even when the renderer can see much farther.
+  function activate (c, active, ready, gone) {
+    if (active === c.active) return
+    c.active = active
+    if (active) ready?.(c.x,c.z,performance.now(),c.pond,c.lava)
+    else gone?.(c.x,c.z)
+    if (c.pond?.length) api.waterVersion++
+  }
+
   // One request in flight and at most one column uploaded per frame, even in VR.
   function update (eye, scatter, columnReady, columnGone) {
+    const nextRadius = range(performance.now())
     if (busy) return
     if (reset) {
       for (const column of columns.values()) release(column)
       columns.clear()
+      api.waterVersion++
       fields.refresh()
       pending = null
       more = true
@@ -164,22 +179,32 @@ export default async function makeWorld (gl, hunting, playground, seed) {
       }
       if ((pending.flowers.length || columns.get(id)?.flowers.length) &&
           Math.abs(x-cx)<=3 && Math.abs(z-cz)<=3) fields.refresh()
-      columns.set(id, { x, z, parts, occupancy, kinds, fuel, ground, flowers: pending.flowers })
-      columnReady?.(x, z, performance.now(), pending.pond, pending.lava)
+      const old = columns.get(id)
+      const column = { x,z,parts,occupancy,kinds,fuel,ground,flowers:pending.flowers,
+        pond:pending.pond ?? old?.pond, lava:pending.lava ?? old?.lava, active:false }
+      columns.set(id,column)
+      if (old?.active) {
+        column.active = true
+        columnReady?.(x,z,performance.now())
+      } else if (Math.hypot(x-cx,z-cz)<=6) activate(column,true,columnReady,columnGone)
+      else if (column.pond?.length) api.waterVersion++
       if (pending.fragments) scatter(x, z, pending.fragments)
       pending = null
     }
     const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
-    if (x !== cx || z !== cz) {
+    if (x !== cx || z !== cz || radius !== nextRadius) {
+      radius = nextRadius
       cx = x
       cz = z
       fields.refresh()
       more = true
       for (const [id, column] of columns) {
-        if (Math.hypot(column.x - x, column.z - z) > radius + 1) {
+        const distance = Math.hypot(column.x-x,column.z-z)
+        activate(column,distance<=6,columnReady,columnGone)
+        if (distance>radius+1) {
           release(column)
           columns.delete(id)
-          columnGone?.(column.x, column.z)
+          if (column.pond?.length) api.waterVersion++
         }
       }
     }
@@ -189,7 +214,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     if (chaos) lastShuffle = now
     busy = true
     api.record?.(edits)
-    worker.postMessage({ seed, eye, chaos, hunting, edits, reset, playground, saved: api.saved })
+    worker.postMessage({ radius, seed, eye, chaos, hunting, edits, reset, playground, saved: api.saved })
     api.saved = undefined
     api.save?.sent()
     edits.length = 0
@@ -203,6 +228,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
       light2Pos[i] = positions.light2Pos[i] - eyePos[i]
     }
     gl.useProgram(program)
+    gl.uniform1f(uniforms.horizon.location,api.horizon)
     gl.uniform1f(uniforms.cameraY.location, eyePos[1])
     setUniforms(gl, uniforms, { viewProjection, blocks, light1Pos, light2Pos, tint, haze: fog })
     const location = attributes.data.location
@@ -231,7 +257,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     gl.deleteTexture(blocks)
   }
   function loaded (x, z) {
-    return columns.has(Math.floor(x / 16) + ',' + Math.floor(z / 16))
+    return !!columns.get(Math.floor(x / 16) + ',' + Math.floor(z / 16))?.active
   }
   function solid (x, y, z) {
     if (y < 0) return true
@@ -267,6 +293,6 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     reset = true
     edits.length = 0
   }
-  const api = { draw, update, dispose, solid, columns, edits, rebuild, loaded, blocks, flammable, clearFuel, place, kindAt }
+  const api = { get horizon () { return radius*16-12 }, waterVersion:0, draw, update, dispose, solid, columns, edits, rebuild, loaded, blocks, flammable, clearFuel, place, kindAt }
   return api
 }

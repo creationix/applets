@@ -24,8 +24,11 @@ The default seed is `craft`. Fly with WASD and use E to climb or Q to descend.
 The world extends horizontally and is 32 blocks tall. A worker generates two
 16³ chunks per column, meshes them with a one-block neighbor border, and
 transfers the vertices to the renderer. Columns load nearest first within
-five columns of the camera. GPU buffers are released beyond six columns
-and voxel data beyond seven. A nearby block moves into adjacent air every
+five columns of the camera. With sustained fast frames this expands to
+eight and then twelve columns (eight in XR). Devices reporting four GB
+or less or fewer than six logical cores keep five. Add `&view=5` through
+`&view=12` to override. GPU buffers retire one column beyond the view
+radius and voxels two columns beyond it. Fluid simulation stays local. A nearby block moves into adjacent air every
 200 ms when a suitable pair exists within 20 blocks of the camera.
 These edits disappear when their voxel data is evicted.
 

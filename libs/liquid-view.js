@@ -40,6 +40,7 @@ flat in float shade;
 uniform float time;
 uniform vec3 tint;
 uniform vec3 haze;
+uniform float horizon;
 out vec4 color;
 void main() {
   bool lava = kind < 0.;
@@ -53,12 +54,12 @@ void main() {
   if (wave > 1.55) c = lava ? vec3(1., .86, .19) : vec3(.55, .96, 1.);
   vec2 d = abs(fract(pixel) - .5);
   if (abs(kind) > 1. && max(d.x, d.y) == .3125) c = mix(c, vec3(1.), .58);
-  float fog = smoothstep(36., 68., depth);
+  float fog = smoothstep(horizon*.53, horizon, depth);
   if (!lava) c *= tint;
   color = vec4(mix(c*shade, haze, fog), lava ? 1. : .68);
 }`
 
-export function makeLiquidView (gl, game) {
+export function makeLiquidView (gl, game, world) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
   const vao = gl.createVertexArray()
   const buffer = gl.createBuffer()
@@ -75,7 +76,7 @@ export function makeLiquidView (gl, game) {
   gl.bindVertexArray(null)
   const flow = game.liquids
   const sides = [[0, 1], [0, -1], [1, 0], [-1, 0]]
-  let version = -1, n = 0
+  let version = -1, waterVersion = -1, n = 0
   const origin = [0, 0, 0]
   const height = flow.height
   function rebuild (eye) {
@@ -103,13 +104,23 @@ export function makeLiquidView (gl, game) {
         if (bottom < top) quad(cell, i, bottom, top)
       }
     }
+    // Beyond the active area only the top of each pond is visible.
+    for (const c of world.columns.values()) {
+      if (c.active || !c.pond?.length) continue
+      for (const slot of c.pond) {
+        if (n+7>data.length) break
+        const x=c.x*16+(slot&15), y=slot>>8, z=c.z*16+((slot>>4)&15)
+        if (c.pond.includes(slot+256) || c.kinds[slot] || flow.drained.has([x,y,z].join())) continue
+        quad({x,y,z,type:'water'},4,0,.9)
+      }
+    }
+    waterVersion = world.waterVersion
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     if (n) gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n)
     version = flow.version
   }
   function draw (vp, { eyePos }, sky) {
-    if (!flow.cells.size) return
-    if (version !== flow.version) rebuild(eyePos)
+    if (waterVersion !== world.waterVersion || version !== flow.version) rebuild(eyePos)
     if (!n) return
     gl.useProgram(program)
     gl.bindVertexArray(vao)
@@ -117,6 +128,7 @@ export function makeLiquidView (gl, game) {
     gl.uniform3f(uniforms.eye.location, eyePos[0]-origin[0], eyePos[1], eyePos[2]-origin[2])
     gl.uniform3fv(uniforms.tint.location, sky.tint)
     gl.uniform3fv(uniforms.haze.location, sky.fog)
+    gl.uniform1f(uniforms.horizon.location,world.horizon)
     gl.uniform1f(uniforms.time.location, (game.now % 60000) / 1000)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
