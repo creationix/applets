@@ -158,7 +158,8 @@ export async function connect (code, seed) {
       if (Array.isArray(data.edits) && data.start === offset && data.edits.every(validEdit)) {
         for (const e of data.edits) {
           world.edits.push(e)
-          if (synced && e[3]) game.burst(e.slice(0,3), game.now, true)
+          if (synced && e[3] === 4) game.detonate(e.slice(0,3), game.now)
+          else if (synced && e[3]) game.burst(e.slice(0,3), game.now, true)
         }
         offset += data.edits.length
       }

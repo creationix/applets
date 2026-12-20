@@ -156,3 +156,20 @@ for (const x of [15, 16]) for (const z of [15, 16]) {
   assert.equal(solid(x, 8, z), x !== 15 || z !== 16)
 }
 console.log('Mining delay, TNT placement, chain reactions, rebuild and cross-column craters passed')
+
+for (const [range,loss] of [[1,3],[2,2],[4,1],[4.1,0]]) {
+  const blast = makeBlast({...world, edits:[]})
+  const feet = [range+.5,9,.5], eye = [feet[0],10.62,.5]
+  blast.charges.splice(0,blast.charges.length,{p:[0,9,0],due:100})
+  blast.update(100,null,feet,eye)
+  assert.equal(blast.mobs.stats.hearts,5-loss)
+  assert.equal(blast.flames.size,0)
+}
+const guest = makeBlast({...world, edits:[]})
+guest.coop = {hosting:false}
+guest.gear.toggleMode(0)
+guest.detonate([4,9,0],100)
+guest.detonate([0,9,0],100)
+guest.update(100,null,[.5,9,.5],[.5,10.62,.5])
+assert.equal(guest.mobs.stats.hearts,4.25)
+console.log('Direct TNT damage, range, Creative mitigation and simultaneous guest blasts passed')

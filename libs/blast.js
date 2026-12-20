@@ -95,9 +95,16 @@ export function makeBlast (world, sound = () => {}) {
     liquids.columnReady(x,z,pond,lava)
     fire.columnReady(x,z,game.now ?? now)
   }
-  const game = { apply, burst, columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
+  const detonations = []
+  function detonate (p, now) {
+    detonations.push(p)
+    mobs.frighten(p, now)
+    burst(p, now, true)
+  }
+  const game = { apply, burst, detonate, columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
   let lastMine = null, interacting = false
   function reset () {
+    detonations.length = 0
     interacting = false
     mobs.reset()
     fire.reset()
@@ -256,9 +263,8 @@ export function makeBlast (world, sound = () => {}) {
         charges.splice(i, 1)
         const center = p.map(Math.round)
         world.edits.push([...center, blastRadius])
-        mobs.frighten(center, now)
         fire.blast(center, blastRadius, now)
-        burst(p, now, true)
+        detonate(p, now)
         for (const other of charges) {
           const gap = distance(p, other.p)
           if (other.due <= now || gap > ignitionRadius) continue
@@ -270,6 +276,17 @@ export function makeBlast (world, sound = () => {}) {
       liquids.update(now, fire, feet, eye)
       fire.update(now)
     }
+    // Resolve live local and co-op blasts together before fire contact.
+    // A distant charge cannot grant immunity against a closer simultaneous hit.
+    if (feet && detonations.length) {
+      let nearest = Infinity
+      for (const [x,y,z] of detonations) {
+        const dy = Math.max(0, feet[1]-y-.5, y+.5-(eye?.[1] ?? feet[1]+1.62))
+        nearest = Math.min(nearest, Math.hypot(feet[0]-x-.5, dy, feet[2]-z-.5))
+      }
+      if (nearest <= blastRadius) mobs.hurtPlayer(now, nearest <= 1.5 ? 3 : nearest <= 3 ? 2 : 1)
+    }
+    detonations.length = 0
     if (feet && eye && !mobs.stats.respawn &&
         liquids.contact(mobs.stats, feet, .28, eye[1]-feet[1]+.16, now, fire)) mobs.hurtPlayer(now)
     if (feet && eye) {

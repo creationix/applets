@@ -229,7 +229,9 @@ and gem count survive. Reloading resumes where you left off.
 Lost hearts darken the edges of the view. Taking damage or standing near
 an explosion briefly shakes the screen. XR and reduced-motion displays
 keep the camera steady. Supported controllers also vibrate on impacts.
-TNT itself does not cost the player hearts.
+TNT hits directly, even without fire. In Survival it costs three hearts
+within 1.5 blocks, two within three blocks and one out to four blocks.
+The closest simultaneous blast counts. Shields and hit immunity still apply.
 
 ### Gear and crafting
 

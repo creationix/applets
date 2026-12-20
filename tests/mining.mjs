@@ -55,4 +55,17 @@ g.toggleMode(500)
 game.update(510,{...aim,origin:[6.5,12,4.5],mine:true},feet,eye)
 game.update(850,null,feet,eye)
 assert.equal(game.liquids.source(6,9,4),false)
+for (const type of ['water','lava']) {
+  game.liquids.reset()
+  game.liquids.pour(3,9,4,type)
+  let slot = 'Bucket'
+  const swap = name => { slot = name }
+  game.update(900,{...bucket,swap},feet,eye)
+  assert.equal(game.liquids.source(3,9,4),false)
+  const material=materials.findIndex(m=>m.liquid===type)
+  assert.equal(slot,materials[material].name)
+  game.update(910,{...aim,material,build:true,filled:true,swap},feet,eye)
+  assert.ok(game.liquids.source(3,9,4))
+  assert.equal(slot,'Bucket')
+}
 console.log('Tool timing, TNT recovery, bucket crafting, carrying both liquids and Creative drainage passed')
