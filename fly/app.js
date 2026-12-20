@@ -310,6 +310,10 @@ makeScene(gl).then(scene => {
     }
     replay = false
     const position = player.eye
+    if (scene.feedback) {
+      scene.feedback.update(playTime, position, pad.pad)
+      scene.feedback.shake(V)
+    }
     scene.draw(V, { light1Pos: position, light2Pos: [position[0] + 40, 100, position[2] + 30], eyePos: position })
     if (stream?.due(now)) stream.capture(canvas)
     updateWhenIdle()

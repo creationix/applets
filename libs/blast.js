@@ -139,6 +139,7 @@ export function makeBlast (world, sound = () => {}) {
   }
 
   function burst (p, now, boom) {
+    game.impact?.(p, boom)
     const count = boom ? 24 : 10
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * 2 * Math.PI

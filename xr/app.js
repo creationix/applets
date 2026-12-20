@@ -171,6 +171,7 @@ function onXRFrame (time, frame) {
       movement = makeMovement(scene.solid, scene.game, scene.blast)
       return
     }
+    if (scene.feedback) scene.feedback.update(playTime, eyePos, null, session.inputSources)
     for (let i = 0; i < 2; i++) {
       const source = session.inputSources[i]
       const hand = source && frame.getPose(source.targetRaySpace, xrRefSpace)

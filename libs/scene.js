@@ -1,3 +1,4 @@
+import { makeFeedback } from './feedback.js'
 import { maxHearts } from './mobs.js'
 import { makeMobView } from './mob-view.js'
 import { makeLiquidView } from './liquid-view.js'
@@ -34,9 +35,10 @@ export default async function makeScene (gl) {
   const combat = playground && makeCombatView(gl, blast)
   const mobs = playground && makeMobView(gl, blast)
   const liquids = playground && makeLiquidView(gl, blast)
+  const feedback = (blast || game) && makeFeedback(gl, blast, game)
   const hunt = game && makeHuntView(gl, game)
   return {
-    game, blast, coop, unlockAudio: audio?.unlock,
+    game, blast, coop, feedback, unlockAudio: audio?.unlock,
     update (eye, feet, replay, action, now = performance.now(), yaw = 0) {
       coop?.update(eye, feet, yaw)
       if (coop && action?.reset) action = null
@@ -68,12 +70,14 @@ export default async function makeScene (gl) {
         mobs.draw(viewProjection, positions)
         view.draw(viewProjection, positions)
         liquids.draw(viewProjection, positions)
-        combat.draw(viewProjection, positions)
       }
+      if (feedback) feedback.draw(positions.projection)
+      if (combat) combat.draw(viewProjection, positions)
       hunt?.draw(viewProjection, positions)
     },
     dispose () {
       coop?.close()
+      if (feedback) feedback.dispose()
       if (view) {
         combat.dispose()
         mobs.dispose()

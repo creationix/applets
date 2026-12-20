@@ -19,6 +19,7 @@ export function makeGamepad (guide) {
   let available = !!navigator.getGamepads
 
   function reset () {
+    state.pad = null
     index = -1
     previous = consumed = highlighted = 0
     guide.hidden = true
@@ -75,6 +76,7 @@ export function makeGamepad (guide) {
       guide.hidden = false
     }
 
+    state.pad = pad
     const [x = 0, y = 0, rx = 0, ry = 0] = pad.axes
     const move = scale(x, y)
     const look = scale(rx, ry)
