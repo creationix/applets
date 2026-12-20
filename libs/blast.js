@@ -32,7 +32,9 @@ function launch (charge, source, now, solid) {
   const dx = p[0] - source[0], dz = p[2] - source[2]
   // A stacked crate needs a sideways kick even when directly above the blast.
   const angle = dx || dz ? Math.atan2(dz, dx) : p[0] * 2.4 + p[2]
-  const speed = 6 - distance(p, source) * 0.6
+  // Keep the arc and fuse consistent. Give adjacent crates over four
+  // times the horizontal speed of crates at the four-block blast edge.
+  const speed = 2 + (4 - distance(p, source)) * 2.2
   charge.velocity = [Math.cos(angle) * speed, 8.5, Math.sin(angle) * speed]
   charge.sweep = makeSweep(solid, p, [0, 0, 0], [1, 1, 1])
   charge.time = now

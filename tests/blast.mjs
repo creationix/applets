@@ -39,6 +39,20 @@ assert.deepEqual(world.edits[2], [...thrown.p.map(Math.round), 4])
 assert.notDeepEqual(world.edits[2], [15, 9, 16, 4])
 game.rebuild()
 
+// Compare actual travel over a full fuse on the same flat terrain.
+const ranges = [1, 2, 3, 4].map(gap => {
+  const trial = makeBlast({ ...world, edits: [] })
+  const target = { p: [gap, 9, 0], due: Infinity }
+  trial.charges.length = 0
+  trial.charges.push({ p: [0, 9, 0], due: 0 }, target)
+  trial.update(0, null)
+  trial.update(1200, null)
+  return target.p[0] - gap
+})
+assert.ok(ranges.every((range, i) => range > 0 && (!i || range < ranges[i - 1])))
+assert.ok(ranges[0] > 4 * ranges[3])
+console.log('Travel from gaps 1–4:', ranges.map(n => n.toFixed(1)))
+
 // A wall behind the second crate bounces it back toward the other two.
 world.solid = (x, y, z) => y < 9 || z === 11
 game.update(63000, { origin: [8.5, 9.5, 20], direction: [0, 0, -1], mine: true })
