@@ -23,7 +23,10 @@
       <div class="welcome">
         <p class="eyebrow" id="identity">Guest profile</p>
         <h2 id="name">Explorer</h2>
-        <button id="customize">Edit avatar</button>
+        <div class="profile-actions">
+          <button id="switch" hidden>Switch player</button>
+          <button id="customize">Edit avatar</button>
+        </div>
       </div>
       <div class="start">
         <a class="primary" href="/fly/?blast">Play now</a>
@@ -59,6 +62,13 @@
         <a href="/fly/?share">Fly</a>.</p>
     </section>
   </main>
+  <dialog id="party" aria-labelledby="party-title">
+    <div class="bar"><h2 id="party-title">Who’s playing?</h2><button data-close>Done</button></div>
+    <p>Pick a player for this tab. Other devices keep their own choice.</p>
+    <div id="profiles"></div>
+    <button id="add-player" class="primary">+ Add player</button>
+    <p role="status"></p>
+  </dialog>
   <dialog id="editor" aria-labelledby="edit-title">
     <form id="look">
       <div class="bar"><h2 id="edit-title">Your explorer</h2><button type="button" data-close>Cancel</button></div>
@@ -79,7 +89,7 @@
   </dialog>
   <dialog id="friend-panel" aria-labelledby="friend-title">
     <div class="bar"><h2 id="friend-title">Friends</h2><button data-close>Done</button></div>
-    <p>Pair once to see and join each other’s games. Only share your friend code with people you trust.</p>
+    <p>Pair once to share games across both accounts, including every player profile. Only share your friend code with people you trust.</p>
     <button id="generate">Create friend code</button>
     <output id="invite"></output>
     <form id="pair" class="join">

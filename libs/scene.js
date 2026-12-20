@@ -56,8 +56,11 @@ export default async function makeScene (gl) {
     catch { saveFailed() }
   }
   if (playground) {
-    const role = coop?.role || 'solo'
-    const suffix = JSON.stringify([coop?.seed || seed,role])
+    const {owner,slot,look} = await account
+    blast.account = account
+    blast.look = look
+    const role = owner && coop && !coop.hosting ? 'guest' : coop?.role || 'solo'
+    const suffix = JSON.stringify(owner ? [coop?.seed || seed,role,owner,slot] : [coop?.seed || seed,role])
     const key = 'craft.pack.1.' + suffix
     try {
       state = checkpoint(localStorage,'craft.player.1.'+suffix,blast,saveFailed)
@@ -69,10 +72,6 @@ export default async function makeScene (gl) {
         catch { saveFailed() }
       })
     } catch { saveFailed() }
-  }
-  if (blast) {
-    blast.account = account
-    account.then(({look})=>{ blast.look = look })
   }
   coop?.attach(world, blast)
   // A solo game can start hosting after the worker has consumed world.saved.

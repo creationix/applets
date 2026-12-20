@@ -1,12 +1,12 @@
 import { updateWhenIdle } from './update.js'
 import { showVersion } from './phone.js'
-import { action, identity, appearance, colors, colorNames, hats, packs } from './libs/profile.js'
+import { action, identity, choosePlayer, appearance, colors, colorNames, hats, packs } from './libs/profile.js'
 
 updateWhenIdle()
 showVersion()
 const $ = selector => document.querySelector(selector)
 const account = $('#account'), editor = $('#editor'), panel = $('#friend-panel')
-let owner, saved, draft, turn = .38, render = () => {}
+let owner, active, creating, saved, draft, turn = .38, render = () => {}
 function report (error) {
   const target = $('dialog[open] [role=status]') || $('#notice')
   target.textContent = error.refused ? error.message : 'Could not reach Revision. Please try again.'
@@ -55,8 +55,50 @@ for (const [key,items] of [['hat',hats],['pack',packs]]) {
   select.onchange = () => { draft[key]=Number(select.value); turn=key==='pack' ? 2.66 : .38; paint() }
 }
 $('#turn').onclick = () => { turn+=Math.PI/2; paint() }
-$('#customize').onclick = () => {
-  draft={...saved}
+const party = $('#party')
+function usePlayer (p) {
+  active = p.slot
+  saved = appearance(p)
+  draft = {...saved}
+  $('#name').textContent = saved.name
+  turn = .38
+  paint()
+}
+function switchTo (p) {
+  choosePlayer(owner,p.slot)
+  usePlayer(p)
+  previous = ''
+  refresh()
+}
+$('#switch').onclick = async () => {
+  $('#profiles').replaceChildren()
+  $('#party [role=status]').textContent = 'Loading players…'
+  party.showModal()
+  try {
+    const profiles = await action('profile')
+    if (profiles[0]?.owner!==owner) { location.reload(); return }
+    $('#party [role=status]').textContent = ''
+    for (const p of profiles) {
+      const line = row(p.name,hats[p.hat]+' · '+packs[p.pack])
+      line.style.setProperty('--coat','#'+colors[p.coat].toString(16).padStart(6,'0'))
+      line.style.setProperty('--trim','#'+colors[p.trim].toString(16).padStart(6,'0'))
+      const button = document.createElement('button')
+      button.textContent = p.slot===active ? 'Playing' : 'Select'
+      button.disabled = p.slot===active
+      button.onclick = () => {
+        try { switchTo(p); party.close() } catch (error) { report(error) }
+      }
+      line.append(button)
+      $('#profiles').append(line)
+    }
+  } catch (error) { report(error) }
+}
+$('#add-player').onclick = () => { party.close(); edit(true) }
+$('#customize').onclick = () => edit(false)
+function edit (add) {
+  creating=add
+  $('#edit-title').textContent = add ? 'New player' : 'Your explorer'
+  draft=add ? {...appearance(),name:'',coat:(saved.coat+1)%colors.length} : {...saved}
   $('#nickname').value = draft.name
   $('#hat').value = draft.hat
   $('#pack').value = draft.pack
@@ -75,13 +117,20 @@ document.querySelectorAll('[data-close]').forEach(b=>{ b.onclick=()=>b.closest('
 $('#look').onsubmit = async e => {
   e.preventDefault()
   const look = appearance({...draft,name:$('#nickname').value})
+  const save = $('#look .primary')
+  if (save.disabled) return
+  save.disabled=true
   try {
-    if (owner) await action('customize',look)
-    else localStorage.setItem('craft.guest-look',JSON.stringify(look))
-    saved = look
-    $('#name').textContent = look.name
+    if (owner) {
+      const [p] = await action('customize',{...look,owner,slot:creating ? 0 : active})
+      switchTo(p)
+    } else {
+      localStorage.setItem('craft.guest-look',JSON.stringify(look))
+      usePlayer(look)
+    }
     editor.close()
   } catch (error) { report(error) }
+  finally { save.disabled=false }
 }
 
 function row (name, detail) {
@@ -98,7 +147,7 @@ function row (name, detail) {
   return line
 }
 function gameRow (game) {
-  const title = game.id===owner ? 'Your game' : game.name
+  const title = game.id===owner ? game.name+(game.slot===active ? ' · You' : ' · Family') : game.name
   const line = row(title,game.kind+' · '+(game.xr ? 'VR' : 'Screen')+' · '+game.code)
   function link (name,url) {
     const a=document.createElement('a')
@@ -121,12 +170,14 @@ async function refresh () {
     const rows = await action('lobby')
     if (request!==pending) return
     if (!rows.some(p=>p.id===owner)) { location.reload(); return }
-    const signature = JSON.stringify(rows.map(p=>[p.id,p.name,p.kind,p.xr,p.code]))
+    const current = rows.find(p=>p.id===owner && p.slot===active)
+    if (current && !editor.open && JSON.stringify(appearance(current))!==JSON.stringify(saved)) usePlayer(current)
+    const signature = JSON.stringify(rows.map(p=>[p.id,p.slot,p.name,p.kind,p.xr,p.code]))
     if (previous===signature) return
     previous=signature
     const friends = new Map(), games = []
     for (const p of rows) {
-      if (p.id!==owner) friends.set(p.id,p.name)
+      if (p.id!==owner && p.slot===1) friends.set(p.id,p.name)
       if (p.code) games.push(gameRow(p))
     }
     $('#games').replaceChildren(...games)
@@ -174,9 +225,8 @@ async function init () {
   $('#customize').disabled=true
   const me = await identity()
   owner=me.owner
-  saved=appearance(me.look)
-  draft={...saved}
-  $('#name').textContent = saved.name
+  usePlayer({...me.look,slot:me.slot})
+  $('#switch').hidden = !owner
   $('#customize').disabled=false
   if (me.offline) $('#notice').textContent='Playing locally. Reload to reconnect to Revision.'
   account.disabled=false

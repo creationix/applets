@@ -20,6 +20,13 @@ export async function action (name, params) {
   return sql(name,params)
 }
 
+// Pin a player in this tab. A new tab starts on this device's last choice.
+export function choosePlayer (owner,slot) {
+  const key = 'craft.active.'+owner
+  sessionStorage.setItem(key,String(slot))
+  localStorage.setItem(key,String(slot))
+}
+
 export async function identity () {
   let guest
   try { guest = JSON.parse(localStorage.getItem('craft.guest-look')) } catch {}
@@ -34,8 +41,16 @@ export async function identity () {
         sessionStorage.removeItem('craft.departed')
       } catch {}
     }
-    const [row] = await action('profile')
-    if (row) return { owner:row.owner, look:appearance(row) }
+    const profiles = await action('profile')
+    if (profiles.length) {
+      const owner = profiles[0].owner
+      const key = 'craft.active.'+owner
+      let selected
+      try { selected = Number(sessionStorage.getItem(key) || localStorage.getItem(key)) } catch {}
+      const row = profiles.find(p=>p.slot===selected) || profiles[0]
+      try { sessionStorage.setItem(key,String(row.slot)) } catch {}
+      return { owner, slot:row.slot, look:appearance(row) }
+    }
   } catch { return { look:guest && appearance(guest), offline:true } }
   return { look:guest && appearance(guest) }
 }
@@ -44,10 +59,10 @@ export async function identity () {
 // world must never distribute their editable room code to our friends.
 export function advertise (account, room, kind, xr) {
   const instance = Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('')
-  let timer, stopped = false, online = true, owner
+  let timer, stopped = false, online = true, owner, slot
   async function beat () {
     if (stopped || !online || !owner) return
-    try { await action('online',{owner,instance,code:room.code,kind,xr:Number(xr)}) } catch {}
+    try { await action('online',{owner,slot,instance,code:room.code,kind,xr:Number(xr)}) } catch {}
   }
   function close () {
     if (stopped) return
@@ -68,6 +83,7 @@ export function advertise (account, room, kind, xr) {
   account.then(player=>{
     if (stopped || !player.owner) return
     owner = player.owner
+    slot = player.slot
     beat()
     timer = setInterval(beat,18000)
   })

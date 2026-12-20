@@ -281,13 +281,20 @@ from [Impact Sounds](https://kenney.nl/assets/impact-sounds),
 
 ## Profiles and live games
 
-Sign in with Revision on each device. Select Edit avatar to choose a
-nickname, jacket, trim, headwear and backpack. A guest profile stays
-in that browser. Signed-in profiles follow the account. A new session
-loads the latest look and shares the nickname and appearance with peers.
+Sign in with the same Revision account on each device. Under Switch player,
+choose Add player to create a profile or select an existing player. Each
+tab remembers who is playing. New tabs start with the device’s last choice.
+Choose Edit avatar to change a nickname, jacket, trim, headwear or backpack.
+
+For a family game, start a Playground on one device. On the others, select
+different players and choose Play or VR beside the host under Live games.
+Names and outfits follow the account. Each player’s inventory, position,
+mode and hotbar stay separate on that device. The host provides the shared
+world. Guest profiles stay in their browser.
 
 Open Friends and create a single-use code. A second signed-in player
-enters it within ten minutes to pair both accounts. Either player can
+enters it within ten minutes to pair both accounts, including all their
+profiles. Either player can
 remove the friendship. This stops discovery. Previously shared room
 codes remain usable until that session ends.
 

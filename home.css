@@ -69,3 +69,11 @@ output { color:#97f1c6; font:bold 20px monospace; display:block; margin:12px 0 }
   .row { gap:6px }
   .row a,.row button { padding:10px }
 }
+.profile-actions { display:flex; gap:6px; flex-wrap:wrap }
+.profile-actions button { font-size:14px; padding:8px 10px }
+#profiles .row::before { content:''; width:34px; height:34px; border-radius:6px; background:linear-gradient(var(--coat) 25%,#102033 25% 52%,var(--trim) 52% 67%,var(--coat) 67%) }
+#party #add-player { width:100%; margin-top:10px }
+@media(max-width:700px) {
+  .welcome { padding-block:10px }
+  .profile-actions button { font-size:13px; padding:6px 8px; min-height:38px }
+}
