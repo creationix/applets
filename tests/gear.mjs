@@ -69,6 +69,13 @@ game.drops.push({ item:'gem', p:[feet[0]+3.5,9,feet[2]-.5], due:15000, pickupAt:
 const before = stats.gems
 tick(9950)
 assert.equal(stats.gems, before+1)
+assert.equal(gear.reward.id,'magnet')
+assert.equal(gear.gained,3)
+stats.hearts = 4
+mobs.collect(13000)
+mobs.collect(13100)
+assert.equal(gear.healed,1)
+assert.equal(gear.gained,2)
 game.rebuild()
 assert.equal(gear.equipped.size, 0)
 assert.equal(stats.gems + stats.wood + stats.stone, 0)

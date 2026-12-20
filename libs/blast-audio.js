@@ -15,6 +15,20 @@ export function effects () {
   function play (kind) {
     if (audio?.state !== 'running') return
     const now = audio.currentTime
+    if (kind === 'equip') {
+      for (const [i,note] of [523,659,784,1047].entries()) {
+        const start = now+i*.085
+        const osc = audio.createOscillator()
+        const level = audio.createGain()
+        osc.frequency.value = note
+        level.gain.setValueAtTime(.075,start)
+        level.gain.exponentialRampToValueAtTime(.001,start+.36)
+        osc.connect(level).connect(audio.destination)
+        osc.start(start)
+        osc.stop(start+.36)
+      }
+      return
+    }
     if (kind === 'gem' || kind === 'pop') {
       const osc = audio.createOscillator()
       const level = audio.createGain()

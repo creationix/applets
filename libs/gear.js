@@ -12,13 +12,15 @@ const stone = new Set([blocks.stone, blocks.stoneBrick, blocks.mossBrick, blocks
 export function makeGear (stats, sound) {
   const equipped = new Set()
   const gear = { equipped, stats, message: '', until: 0, ready: 0, open: false, cursor: 0,
-    reset, mine, craft, loot, status, block }
+    reset, mine, craft, loot, status, block, gem }
   function reset () {
     equipped.clear()
     stats.wood = stats.stone = 0
     gear.ready = gear.until = gear.cursor = 0
     gear.open = false
     gear.message = ''
+    gear.reward = null
+    gear.gemUntil = gear.rewardUntil = 0
   }
   function notice (text, now) {
     gear.message = text
@@ -38,8 +40,10 @@ export function makeGear (stats, sound) {
   function equip (recipe, now) {
     equipped.add(recipe.id)
     if (recipe.id === 'shield') gear.ready = 0
+    gear.reward = recipe
+    gear.rewardUntil = now + 4200
     notice(recipe.name + ' equipped', now)
-    sound('gem')
+    sound('equip')
   }
   function craft (index, now) {
     const recipe = recipes[index]
@@ -48,12 +52,18 @@ export function makeGear (stats, sound) {
     equip(recipe, now)
     return true
   }
+  function gem (now, healed) {
+    if (now >= gear.gemUntil) gear.gained = gear.healed = 0
+    stats.gems++
+    gear.gained++
+    if (healed) gear.healed++
+    gear.gemUntil = now + 2500
+  }
   function loot (now) {
     const recipe = recipes.slice().reverse().find(r => !equipped.has(r.id))
     if (recipe) equip(recipe, now)
     else {
-      stats.gems++
-      notice('+1 bonus gem', now)
+      gem(now,false)
       sound('gem')
     }
   }

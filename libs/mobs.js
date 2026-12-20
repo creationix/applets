@@ -18,7 +18,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
   const gear = makeGear(stats, sound)
 
   function collect (now) {
-    stats.gems++
+    gear.gem(now, stats.hearts < maxHearts)
     stats.hearts = Math.min(maxHearts, stats.hearts + 1)
     stats.pickup = now + 650
     sound('gem')

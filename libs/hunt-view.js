@@ -286,12 +286,16 @@ export function makeCombatView (gl, game) {
     gl.useProgram(program)
     gl.bindVertexArray(vao)
     gl.bindTexture(gl.TEXTURE_2D, panel)
-    const notice = gear.until > game.now && !dead && !hurt ? gear.message : ''
+    const reward = !dead && gear.rewardUntil > game.now && gear.reward
+    const gems = !dead && gear.gemUntil > game.now
+    const notice = gear.until > game.now && !dead && !hurt && !reward ? gear.message : ''
     const air = stats.airUntil != null && !dead ? Math.ceil(stats.air*10) : -1
-    const key = [air, dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, stats.wood, stats.stone, gear.selected].join()
+    const key = [reward?.id, gems, gear.healed, gear.equipped.size, air, dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, stats.wood, stats.stone, gear.selected].join()
     if (key !== last) {
       last = key
-      const height = 74 + (gear.selected ? 46 : 0) + (air >= 0 ? 46 : 0)
+      const badges = !dead && gear.equipped.size > 0 && !reward
+      const height = 74 + (gear.selected ? 46 : 0) + (air >= 0 ? 46 : 0) +
+        (reward ? 106 : badges ? 44 : 0) + (gems ? 58 : 0) + (notice ? 48 : 0)
       if (ctx.canvas.height !== height) ctx.canvas.height = height
       ctx.fillStyle = hurt ? '#ad2238' : healed ? '#13685f' : '#142332'
       ctx.fillRect(0,0,420,74)
@@ -300,11 +304,7 @@ export function makeCombatView (gl, game) {
       ctx.strokeRect(1,1,418,72)
       ctx.textBaseline = 'middle'
       ctx.textAlign = 'center'
-      if (notice) {
-        ctx.font = 'bold 31px system-ui'
-        ctx.fillStyle = '#91fff1'
-        ctx.fillText(notice, 210, 36, 398)
-      } else if (dead) {
+      if (dead) {
         ctx.fillStyle = '#ffffff'
         ctx.font = 'bold 31px system-ui'
         ctx.fillText('Back to the cottage…',210,36)
@@ -326,6 +326,43 @@ export function makeCombatView (gl, game) {
         ctx.fillStyle = '#ffdd95'
         ctx.font = 'bold 32px system-ui'
         ctx.fillText('‹   ' + gear.selected + '   ›', 210, 96)
+      }
+      let row = gear.selected ? 120 : 74
+      if (reward) {
+        ctx.fillStyle = '#ffe17c'
+        ctx.fillRect(0,row,420,106)
+        ctx.fillStyle = '#362038'
+        ctx.font = 'bold 36px system-ui'
+        ctx.fillText(reward.icon+' '+reward.name+' equipped!',210,row+30,396)
+        ctx.font = 'bold 29px system-ui'
+        ctx.fillText(reward.effect,210,row+76,398)
+        row += 106
+      } else if (badges) {
+        ctx.fillStyle = '#203446'
+        ctx.fillRect(0,row,420,44)
+        ctx.fillStyle = '#ffe17c'
+        ctx.font = 'bold 29px system-ui'
+        ctx.fillText('Equipped   '+recipes.filter(r => gear.equipped.has(r.id)).map(r=>r.icon).join('  '),210,row+21)
+        row += 44
+      }
+      if (gems) {
+        ctx.fillStyle = '#12394a'
+        ctx.fillRect(0,row,420,58)
+        ctx.font = 'bold 38px system-ui'
+        ctx.fillStyle = '#79fff4'
+        ctx.fillText('+'+gear.gained+' ◆',gear.healed ? 105 : 210,row+29)
+        if (gear.healed) {
+          ctx.fillStyle = '#ff8295'
+          ctx.fillText('+'+gear.healed+' ♥',315,row+29)
+        }
+        row += 58
+      }
+      if (notice) {
+        ctx.fillStyle = '#153245'
+        ctx.fillRect(0,row,420,48)
+        ctx.fillStyle = '#91fff1'
+        ctx.font = 'bold 30px system-ui'
+        ctx.fillText(notice,210,row+24,398)
       }
       if (air >= 0) {
         const y = height - 23
@@ -353,7 +390,9 @@ export function makeCombatView (gl, game) {
       gl.uniform4f(uniforms.panel.location, -projection[8], -projection[9] + (dead ? 0 : .42),
         projection[0]*.53, projection[5]*.53*ctx.canvas.height/420)
     } else {
-      const w = Math.min(210, gl.drawingBufferWidth*.46)
+      const age = game.now - Math.max(gear.rewardUntil-4200,gear.gemUntil-2500)
+      const pop = age >= 0 && age < 320 ? .12*Math.sin(Math.PI*age/320) : 0
+      const w = Math.min((reward || gems ? 296 : 210)*(1+pop), gl.drawingBufferWidth*.52)
       const h = w*ctx.canvas.height/420
       const sx = w/gl.drawingBufferWidth, sy = h/gl.drawingBufferHeight
       gl.uniform4f(uniforms.panel.location, dead ? 0 : -1+sx+20/gl.drawingBufferWidth,
