@@ -298,6 +298,12 @@
       75% { transform: rotate(-12deg); opacity: 1; }
       100% { transform: rotate(10deg); opacity: 0; }
     }
+    #sharing {
+      position: absolute; z-index: 122; left: 50%; transform: translateX(-50%);
+      top: max(8px, env(safe-area-inset-top)); color: #afffce; background: #142332;
+      border: 1px solid #84bf9a; padding: 7px; border-radius: 8px; cursor: pointer;
+      font: bold clamp(10px, 2.6vw, 15px) system-ui;
+    }
     #craft { display: none; }
     .playground #craft {
       display: block;
@@ -432,6 +438,7 @@
 
 <body>
   <script type="module" src="app.js"></script>
+  <button type="button" hidden id="sharing" title="Stop sharing"></button>
   <button type="button" id="craft" aria-keyshortcuts="C">Craft · C</button>
   <dialog id="workbench" aria-labelledby="work-title">
     <header><h2 id="work-title">Craft gear</h2><button type="button">Close</button></header>
@@ -443,6 +450,7 @@
     <h2 id="pause-title">Paused</h2>
     <p></p>
     <button id="resume" type="button" autofocus>Back to game</button>
+    <button id="share" type="button">Share nearby</button>
     <button id="restart" type="button">Rebuild world</button>
   </dialog>
   <div id="aim" hidden></div>

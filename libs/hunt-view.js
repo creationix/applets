@@ -357,3 +357,40 @@ export function makeCombatView (gl, game) {
   }
   return { draw, dispose }
 }
+
+// Keep the room code readable in the headset without putting it in the feed.
+export function makeRoomLabel (gl) {
+  const { program, uniforms } = createProgram(gl, vertex, fragment)
+  const texture = gl.createTexture()
+  const vao = gl.createVertexArray()
+  const ctx = canvas(480, 66)
+  let last
+  function draw (projection, label) {
+    gl.useProgram(program)
+    gl.bindVertexArray(vao)
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    if (label !== last) {
+      last = label
+      ctx.fillStyle = '#142332'
+      ctx.fillRect(0, 0, 480, 66)
+      ctx.fillStyle = '#aaffcd'
+      ctx.textAlign = 'center'
+      ctx.font = 'bold 36px system-ui'
+      ctx.fillText(label, 240, 46, 452)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ctx.canvas)
+    }
+    gl.uniform4f(uniforms.panel.location, -projection[8], -projection[9] - projection[5]*.48,
+      projection[0]*.56, projection[5]*.56*66/480)
+    gl.disable(gl.DEPTH_TEST)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    gl.enable(gl.DEPTH_TEST)
+    gl.bindVertexArray(null)
+  }
+  function dispose () {
+    gl.deleteVertexArray(vao)
+    gl.deleteTexture(texture)
+    gl.deleteProgram(program)
+  }
+  return { draw, dispose }
+}

@@ -1,3 +1,4 @@
+import { share } from '../libs/share.js'
 import { controls } from './playground.js'
 import { makeGamepad } from './gamepad.js'
 import { makePlayer } from '../libs/player.js'
@@ -53,6 +54,23 @@ makeScene(gl).then(scene => {
   window.onresize = resize
   resize()
 
+  let stream
+  const badge = document.querySelector('#sharing')
+  const toggle = document.querySelector('#share')
+  function toggleSharing () {
+    if (stream) {
+      stream.close()
+      stream = null
+      badge.hidden = true
+      toggle.textContent = 'Share nearby'
+    } else {
+      badge.hidden = false
+      toggle.textContent = 'Stop sharing'
+      stream = share(false, true, text => { badge.textContent = text + ' ×' })
+    }
+  }
+  badge.onclick = toggle.onclick = toggleSharing
+  if (new URLSearchParams(location.search).has('share')) toggleSharing()
   const hunt = scene.game
   const playground = scene.blast && controls(canvas, scene, onDrag)
   let flying = !hunt
@@ -292,6 +310,7 @@ makeScene(gl).then(scene => {
     replay = false
     const position = player.eye
     scene.draw(V, { light1Pos: position, light2Pos: [position[0] + 40, 100, position[2] + 30], eyePos: position })
+    if (stream?.due(now)) stream.capture(canvas)
     updateWhenIdle()
 
     window.requestAnimationFrame(render)

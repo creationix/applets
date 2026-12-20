@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Watch live · Craft</title>
+  <style>
+    body { margin:0; background:#101b22; color:#f1f7fa; font:17px/1.5 system-ui,sans-serif }
+    main { max-width:36rem; margin:6vh auto; padding:1rem }
+    a { color:#9ceaba }
+    h1 { margin-bottom:0 }
+    h2 { font-size:1.1rem; margin:2rem 0 .5rem }
+    p { color:#bfd1da }
+    button,input { font:inherit; padding:.7em 1em; border:0; border-radius:.55rem; min-width:0 }
+    button { background:#99edb8; color:#102a22; font-weight:bold; cursor:pointer }
+    button:hover { filter:brightness(1.1) }
+    input { text-transform:uppercase; letter-spacing:.14em; width:10em }
+    form,header { display:flex; align-items:center; gap:.65rem }
+    #rooms button { width:100%; margin:.3rem 0; text-align:left; background:#263f50; color:white }
+    header { padding:.5rem 1rem; flex-wrap:wrap }
+    header span { flex:1 }
+    img { width:100%; height:calc(100dvh - 80px); object-fit:contain; background:#070b0d }
+    img:fullscreen { height:100% }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="/">← Craft</a>
+    <h1>Watch live</h1>
+    <p>See what the player sees. Only the player controls the game.</p>
+    <h2>Nearby games</h2>
+    <div id="rooms">Looking for games…</div>
+    <h2>Join by code</h2>
+    <form>
+      <input aria-label="Room code" placeholder="Code" maxlength="8" autocomplete="off" required>
+      <button>Watch</button>
+    </form>
+    <p id="error" role="status"></p>
+  </main>
+  <section hidden>
+    <header><span role="status"></span><button id="full">Full screen</button><button id="leave">Leave</button></header>
+    <img alt="Live game" hidden>
+  </section>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

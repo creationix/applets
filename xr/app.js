@@ -1,3 +1,5 @@
+import { share } from '../libs/share.js'
+import { makeRoomLabel } from '../libs/hunt-view.js'
 import { makeTools } from './tools.js'
 import { makeMovement } from './movement.js'
 import makeScene from '../libs/scene.js'
@@ -54,7 +56,8 @@ function onButtonClicked () {
 }
 
 let scene, movement, previousFrame, playTime
-let tools
+let tools, stream, label, roomText
+const spectator = mat4.perspective(mat4.create(), Math.PI / 2.6, 16 / 9, 0.1, 1000)
 if (new URLSearchParams(location.search).has('blast')) {
   document.querySelector('main p').textContent += ' Aim with your right hand. Right trigger mines or attacks. Right grip uses the selected item. Left trigger and grip cycle items. X picks a block. Y opens crafting. Hold the right stick down for 1.2 seconds to rebuild.'
 }
@@ -72,6 +75,8 @@ async function onSessionStarted (session) {
   // Create a WebGL context to render with, initialized to be compatible
   // with the XRDisplay we're presenting to.
   const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 288
   gl = canvas.getContext('webgl2', { xrCompatible: true })
 
   // Use the new WebGL context to create a XRWebGLLayer and set it as the
@@ -87,6 +92,8 @@ async function onSessionStarted (session) {
   const ready = await makeScene(gl)
   if (session !== xrSession) return ready.dispose()
   scene = ready
+  label = makeRoomLabel(gl)
+  stream = share(true, document.querySelector('#nearby').checked, text => { roomText = text })
   previousFrame = undefined
   playTime = 0
   tools = scene.blast && makeTools(scene.blast.gear)
@@ -113,6 +120,9 @@ function onSessionEnded (event) {
 
   // In this simple case discard the WebGL context too, since we're not
   // rendering anything else to the screen with it.
+  stream?.close()
+  label?.dispose()
+  stream = label = null
   scene?.dispose()
   scene = null
   movement = null
@@ -177,6 +187,22 @@ function onXRFrame (time, frame) {
       mat4.multiply(VP, view.projectionMatrix, V)
       movement.point(eyePos, view.transform.matrix)
       scene.draw(VP, { projection: view.projectionMatrix, eyePos, light1Pos, light2Pos })
+      label.draw(view.projectionMatrix, roomText)
+    }
+    // The XR layer belongs to the headset. Render a small, centered view
+    // into the ordinary canvas only when a spectator is ready.
+    if (stream.due(time)) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      gl.viewport(0, 0, gl.canvas.width, gl.canvas.height)
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+      mat4.copy(V, pose.transform.inverse.matrix)
+      V[12] = V[13] = V[14] = 0
+      mat4.rotateY(V, V, -movement.yaw)
+      mat4.multiply(VP, spectator, V)
+      movement.point(eyePos, pose.transform.matrix)
+      scene.draw(VP, { projection: spectator, eyePos, light1Pos, light2Pos })
+      stream.capture(gl.canvas)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, glLayer.framebuffer)
     }
   }
   updateWhenIdle()
