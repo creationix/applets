@@ -138,6 +138,12 @@ export default async function makeWorld (gl, hunting, playground) {
         gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
         return { buffer, count: vertices.length / 4 }
       })
+      // A worker reply may predate placements queued during its mesh job.
+      for (const [bx, by, bz, , kind] of edits) {
+        if (kind !== undefined && (bx >> 4) === x && (bz >> 4) === z) {
+          occupancy[(bx & 15) + (bz & 15) * 16] |= 1 << by
+        }
+      }
       columns.set(id, { x, z, parts, occupancy, fuel, ground })
       if (pending.fragments) scatter(x, z, pending.fragments)
       pending = null
@@ -204,6 +210,12 @@ export default async function makeWorld (gl, hunting, playground) {
     if (!column) return true
     return y < 32 && !!(column.occupancy[(x & 15) + (z & 15) * 16] & (1 << y))
   }
+  function place (x, y, z, kind) {
+    // Reserve the new cell immediately so movement and rapid stacking see it.
+    const column = columns.get((x >> 4) + ',' + (z >> 4))
+    column.occupancy[(x & 15) + (z & 15) * 16] |= 1 << y
+    edits.push([x, y, z, 0, kind])
+  }
   function flammable (x, y, z) {
     if (y < 1 || y >= 32) return false
     const fuel = columns.get((x >> 4) + ',' + (z >> 4))?.fuel
@@ -219,5 +231,5 @@ export default async function makeWorld (gl, hunting, playground) {
     reset = true
     edits.length = 0
   }
-  return { draw, update, dispose, solid, columns, edits, rebuild, loaded, blocks, flammable, clearFuel }
+  return { draw, update, dispose, solid, columns, edits, rebuild, loaded, blocks, flammable, clearFuel, place }
 }

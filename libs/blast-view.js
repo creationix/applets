@@ -35,8 +35,9 @@ void main() {
     if (face >= 4) uv = vec2(v.x, v.z) + 0.5;
     else uv.y = 1.0 - uv.y;
     vec3 normal = face >= 4 ? vec3(0,side,0) : face >= 2 ? vec3(side,0,0) : vec3(0,0,side);
-    mat2 pitch = rotation(style.y);
-    mat2 yaw = rotation(style.y * 0.71);
+    float angle = style.y == -100.0 ? 0.0 : style.y;
+    mat2 pitch = rotation(angle);
+    mat2 yaw = rotation(angle * 0.71);
     v.yz = pitch * v.yz;
     v.xz = yaw * v.xz;
     normal.yz = pitch * normal.yz;
@@ -70,8 +71,17 @@ void main() {
                  heat > 0.12 ? vec3(1,.29,.02) : vec3(.93,.10,.02), 1.0);
   } else if (layer >= 0) {
     vec4 texel = texture(terrain, vec3(uv, float(layer)));
-    if (texel.a < 0.5) discard;
-    color = vec4(texel.rgb * light, 1.0);
+    if (paint.y == -100.0) {
+      vec2 edge = min(uv, 1.0 - uv);
+      if (min(edge.x, edge.y) < 0.027) color = vec4(.52,1.,.85,1.);
+      else {
+        if (mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0) discard;
+        color = vec4(mix(texel.rgb * light, vec3(.25,.95,.83), .25), 1.);
+      }
+    } else {
+      if (texel.a < 0.5) discard;
+      color = vec4(texel.rgb * light, 1.0);
+    }
   } else if (kind == 0) {
     vec3 c = texture(label, vec2((uv.x + (face >= 4 ? 1.0 : 0.0)) * 0.5, 1.0 - uv.y)).rgb;
     color = vec4(mix(c * light, vec3(1.0,0.88,0.4), paint.y),1.0);
@@ -204,7 +214,8 @@ export function makeBlastView (gl, game, terrain) {
         cube(d.p, size, 8 + d.kind, spin * 2, x, y - spread, z - spread)
       }
     }
-    if (mining) cube(mining.p, 1.009, 7, (now - mining.start) / 300)
+    if (game.preview) cube(game.preview.p, 0.99, 8 + game.preview.kind, -100)
+    else if (mining) cube(mining.p, 1.009, 7, (now - mining.start) / 300)
     else if (target) cube(target, 1.009, 7)
     if (!n) return
     gl.useProgram(program)

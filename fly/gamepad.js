@@ -17,7 +17,8 @@ export function makeGamepad (guide) {
     guide.hidden = true
     for (const key of keys) key.classList.remove('active')
     state.x = state.z = state.lift = state.lookX = state.lookY = 0
-    state.mine = state.plant = state.ignite = state.reset = false
+    state.cycle = 0
+    state.build = state.mine = state.plant = state.ignite = state.reset = false
     state.fast = state.jump = state.toggle = false
   }
 
@@ -80,10 +81,13 @@ export function makeGamepad (guide) {
       (buttons[3]?.pressed ? 8 : 0) | (buttons[0]?.pressed ? 16 : 0) |
       (down ? 32 : 0) | (up ? 64 : 0) |
       (buttons[4]?.pressed ? 128 : 0) | (buttons[5]?.pressed ? 256 : 0) | (buttons[2]?.pressed ? 512 : 0) |
-      (buttons[1]?.pressed ? 1024 : 0)
+      (buttons[1]?.pressed ? 1024 : 0) |
+      (buttons[14]?.pressed || buttons[15]?.pressed ? 2048 : 0) | (buttons[12]?.pressed ? 4096 : 0)
     const tapped = pressed & ~previous
     previous = pressed
     if (tapped & 4) state.fast = !state.fast
+    state.cycle = tapped & 2048 ? (buttons[14]?.pressed ? -1 : 1) : 0
+    state.build = !!(tapped & 4096)
     state.mine = !!(pressed & 256)
     state.plant = !!(tapped & 128)
     state.reset = !!(tapped & 512)

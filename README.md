@@ -60,12 +60,20 @@ Tap once for a single block or hold to tunnel. Place or stack unlit TNT, then us
 a chain reaction. Nearby crates fly outward, bounce off terrain and explode
 after 1.2 seconds. Blasts remove blocks within four blocks. TNT between
 four and five blocks away lights in place. The bottom layer stays intact.
-No player damage. Edits last until the terrain unloads or you rebuild.
+No player damage. Buildings and terrain edits survive trips out of view.
+Rebuild or reloading the page clears them.
 
-- Mouse or touch — select Mine or TNT, then tap a block. Drag to look.
+Select Build (4) to open the palette of 16 unlimited materials. Pick a
+block, then click or tap a face to add a block there. The outline shows
+where it will go. Stack walls, add glass windows, then fly up to lay a roof.
+Use Mine to remove mistakes. New wood can catch fire.
+
+- Mouse or touch — select a tool, then tap a block. Drag to look.
   Right-click places TNT. Use Rebuild or R to start over.
-- Gamepad — aim with the right stick. RB mines, LB places TNT and X rebuilds.
-- XR — aim with the right hand. Right trigger mines, left trigger places
+- Gamepad — aim with the right stick. D-pad left/right changes
+  material and D-pad up places a block. RB mines, LB places TNT and X rebuilds.
+- XR — aim with the right hand. X/Y change material and left grip builds.
+  Right trigger mines, left trigger places
   TNT and B rebuilds.
 
 The Fire tool (3, gamepad B or XR right grip) ignites wood, leaves and TNT.

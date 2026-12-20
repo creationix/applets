@@ -201,6 +201,7 @@ makeScene(gl).then(scene => {
   window.addEventListener('touchcancel', releaseTouches)
 
   window.addEventListener('touchmove', evt => {
+    if (playground && evt.target.closest('#tools')) return
     evt.preventDefault()
     for (const { identifier, clientX, clientY } of evt.changedTouches) {
       const touch = touches[identifier]

@@ -198,6 +198,39 @@
       box-shadow: 0 4px 0 #10182088;
       font: 700 15px system-ui;
     }
+    #palette:not([hidden]) {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      border: 2px solid #ffffff50;
+      background: #15232df7;
+      border-radius: 14px;
+      padding: 8px;
+      max-height: calc(100dvh - 125px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    #tools #palette button {
+      min-width: 0;
+      width: clamp(60px, 17vw, 82px);
+      padding: 4px 0;
+      font-size: 12px;
+    }
+    #tools #palette, #tools #palette * { touch-action: pan-y; }
+    #tools .tile {
+      width: 34px;
+      height: 34px;
+      display: block;
+      image-rendering: pixelated;
+      background-color: #6ba6b5;
+      box-shadow: inset -3px -3px #0004, inset 2px 2px #fff3;
+      background-image: url('../imgs/minecraft-block-textures.webp');
+      background-size: 100% 3200%;
+    }
     #tools small {
       position: absolute;
       bottom: calc(100% + 9px);
@@ -261,7 +294,10 @@
     @media (max-width: 660px), (max-height: 420px) {
       .playground.touch #tools { top: max(8px, env(safe-area-inset-top)); bottom: auto; }
       .playground.touch #tools small { display: none; }
-      #tools button { min-width: 62px; font-size: 12px; padding: 3px; }
+      .playground.touch #palette { top: calc(100% + 6px); bottom: auto; }
+      .playground #tools { gap: 3px; padding: 4px; }
+      #tools .tile { width: 26px; height: 26px; }
+      #tools button { min-width: min(17vw,62px); font-size: 12px; padding: 3px; }
       #tools svg { width: 28px; height: 28px; }
     }
 
@@ -292,6 +328,8 @@
         <path stroke="#daffff" stroke-width="2" d="M10 4L17 4L22 7L27 13"/>
       </svg>Mine
     </button>
+    <button id="build" type="button" aria-controls="palette" aria-expanded="false"><span class="tile"></span>Build</button>
+    <div id="palette" role="group" aria-label="Building materials" hidden></div>
     <button id="tnt" type="button">
       <svg viewBox="0 0 32 32" aria-hidden="true">
         <path stroke="#ffb828" stroke-width="3" fill="none" d="M16 9V5L22 2"/>
@@ -324,6 +362,8 @@
     <span class="blast-action"><kbd>RB</kbd> Mine</span>
     <span class="blast-action"><kbd>X</kbd> Rebuild</span>
     <span class="blast-action"><kbd>B</kbd> Fire</span>
+    <span class="blast-action"><kbd>◀▶</kbd> Block</span>
+    <span class="blast-action"><kbd>▲</kbd> Build</span>
   </aside>
   <div id="arrows">
     <div id="up">⥣</div>

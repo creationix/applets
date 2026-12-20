@@ -14,6 +14,8 @@ export function createWorld (seed, mesh) {
   const generate = terrain(seed)
   const columns = new Map()
   const dirty = new Set()
+  // Sparse playground edits survive streaming until Rebuild or page reload.
+  const changes = new Map()
   let cx, cz, queue
 
   function column (x, z) {
@@ -21,6 +23,8 @@ export function createWorld (seed, mesh) {
     let entry = columns.get(id)
     if (!entry) {
       entry = { x, z, data: generate(x, z), drawn: false }
+      const saved = changes.get(id)
+      if (saved) for (const [slot, value] of saved) entry.data[slot] = value
       columns.set(id, entry)
     }
     return entry
@@ -50,8 +54,15 @@ export function createWorld (seed, mesh) {
     queue.sort((a, b) => b.d - a.d)
   }
 
-  function change (x, y, z, block) {
-    column(x >> 4, z >> 4).data[index(x, y, z)] = block
+  function change (x, y, z, block, remember = false) {
+    const owner = column(x >> 4, z >> 4)
+    const slot = index(x, y, z)
+    owner.data[slot] = block
+    if (remember) {
+      const id = key(owner.x, owner.z)
+      if (!changes.has(id)) changes.set(id, new Map())
+      changes.get(id).set(slot, block)
+    }
     // A corner edit also affects diagonal neighbors' ambient occlusion.
     for (let i = (x - 1) >> 4; i <= (x + 1) >> 4; i++) {
       for (let j = (z - 1) >> 4; j <= (z + 1) >> 4; j++) {
@@ -61,8 +72,14 @@ export function createWorld (seed, mesh) {
     }
   }
 
-  // Apply a single mining hit or a spherical blast. Keep the bottom layer.
-  function excavate ([x, y, z, radius]) {
+  // Edits carry an optional fifth field for placement, including block kind zero.
+  function editWorld ([x, y, z, radius, kind]) {
+    if (kind !== undefined) {
+      if (y >= 1 && y < 32 && !column(x >> 4, z >> 4).data[index(x, y, z)]) {
+        change(x, y, z, ((kind + 1) << 5) | 24, true)
+      }
+      return
+    }
     for (let dz = -radius; dz <= radius; dz++) {
       for (let dy = -radius; dy <= radius; dy++) {
         if (y + dy < 1 || y + dy >= 32) continue
@@ -79,7 +96,7 @@ export function createWorld (seed, mesh) {
             owner.fragments ??= []
             owner.fragments.push(slot, (block >> 5) - 1, dx, dy, dz)
           }
-          change(a, b, c, 0)
+          change(a, b, c, 0, true)
         }
       }
     }
@@ -136,7 +153,7 @@ export function createWorld (seed, mesh) {
   return function next (eye, chaos, hunting, edits, playground) {
     const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
     if (x !== cx || z !== cz) center(x, z)
-    if (edits) for (const edit of edits) excavate(edit)
+    if (edits) for (const edit of edits) editWorld(edit)
     if (chaos) shuffle(eye)
     const job = queue[queue.length - 1]
     let c

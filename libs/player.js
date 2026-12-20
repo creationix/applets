@@ -6,6 +6,12 @@ const epsilon = 1e-6
 const gravity = 33
 const jumpSpeed = 9.2 // About 1.28 blocks high and 0.56 seconds airborne.
 
+export function overlapsPlayer (x, y, z, feet, eye) {
+  return Math.abs(x + 0.5 - feet[0]) < 0.5 + radius &&
+    Math.abs(z + 0.5 - feet[2]) < 0.5 + radius &&
+    y < eye[1] + headroom && y + 1 > feet[1]
+}
+
 export function makeSweep (solid, position, low, high) {
   const cell = [0, 0, 0]
   return function sweep (axis, delta) {

@@ -1,3 +1,4 @@
+import { materials } from '../libs/materials.js'
 import { makeMovement } from './movement.js'
 import makeScene from '../libs/scene.js'
 import * as mat4 from '../vendor/gl-matrix-3.3.0/mat4.js'
@@ -53,15 +54,21 @@ function onButtonClicked () {
 }
 
 let scene, movement
+let material = 0, building = false, cycling = 0, preview = false
 let planting = false, resetting = false, lighting = false
 if (new URLSearchParams(location.search).has('blast')) {
-  document.querySelector('main p').textContent = 'Aim with your right hand. Left trigger places TNT. Right trigger mines blocks or lights TNT. Right grip starts a fire. B rebuilds the world.'
+  document.querySelector('main p').textContent = 'Aim with your right hand. Left trigger places TNT. Right trigger mines blocks or lights TNT. X and Y choose a block. Left grip builds. Right grip starts a fire. B rebuilds the world.'
 }
 function tools (frame, position) {
+  let build = false, cycle = 0
   let hand, mine = false, plant = false, reset = false, ignite = false
   for (const source of frame.session.inputSources) {
     const buttons = source.gamepad?.buttons
-    if (source.handedness === 'left') plant = !!buttons?.[0]?.pressed
+    if (source.handedness === 'left') {
+      plant = !!buttons?.[0]?.pressed
+      build = !!buttons?.[1]?.pressed
+      cycle = buttons?.[4]?.pressed ? -1 : buttons?.[5]?.pressed ? 1 : 0
+    }
     if (source.handedness !== 'right') continue
     hand = frame.getPose(source.targetRaySpace, xrRefSpace)
     mine = !!buttons?.[0]?.pressed
@@ -75,7 +82,13 @@ function tools (frame, position) {
   const m = hand.transform.matrix
   const origin = [position[0] + m[12], position[1] + m[13], position[2] + m[14]]
   const direction = [-m[8], -m[9], -m[10]]
-  const action = { origin, direction, mine, plant: plant && !planting, ignite: ignite && !lighting }
+  if (cycle && cycle !== cycling) material = (material + cycle + materials.length) % materials.length
+  if (cycle || build) preview = true
+  if (mine || plant || ignite) preview = false
+  const action = { origin, direction, mine, plant: plant && !planting, ignite: ignite && !lighting,
+    material: preview ? material : undefined, build: build && !building }
+  building = build
+  cycling = cycle
   lighting = ignite
   planting = plant
   return action

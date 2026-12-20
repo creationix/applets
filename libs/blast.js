@@ -1,5 +1,6 @@
+import { materials } from './materials.js'
 import { makeFire } from './fire.js'
-import { makeSweep } from './player.js'
+import { makeSweep, overlapsPlayer } from './player.js'
 
 // Traverse the voxels crossed by a unit ray, including the empty cell on
 // the near side of the selected face for placing charges.
@@ -86,7 +87,7 @@ export function makeBlast (world, sound = () => {}) {
   function reset () {
     fire.flames.clear()
     charges.length = debris.length = fragments.length = 0
-    game.mining = game.target = null
+    game.mining = game.target = game.preview = null
     lastMine = null
     // The approach, then two stacks on each side of the cottage aisle.
     for (const p of [
@@ -142,7 +143,8 @@ export function makeBlast (world, sound = () => {}) {
   function occupied (x, y, z) {
     return world.solid(x, y, z) || charges.some(c => !c.sweep && c.p[0] === x && c.p[1] === y && c.p[2] === z)
   }
-  function update (now, input) {
+  function update (now, input, feet, eye) {
+    game.preview = null
     game.now = now
     while (fragments.length && now - fragments[0].born > 1400) fragments.shift()
     while (debris.length && now - debris[0].born > 1100) debris.shift()
@@ -187,8 +189,20 @@ export function makeBlast (world, sound = () => {}) {
     }
     game.target = hit?.p
     if (lastMine && !world.solid(...lastMine)) lastMine = null
-    if (!hit || game.mining || (!mine && !plant && !ignite)) return
+    if (!hit || game.mining) return
     const { p, near } = hit
+    if (input.material !== undefined && !mine && !plant && !ignite) {
+      const [x, y, z] = near
+      if (y < 1 || y >= 32 || !world.loaded(x, z) || occupied(x, y, z)) return
+      if (overlapsPlayer(x, y, z, feet, eye)) return
+      const { kind } = materials[input.material]
+      if (input.build) {
+        world.place(x, y, z, kind)
+        sound('hit')
+      } else game.preview = { p: near, kind }
+      return
+    }
+    if (!mine && !plant && !ignite) return
     if (plant) {
       if (charges.length < 32 && near[1] >= 1 && near[1] < 32 && !occupied(...near)) {
         charges.push({ p: near, due: Infinity })
