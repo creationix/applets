@@ -165,20 +165,27 @@ function onXRFrame (time, frame) {
     previousFrame = time
     const position = movement(time, pose, paused ? [] : session.inputSources)
     vec3.add(eyePos, mat4.getTranslation(eyePos, pose.transform.matrix), position)
+    const hands = [null,null]
+    vec3.copy(light1Pos, eyePos)
+    vec3.copy(light2Pos, eyePos)
+    for (const source of session.inputSources) {
+      const side = source.handedness === 'left' ? 0 : source.handedness === 'right' ? 1 : -1
+      if (side < 0) continue
+      const pose = frame.getPose(source.gripSpace || source.targetRaySpace, xrRefSpace)
+      if (!pose) continue
+      const m = pose.transform.matrix
+      const hand = movement.point(side ? light2Pos : light1Pos, m)
+      hands[side] = [...hand, ...movement.ray(m)]
+    }
+    const yaw = movement.yaw + Math.atan2(-pose.transform.matrix[2], pose.transform.matrix[0]) + Math.PI
+    const avatar = { xr: true, seat: scene.blast?.coop?.seat || 0, eye: Array.from(eyePos), feet: movement.feet, yaw, hands }
     const action = scene.blast && tools(frame, xrRefSpace, movement, playTime)
     if (!(scene.blast && scene.blast.gear.open) &&
-        scene.update(eyePos, movement.feet, movement.replay, action, playTime, movement.yaw + Math.atan2(-pose.transform.matrix[2], pose.transform.matrix[0]) + Math.PI)) {
+        scene.update(eyePos, movement.feet, movement.replay, action, playTime, yaw, hands)) {
       movement = makeMovement(scene.solid, scene.game, scene.blast)
       return
     }
     if (scene.feedback) scene.feedback.update(playTime, eyePos, null, session.inputSources)
-    for (let i = 0; i < 2; i++) {
-      const source = session.inputSources[i]
-      const hand = source && frame.getPose(source.targetRaySpace, xrRefSpace)
-      const light = i ? light2Pos : light1Pos
-      if (hand) movement.point(light, hand.transform.matrix)
-      else vec3.copy(light, eyePos)
-    }
     for (const view of pose.views) {
       const { x, y, width, height } = glLayer.getViewport(view)
       gl.viewport(x, y, width, height)
@@ -187,7 +194,7 @@ function onXRFrame (time, frame) {
       mat4.rotateY(V, V, -movement.yaw)
       mat4.multiply(VP, view.projectionMatrix, V)
       movement.point(eyePos, view.transform.matrix)
-      scene.draw(VP, { projection: view.projectionMatrix, eyePos, light1Pos, light2Pos })
+      scene.draw(VP, { projection: view.projectionMatrix, eyePos, light1Pos, light2Pos, avatar })
       label.draw(view.projectionMatrix, scene.coop ? scene.coop.label + '  /  Watch ' + roomText.split(' · ')[0] : roomText)
     }
     // The XR layer belongs to the headset. Render a small, centered view
@@ -201,7 +208,7 @@ function onXRFrame (time, frame) {
       mat4.rotateY(V, V, -movement.yaw)
       mat4.multiply(VP, spectator, V)
       movement.point(eyePos, pose.transform.matrix)
-      scene.draw(VP, { projection: spectator, eyePos, light1Pos, light2Pos })
+      scene.draw(VP, { projection: spectator, eyePos, light1Pos, light2Pos, avatar })
       stream.capture(gl.canvas)
       gl.bindFramebuffer(gl.FRAMEBUFFER, glLayer.framebuffer)
     }

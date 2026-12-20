@@ -129,8 +129,13 @@ export async function connect (code, seed) {
     if (!game || !online || !data) return
     if (data.feet && validPoint(data.feet) && validPoint(data.eye) && Number.isFinite(data.yaw)) {
       const old = players.get(id)
-      players.set(id, { feet: data.feet, eye: data.eye, yaw: data.yaw, burning: !!data.burning, at: performance.now(),
-        from: old?.feet || data.feet, color: old?.color || [0x57dbcd,0xffb555,0xc694fc,0x68abff][players.size % 4] })
+      const hands = Array.isArray(data.hands) ? data.hands.slice(0,2).map(h =>
+        Array.isArray(h) && h.length === 6 && h.every(Number.isFinite) &&
+        Math.hypot(h[0]-data.eye[0], h[1]-data.eye[1], h[2]-data.eye[2]) < 3 ? h : null) : null
+      players.set(id, { feet: data.feet, eye: data.eye, yaw: data.yaw, at: performance.now(),
+        from: old?.feet || data.feet, oldEye: old?.eye || data.eye, oldYaw: old?.yaw ?? data.yaw,
+        hands, oldHands: old?.hands, seat: Number.isInteger(data.seat) ? Math.abs(data.seat) : 0,
+        using: !!data.using, burning: !!data.burning })
       if (!old) status()
     } else if (hosting) {
       if (Number.isInteger(data.sync) && data.sync >= 0 && data.sync <= log.length) {
@@ -155,12 +160,12 @@ export async function connect (code, seed) {
       if (synced) receiveState(data)
     }
   })
-  function update (eye, feet, yaw) {
+  function update (eye, feet, yaw, hands, using) {
     local = { eye, feet }
     const now = performance.now()
     if (!online || now < next || !synced) return
     next = now + 100
-    room.broadcast({ eye: Array.from(eye), feet: Array.from(feet), yaw, burning: game.mobs.stats.burning > game.now })
+    room.broadcast({ eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now })
     if (hosting && players.size) {
       const data = state(false)
       const key = JSON.stringify([data.charges,data.flames])

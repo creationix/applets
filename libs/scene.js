@@ -33,14 +33,14 @@ export default async function makeScene (gl) {
   coop?.attach(world, blast)
   const view = playground && makeBlastView(gl, blast, world.blocks)
   const combat = playground && makeCombatView(gl, blast)
-  const mobs = playground && makeMobView(gl, blast)
+  const mobs = makeMobView(gl, blast || undefined)
   const liquids = playground && makeLiquidView(gl, blast)
   const feedback = (blast || game) && makeFeedback(gl, blast, game)
   const hunt = game && makeHuntView(gl, game)
   return {
     game, blast, coop, feedback, unlockAudio: audio?.unlock,
-    update (eye, feet, replay, action, now = performance.now(), yaw = 0) {
-      coop?.update(eye, feet, yaw)
+    update (eye, feet, replay, action, now = performance.now(), yaw = 0, hands) {
+      coop?.update(eye, feet, yaw, hands, !!(action?.mine || action?.build))
       if (coop && action?.reset) action = null
       if (blast && action?.reset) {
         blast.rebuild()
@@ -66,8 +66,8 @@ export default async function makeScene (gl) {
     draw (viewProjection, positions) {
       world.draw(viewProjection, positions)
       sky.draw(viewProjection)
+      mobs.draw(viewProjection, positions)
       if (view) {
-        mobs.draw(viewProjection, positions)
         view.draw(viewProjection, positions)
         liquids.draw(viewProjection, positions)
       }
@@ -78,9 +78,9 @@ export default async function makeScene (gl) {
     dispose () {
       coop?.close()
       if (feedback) feedback.dispose()
+      mobs.dispose()
       if (view) {
         combat.dispose()
-        mobs.dispose()
         liquids.dispose()
         view.dispose()
         audio.dispose()

@@ -1,3 +1,4 @@
+import { explorer } from './avatar.js'
 import { createProgram } from './gl.js'
 import { mobLimit } from './mobs.js'
 
@@ -7,7 +8,7 @@ uniform mat4 vp;
 in vec3 center;
 in vec3 size;
 in vec3 paint;
-in vec2 heading;
+in vec4 heading;
 out vec3 rgb;
 void main() {
   int face = gl_VertexID / 6;
@@ -17,8 +18,9 @@ void main() {
   if (face >= 4) v = v.yzx;
   else if (face >= 2) v = v.zxy;
   v *= size;
+  v.yz = mat2(heading.z,heading.w,-heading.w,heading.z) * v.yz;
   v.xz = mat2(heading.x,-heading.y,heading.y,heading.x) * v.xz;
-  float light = face >= 4 ? (side > 0. ? 1. : .53) : face >= 2 ? .74 : .91;
+  float light = face >= 4 ? (side * heading.z > 0. ? 1. : .53) : face >= 2 ? .74 : .91;
   rgb = mix(paint * light, vec3(.74,.84,.92), smoothstep(28.,46.,length(center.xz)));
   gl_Position = vp * vec4(center + v,1.);
 }`
@@ -28,24 +30,24 @@ in vec3 rgb;
 out vec4 color;
 void main() { color = vec4(rgb,1.); }`
 
-export function makeMobView (gl, game) {
+export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
   const vao = gl.createVertexArray()
   const buffer = gl.createBuffer()
-  const data = new Float32Array((mobLimit * 42 + 32 * 7 + (game.coop ? 32 * 15 : 0)) * 11)
+  const data = new Float32Array((mobLimit * 42 + 32 * 7 + (game.coop ? 32 : 1) * 48) * 13)
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
-  for (const [name, count, offset] of [['center',3,0], ['size',3,12], ['paint',3,24], ['heading',2,36]]) {
+  for (const [name, count, offset] of [['center',3,0], ['size',3,12], ['paint',3,24], ['heading',4,36]]) {
     const loc = attributes[name].location
     gl.enableVertexAttribArray(loc)
-    gl.vertexAttribPointer(loc, count, gl.FLOAT, false, 44, offset)
+    gl.vertexAttribPointer(loc, count, gl.FLOAT, false, 52, offset)
     gl.vertexAttribDivisor(loc, 1)
   }
   gl.bindVertexArray(null)
 
   let n, x, y, z, c, s
-  function box (a,b,d,w,h,l,color) {
+  function box (a,b,d,w,h,l,color,yaw = 0,tilt = 0) {
     data[n++] = x + c*a + s*d
     data[n++] = y + b
     data[n++] = z + c*d - s*a
@@ -55,8 +57,11 @@ export function makeMobView (gl, game) {
     data[n++] = (color >> 16) / 255
     data[n++] = ((color >> 8) & 255) / 255
     data[n++] = (color & 255) / 255
-    data[n++] = c
-    data[n++] = s
+    const u = Math.cos(yaw), v = Math.sin(yaw)
+    data[n++] = c*u - s*v
+    data[n++] = s*u + c*v
+    data[n++] = Math.cos(tilt)
+    data[n++] = Math.sin(tilt)
   }
   function flames (height) {
     for (let i = 0; i < 3; i++) {
@@ -123,29 +128,47 @@ export function makeMobView (gl, game) {
       for (let i = 0; i < m.hp; i++) box((i-(m.hp-1)/2)*.2,1.43,0,.16,.075,.05,0xff475d)
     }
   }
-  function draw (vp, { eyePos }) {
+  const strides = new Map()
+  function draw (vp, { eyePos, avatar }) {
     n = 0
+    const now = performance.now()
+    function player (id, body, first) {
+      if (!body) return
+      const { feet, yaw } = body
+      x = feet[0]-eyePos[0]
+      y = feet[1]-eyePos[1]
+      z = feet[2]-eyePos[2]
+      if (Math.hypot(x,z) > 48 || (!first && Math.hypot(x,z) < .44 && Math.abs(body.eye[1]-eyePos[1]) < .55)) return
+      c = Math.cos(yaw)
+      s = Math.sin(yaw)
+      let stride = strides.get(id)
+      if (!stride) {
+        stride = { x: feet[0], z: feet[2], time: now, phase: 0, amount: 0 }
+        strides.set(id,stride)
+      }
+      const dt = now-stride.time
+      if (dt > 0) {
+        const distance = Math.min(.5, Math.hypot(feet[0]-stride.x, feet[2]-stride.z))
+        stride.phase += distance * 4.2
+        stride.amount += (Math.min(1,distance*420/dt)-stride.amount)*Math.min(1,dt*.014)
+        stride.x = feet[0]
+        stride.z = feet[2]
+        stride.time = now
+      }
+      if (body.burning && !first) flames(body.eye[1]-feet[1])
+      explorer(box, body, now, first, stride)
+    }
+    player('self', avatar, avatar?.xr)
     if (game.coop) {
-      const now = performance.now()
-      for (const { feet, from, eye, yaw, color, at, burning } of game.coop.players.values()) {
-        const t = Math.min(1, (now-at)/100)
-        x = from[0] + (feet[0]-from[0])*t - eyePos[0]
-        y = from[1] + (feet[1]-from[1])*t - eyePos[1]
-        z = from[2] + (feet[2]-from[2])*t - eyePos[2]
-        if (Math.hypot(x,z) > 48 || (Math.hypot(x,z) < .45 && Math.abs(eye[1]-eyePos[1]) < .6)) continue
-        c = Math.cos(yaw)
-        s = Math.sin(yaw)
-        const head = Math.max(.65, eye[1]-feet[1])
-        const step = Math.sin(now*.013)*Math.min(.15,Math.hypot(feet[0]-from[0],feet[2]-from[2]))
-        if (burning) flames(head)
-        box(0,head,0,.52,.47,.5,color)
-        box(0,head,.25,.45,.18,.05,0x132639)
-        box(0,head*.62,0,.5,head*.47,.34,color)
-        for (const side of [-1,1]) {
-          box(side*.12,head,.28,.065,.08,.03,0xffffff)
-          box(side*.34,head*.61,-side*step,.17,head*.37,.22,color)
-          box(side*.13,head*.20,side*step,.22,head*.4,.25,0x284463)
-        }
+      for (const key of strides.keys()) if (key !== 'self' && !game.coop.players.has(key)) strides.delete(key)
+      for (const [id, remote] of game.coop.players) {
+        const t = Math.min(1,(now-remote.at)/100)
+        const mix = (p,q) => p.map((v,i) => v + (q[i]-v)*t)
+        const feet = mix(remote.from,remote.feet)
+        const hands = remote.hands?.map((hand,i) => hand && remote.oldHands?.[i] ? mix(remote.oldHands[i],hand) : hand)
+        const turn = remote.yaw-remote.oldYaw
+        const yaw = remote.oldYaw + t*Math.atan2(Math.sin(turn),Math.cos(turn))
+        player(id, { ...remote, feet, hands, yaw, eye: mix(remote.oldEye,remote.eye) }, false)
       }
     }
     for (const m of game.mobs.animals) {
@@ -248,7 +271,7 @@ export function makeMobView (gl, game) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n)
     gl.uniformMatrix4fv(uniforms.vp.location, false, vp)
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, n / 11)
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, n / 13)
     gl.bindVertexArray(null)
   }
   function dispose () {
