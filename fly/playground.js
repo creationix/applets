@@ -124,15 +124,16 @@ export function controls (canvas, scene, drag) {
     const index = tool === 'build' ? tools.length + active : tools.findIndex(button => button.id === tool)
     selectItem((index + step + quickbar.length) % quickbar.length)
   }
-  // Detented wheels usually send one large delta. Accumulate fine trackpad motion.
+  // Three wheel ticks per slot. Cap large deltas so accelerated scrolling
+  // can't skip ahead, and accumulate small trackpad movements proportionally.
   let wheel = 0, lastWheel = -Infinity
   window.addEventListener('wheel', e => {
     if (pause.open || bench.dialog.open || !palette.hidden || !e.deltaY || e.ctrlKey || e.metaKey) return
     e.preventDefault()
-    if (e.timeStamp - lastWheel > 180 || wheel * e.deltaY < 0) wheel = 0
+    if (e.timeStamp - lastWheel > 600 || wheel * e.deltaY < 0) wheel = 0
     lastWheel = e.timeStamp
-    wheel += e.deltaY
-    if (e.deltaMode === 0 && Math.abs(wheel) < 32) return
+    wheel += e.deltaMode === 0 ? Math.max(-1, Math.min(1, e.deltaY / 32)) : Math.sign(e.deltaY)
+    if (Math.abs(wheel) < 3) return
     padMode = false
     cycleItem(Math.sign(wheel))
     wheel = 0
