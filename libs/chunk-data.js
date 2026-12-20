@@ -36,9 +36,15 @@ export default function terrain (seed) {
   // Keep clearings away from district edges. Adjacent columns can reconstruct
   // the same landmark and clip it to their bounds in any generation order.
   function grand (i,j) {
-    if (i===1 && !j) return 3
-    if (!i && j===1) return 4
-    if (Math.abs(i)+Math.abs(j)>1 && random(i,j,301)<.17) return random(i,j,302)<.5 ? 3 : 4
+    // One large landmark per 6×6 districts, with a one-district jitter.
+    // Even neighboring regions leave at least 256 blocks between centers.
+    const a = Math.round(i/6), b = Math.round(j/6)
+    if (!a && !b) return
+    if (a===1 && !b) return i===6 && !j ? 3 : undefined
+    if (!a && b===1) return !i && j===6 ? 4 : undefined
+    if (i !== a*6 + Math.floor(random(a,b,303)*3)-1 ||
+        j !== b*6 + Math.floor(random(a,b,304)*3)-1) return
+    return random(a,b,302)<.5 ? 3 : 4
   }
   function landmark (x, z) {
     const i = Math.round((x - 8) / 64)
@@ -58,7 +64,7 @@ export default function terrain (seed) {
     }
     const cx = 8 + i * 64 + Math.floor(random(i, j, 1) * 25) - 12
     const cz = 8 + j * 64 + Math.floor(random(i, j, 2) * 25) - 12
-    return { x: cx, z: cz, y: Math.min(18,Math.round(ridge(cx, cz))), type: Math.floor(random(i, j, 3) * 3) }
+    return { x: cx, z: cz, y: Math.min(18,Math.round(ridge(cx, cz))), type: random(i,j,3)<.12 ? 1 : random(i,j,305)<.65 ? 0 : 2 }
   }
 
   function height (x, z, site) {

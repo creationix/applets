@@ -9,7 +9,9 @@ export function landscape (random, dx, dz) {
   function ridge (x,z) {
     const X = x+dx, Z = z+dz
     const rolling = 9 + 5*simplex2(X/57,Z/57) + 2*simplex2(X/21,Z/21)
-    const ranges = simplex2(X/106+8,Z/106)
+    // Blend out of the original village terrain into broader regions.
+    const blend = smooth((Math.hypot(x-12,z-15)-48)/72)
+    const ranges = (1-blend)*simplex2(X/106+8,Z/106) + blend*simplex2(X/330+8,Z/330)
     const foothills = smooth((Math.hypot(x-12,z-15)-22)/17)
     const massif = Math.max(smooth((ranges-.12)/.52), smooth(1-Math.hypot(x+31,z+18)/24))
     const spine = 1-Math.abs(simplex2(X/32,Z/32))
@@ -18,7 +20,9 @@ export function landscape (random, dx, dz) {
   }
 
   function woodland (x,z) {
-    const moisture = simplex2((x+dx)/72,(z+dz)/72+27)
+    const blend = smooth((Math.hypot(x-12,z-15)-48)/72)
+    const moisture = (1-blend)*simplex2((x+dx)/72,(z+dz)/72+27) +
+      blend*simplex2((x+dx)/240,(z+dz)/240+27)
     const grove = 1-Math.hypot(x+24,z-22)/16
     const meadow = 1-Math.hypot(x-9,z-48)/19
     return Math.min(Math.max(moisture,grove),.8-meadow*1.55)

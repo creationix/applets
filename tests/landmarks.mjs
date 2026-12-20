@@ -10,10 +10,12 @@ function at (x,y,z) {
   if (!columns.has(id)) columns.set(id,generate(x>>4,z>>4,[],[],[]))
   return (columns.get(id)[index(x,y,z)]>>5)-1
 }
+assert.notEqual(at(8,31,72),blocks.gold.index)
+assert.notEqual(at(62,25,22),blocks.parquet.index)
 const solid = (x,y,z) => at(x,y,z)>=0
 solid.step = (x,y,z) => at(x,y,z)===blocks.stair.index
 for (const side of [1,-1]) for (const end of [1,-1]) {
-  const x=72-end*10,z=8+side*14
+  const x=392-end*10,z=8+side*14
   const player = makePlayer(solid,x+end*4+.5,9,z+.5)
   function walk (dx,dz) {
     for (let j=0;j<16;j++) player.move(1/60,dx/16,dz/16,false)
@@ -30,8 +32,8 @@ for (const side of [1,-1]) for (const end of [1,-1]) {
   }
   assert.equal(at(x,9+top,z-side),blocks.treasure.index)
 }
-for (let x=55;x<79;x++) assert.ok(!solid(x,9,8) && !solid(x,10,8))
-for (let z=54;z<84;z++) assert.ok(!solid(8,9,z) && !solid(8,10,z))
-assert.equal(at(8,10,84),blocks.treasure.index)
-assert.equal(at(8,31,72),blocks.gold.index)
+for (let x=375;x<399;x++) assert.ok(!solid(x,9,8) && !solid(x,10,8))
+for (let z=374;z<404;z++) assert.ok(!solid(8,9,z) && !solid(8,10,z))
+assert.equal(at(8,10,404),blocks.treasure.index)
+assert.equal(at(8,31,392),blocks.gold.index)
 console.log('Walked all four castle spirals, checked both entrances, dome and rewards')
