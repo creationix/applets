@@ -8,6 +8,18 @@ let wall = 9
 const follow = followCamera((x,y,z) => z >= wall)
 for (let i = 0; i < 30; i++) follow(eye,basis,16,1.6)
 assert.ok(follow(eye,basis,16,1.6)[2] > 5)
+assert.equal(follow(eye,basis,16,1.6)[0],eye[0])
+const strafe = followCamera(()=>false)
+for (const aspect of [.6,1.6,2.4]) {
+  for (let i=0; i<40; i++) {
+    const moving = [i*.1,2.5,.5]
+    const camera = strafe(moving,basis,16,aspect)
+    if (i>2) {
+      assert.equal(camera[0],moving[0])
+      assert.ok(camera[1]>moving[1])
+    }
+  }
+}
 wall = 3
 const close = follow(eye,basis,16,1.6)[2]
 assert.ok(close < 2.9 && close > 2)
@@ -39,6 +51,7 @@ assert.ok(face(300,100,1.5,true,[-1,0,0],{ mine:true, direction:[0,0,1] }) < tur
 assert.equal(face(400,100,1.5,false,[-1,0,0]),1.5)
 const jump = followCamera(()=>false)
 for(let i=0;i<50;i++) jump(eye,basis,16,1.6)
+const beforeJump = jump(eye,basis,16,1.6)[1]
 const lifted = jump([.5,3,.5],basis,16,1.6)[1]
-assert.ok(lifted > 2.5 && lifted < 3)
+assert.ok(lifted > beforeJump && lifted < beforeJump+.5)
 console.log('Independent orbit, tool facing and jump damping passed')

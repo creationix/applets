@@ -110,11 +110,15 @@ makeScene(gl).then(scene => {
   let face = facing()
   const camera = document.querySelector('#camera')
   let third = resume?.desktop?.third ?? !new URLSearchParams(location.search).has('first')
+  function describeCamera () {
+    camera.setAttribute('aria-pressed', String(third))
+    camera.title = (third ? 'Switch to first person' : 'Switch to third person') + ' · V or F5'
+  }
   function switchView () {
     third = !third
-    camera.setAttribute('aria-pressed', String(third))
+    describeCamera()
   }
-  camera.setAttribute('aria-pressed', String(third))
+  describeCamera()
   camera.onclick = e => {
     e.stopPropagation()
     switchView()

@@ -1,4 +1,4 @@
-// Sweep a padded boom from the player's eyes to the right shoulder view.
+// Sweep a padded boom from the player's eyes to a centered chase view.
 // Move in immediately on collision and ease back out after clearing a wall.
 export function followCamera (solid) {
   let distance = 0
@@ -14,10 +14,14 @@ export function followCamera (solid) {
       target[i] = eye[i] + Math.max(-limit, Math.min(limit, lag*Math.exp(-dt/(i === 1 ? 95 : 58))))
     }
     tracking = true
-    const side = Math.min(.94, aspect * .88)
-    const x = basis[8]*4.9 + basis[0]*side + target[0]-eye[0]
-    const y = basis[9]*4.9 + basis[1]*side + target[1]-eye[1]
-    const z = basis[10]*4.9 + basis[2]*side + target[2]-eye[2]
+    // Keep the reticle above the head. Project smoothing onto camera up
+    // and back so strafing never pulls the player sideways on screen.
+    const dx = target[0]-eye[0], dy = target[1]-eye[1], dz = target[2]-eye[2]
+    const back = 5.4 + dx*basis[8] + dy*basis[9] + dz*basis[10]
+    const up = .5 + dx*basis[4] + dy*basis[5] + dz*basis[6]
+    const x = basis[8]*back + basis[4]*up
+    const y = basis[9]*back + basis[5]*up
+    const z = basis[10]*back + basis[6]*up
     let clear = 0
     const r = Math.max(.17, aspect*.065)
     sweep: for (let i = 1; i <= 40; i++) {
