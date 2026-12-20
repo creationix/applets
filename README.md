@@ -6,7 +6,9 @@ The Revision project slug is `craft`. After deploy, main is served at https://cr
 
 View in a browser with touch or keyboard+mouse or gamepad controls at `/fly/`.
 
-The screen camera follows over the right shoulder. Press V or F5, click
+The screen camera orbits independently with the mouse, right stick or
+touch drag. Your character turns toward travel or tool use. The camera
+softens jumps and follows over the right shoulder. Press V or F5, click
 the right stick (R3), or tap the camera icon to switch to first person.
 Add the first query flag (for example /fly/?blast&first) to start there.
 The camera retracts at walls. Building and mining still require a clear

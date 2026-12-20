@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { followCamera } from '../fly/camera.js'
+import { followCamera, facing } from '../fly/camera.js'
 import { makeBlast } from '../libs/blast.js'
 
 const eye = [.5, 2.5, .5]
@@ -29,3 +29,16 @@ blocked = true
 game.update(100,action)
 assert.deepEqual(game.target,[0,2,-1])
 console.log('Follow distance, wall retraction, cursor alignment and blocked reach passed')
+
+const face = facing()
+assert.equal(face(0,16,0,true,[0,0,0]),0)
+assert.equal(face(100,100,1.5,true,[0,0,0]),0, 'orbit while idle')
+const turn = face(200,100,1.5,true,[-1,0,0])
+assert.ok(turn > 0 && turn < Math.PI/2)
+assert.ok(face(300,100,1.5,true,[-1,0,0],{ mine:true, direction:[0,0,1] }) < turn)
+assert.equal(face(400,100,1.5,false,[-1,0,0]),1.5)
+const jump = followCamera(()=>false)
+for(let i=0;i<50;i++) jump(eye,basis,16,1.6)
+const lifted = jump([.5,3,.5],basis,16,1.6)[1]
+assert.ok(lifted > 2.5 && lifted < 3)
+console.log('Independent orbit, tool facing and jump damping passed')

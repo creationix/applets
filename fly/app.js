@@ -1,4 +1,4 @@
-import { followCamera } from './camera.js'
+import { followCamera, facing } from './camera.js'
 import { share } from '../libs/share.js'
 import { controls } from './playground.js'
 import { makeGamepad } from './gamepad.js'
@@ -75,6 +75,7 @@ makeScene(gl).then(scene => {
   const hunt = scene.game
   const playground = scene.blast && controls(canvas, scene, onDrag)
   const follow = followCamera(scene.solid)
+  let face = facing()
   const camera = document.querySelector('#camera')
   let third = !new URLSearchParams(location.search).has('first')
   function switchView () {
@@ -324,7 +325,9 @@ makeScene(gl).then(scene => {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     const action = playground && playground(pad, player.eye, Q, width / height, now)
     if (action && position !== player.eye) action.camera = position
-    if (scene.update(player.eye, player.feet, replay, action, playTime, ry + Math.PI)) {
+    const yaw = face(playTime, delta, ry + Math.PI, third, T, action)
+    if (scene.update(player.eye, player.feet, replay, action, playTime, yaw)) {
+      face = facing()
       player = spawn()
       position = player.eye
       if (playground) flying = true
@@ -333,7 +336,7 @@ makeScene(gl).then(scene => {
     }
     replay = false
     const avatar = position !== player.eye && {
-      feet: player.feet, eye: player.eye, seat, yaw: ry + Math.PI,
+      feet: player.feet, eye: player.eye, seat, yaw,
       using: action?.mine || action?.build, burning: scene.blast?.mobs?.stats.burning > playTime
     }
     if (scene.feedback) {
