@@ -1,24 +1,33 @@
 // Standard Gamepad layout. Keep controller input separate from touch input.
 export function makeGamepad (guide) {
+  const hunting = document.body.classList.contains('hunting')
   const blast = document.body.classList.contains('playground')
   const keys = guide.querySelectorAll('kbd')
   const mode = guide.querySelector('[data-mode]')
   const speed = guide.querySelector('[data-speed]')
+  const palette = blast && document.getElementById('palette')
+  const vertical = guide.querySelector('[data-vertical]')
+  const jump = guide.querySelector('[data-jump]')
+  let lastJump = -Infinity, rebuildAt = Infinity
+  let navX = 0, navY = 0
   const state = { x: 0, z: 0, lift: 0, lookX: 0, lookY: 0, fast: false, jump: false, toggle: false }
   let index = -1
-  let previous = 0
+  let previous = 0, consumed = 0
   let highlighted = 0
-  let lastFlying, lastFast
+  let lastFlying, lastFast, lastMenu
   let available = !!navigator.getGamepads
 
   function reset () {
     index = -1
-    previous = highlighted = 0
+    previous = consumed = highlighted = 0
     guide.hidden = true
     for (const key of keys) key.classList.remove('active')
     state.x = state.z = state.lift = state.lookX = state.lookY = 0
-    state.step = state.cycle = 0
-    state.swap = state.use = state.using = state.ignite = state.reset = false
+    state.step = state.navigate = navX = navY = 0
+    state.inventory = state.confirm = state.cancel = false
+    state.mine = state.use = state.sneak = state.reset = false
+    lastJump = -Infinity
+    rebuildAt = Infinity
     state.fast = state.jump = state.toggle = false
   }
 
@@ -32,7 +41,7 @@ export function makeGamepad (guide) {
     return length <= 0.18 ? 0 : Math.min(1, (length - 0.18) / 0.82) / length
   }
 
-  function poll () {
+  function poll (now = performance.now()) {
     if (!available) return state
     let pads
     try {
@@ -53,13 +62,13 @@ export function makeGamepad (guide) {
       const sony = /playstation|dualshock|dualsense|054c|wireless controller.*sony/i.test(pad.id)
       keys[3].textContent = sony ? '△' : 'Y'
       keys[4].textContent = sony ? '×' : 'A'
-      keys[5].textContent = sony ? 'L2' : 'LT'
-      keys[6].textContent = sony ? 'R2' : 'RT'
+      keys[5].textContent = sony ? '○' : 'B'
+      keys[6].textContent = sony ? 'L2' : 'LT'
+      keys[7].textContent = sony ? 'R2' : 'RT'
       if (blast) {
-        keys[7].textContent = sony ? 'L1' : 'LB'
-        keys[8].textContent = sony ? 'R1' : 'RB'
-        keys[9].textContent = sony ? '□' : 'X'
-        keys[10].textContent = sony ? '○' : 'B'
+        keys[8].textContent = sony ? 'L1' : 'LB'
+        keys[9].textContent = sony ? 'R1' : 'RB'
+        keys[10].textContent = sony ? 'Share' : 'View'
       }
       guide.hidden = false
     }
@@ -72,38 +81,57 @@ export function makeGamepad (guide) {
     state.lookX = rx * look
     state.lookY = ry * look
     const buttons = pad.buttons
-    const down = Math.max(0, ((buttons[6]?.value || 0) - 0.1) / 0.9)
-    const up = Math.max(0, ((buttons[7]?.value || 0) - 0.1) / 0.9)
-    state.lift = up - down
-
-    // Bits follow the order of the keycaps in the guide.
-    const pressed = (move ? 1 : 0) | (look ? 2 : 0) | (buttons[10]?.pressed ? 4 : 0) |
-      (buttons[3]?.pressed ? 8 : 0) | (buttons[0]?.pressed ? 16 : 0) |
-      (down ? 32 : 0) | (up ? 64 : 0) |
-      (buttons[4]?.pressed ? 128 : 0) | (buttons[5]?.pressed ? 256 : 0) | (buttons[2]?.pressed ? 512 : 0) |
-      (buttons[1]?.pressed ? 1024 : 0) |
-      (buttons[14]?.pressed || buttons[15]?.pressed ? 2048 : 0) | (buttons[12]?.pressed ? 4096 : 0) |
-      (buttons[13]?.pressed ? 8192 : 0) | (buttons[11]?.pressed ? 16384 : 0)
+    const menu = palette && !palette.hidden
+    const down = i => buttons[i]?.pressed || buttons[i]?.value > 0.5
+    // First eleven bits follow the keycaps in the guide.
+    let pressed = (move ? 1 : 0) | (look ? 2 : 0) | (down(10) ? 4 : 0) |
+      (down(3) ? 8 : 0) | (down(0) ? 16 : 0) | (down(1) ? 32 : 0) |
+      (down(6) ? 64 : 0) | (down(7) ? 128 : 0) |
+      (down(4) ? 256 : 0) | (down(5) ? 512 : 0) | (down(8) ? 1024 : 0) |
+      (down(2) ? 2048 : 0)
+    // Confirming or closing the palette must not move the player on the next frame.
+    consumed &= pressed
+    pressed &= ~consumed
     const tapped = pressed & ~previous
     previous = pressed
-    if (tapped & 4) state.fast = !state.fast
-    state.step = Number(!!(tapped & 256)) - Number(!!(tapped & 128))
-    state.cycle = tapped & 2048 ? (buttons[14]?.pressed ? -1 : 1) : 0
-    state.swap = !!(tapped & 8192)
-    state.use = !!(tapped & (4096 | 16384))
-    state.using = !!(pressed & (4096 | 16384))
-    state.reset = !!(tapped & 512)
-    state.ignite = !!(tapped & 1024)
-    state.toggle = !!(tapped & 8)
-    state.jump = !!(tapped & 16)
+    state.inventory = blast && !!(tapped & (8 | 2048))
+    state.confirm = menu && !!(tapped & 16)
+    state.cancel = menu && !!(tapped & 32)
+    const dx = Number(!!down(15)) - Number(!!down(14)) || (Math.abs(x) > 0.6 ? Math.sign(x) : 0)
+    const dy = Number(!!down(13)) - Number(!!down(12)) || (Math.abs(y) > 0.6 ? Math.sign(y) : 0)
+    state.navigate = menu ? (dx !== navX && dx ? dx : dy !== navY ? dy * 4 : 0) : 0
+    navX = dx
+    navY = dy
+    const playing = !menu && !state.inventory
+    if (!playing) consumed |= pressed & (16 | 32 | 64 | 128)
+    if (!playing) state.x = state.z = state.lookX = state.lookY = 0
+    if (playing && (tapped & 4)) state.fast = !state.fast
+    state.step = playing ? Number(!!(tapped & 512)) - Number(!!(tapped & 256)) : 0
+    state.mine = playing && !!(pressed & 128)
+    state.use = playing && !!(tapped & 64)
+    state.lift = playing ? Number(!!(pressed & 16)) - Number(!!(pressed & 32)) : 0
+    state.sneak = playing && !!(pressed & 32)
+    state.jump = playing && !!(tapped & 16)
+    state.toggle = !hunting && state.jump && now - lastJump <= 300
+    if (!playing || state.toggle) lastJump = -Infinity
+    else if (state.jump) lastJump = now
+    if (state.toggle) state.jump = false
+    if (!playing || !(pressed & 1024)) rebuildAt = Infinity
+    else if (tapped & 1024) rebuildAt = now + 1200
+    state.reset = blast && now >= rebuildAt
+    if (state.reset) rebuildAt = Infinity
     return state
   }
 
   function display (flying) {
     if (index < 0) return
-    if (lastFlying !== flying || lastFast !== state.fast) {
+    const menu = palette && !palette.hidden
+    if (lastFlying !== flying || lastFast !== state.fast || lastMenu !== menu) {
+      lastMenu = menu
       guide.classList.toggle('walking', !flying)
-      mode.textContent = flying ? 'Walk' : 'Fly'
+      jump.textContent = menu ? 'Select' : flying ? 'Fly up' : 'Jump'
+      vertical.textContent = menu ? 'Close' : flying ? 'Descend' : 'Sneak'
+      mode.textContent = menu ? 'Close' : 'Inventory'
       speed.textContent = flying ? (state.fast ? 'Boost on' : 'Boost') : (state.fast ? 'Run on' : 'Run')
       lastFlying = flying
       lastFast = state.fast

@@ -30,14 +30,25 @@ export function controls (canvas, scene, drag) {
     slot.label.textContent = materials[index].name
     slot.button.title = materials[index].name + ' · Select again to change block'
   }
+  let cursor = 0
+  function pointAtMaterial (index) {
+    palette.children[cursor]?.classList.remove('cursor')
+    cursor = (index + materials.length) % materials.length
+    const button = palette.children[cursor]
+    button.classList.add('cursor')
+    button.scrollIntoView({ block: 'nearest' })
+  }
   function showPalette (show) {
     palette.hidden = !show
     slots[active].button.setAttribute('aria-expanded', String(show))
     if (show) {
+      cursor = slots[active].material
+      if (padMode) pointAtMaterial(cursor)
       for (let i = 0; i < palette.children.length; i++) {
         palette.children[i].setAttribute('aria-pressed', String(i === slots[active].material))
       }
     }
+    if (!show) palette.children[cursor]?.classList.remove('cursor')
     hint.hidden = show
   }
   function tile (el, index) {
@@ -181,14 +192,18 @@ export function controls (canvas, scene, drag) {
       const index = tool === 'build' ? tools.length + active : tools.findIndex(button => button.id === tool)
       selectItem((index + pad.step + quickbar.length) % quickbar.length)
     }
-    if (pad.cycle) selectSlot((active + pad.cycle + slots.length) % slots.length)
-    if (pad.swap) {
-      assign(slots[active], (slots[active].material + 1) % materials.length)
-      select('build')
+    if (pad.mine || pad.use || pad.step || pad.inventory || pad.lookX || pad.lookY) padMode = true
+    if (pad.inventory) {
+      const open = palette.hidden
+      selectSlot(active)
+      showPalette(open)
     }
-    if (pad.use && !palette.hidden) showPalette(false)
-    if (pad.using || pad.ignite || pad.step || pad.cycle || pad.swap || pad.lookX || pad.lookY) padMode = true
-    if (pad.use || pad.ignite) scene.unlockAudio()
+    if (!palette.hidden) {
+      if (pad.navigate) pointAtMaterial(cursor + pad.navigate)
+      if (pad.confirm) palette.children[cursor].click()
+      if (pad.cancel) showPalette(false)
+    }
+    if (pad.use || pad.mine) scene.unlockAudio()
     center.hidden = !padMode
     if (reset || pad.reset) {
       showPalette(false)
@@ -201,11 +216,11 @@ export function controls (canvas, scene, drag) {
     vec3.set(direction, (tap?.x ?? x) * aspect * scale, (tap?.y ?? y) * scale, -1)
     vec3.normalize(direction, direction)
     vec3.transformQuat(direction, direction, rotation)
-    const use = pad.use ? tool : tap?.action
+    const use = pad.use && !pad.mine ? tool : tap?.action
     const action = { origin, direction,
       material: tap?.action === 'build' ? tap.material : tool === 'build' && palette.hidden ? slots[active].material : undefined,
-      build: use === 'build', mine: use === 'mine' || (pad.using && tool === 'mine') || pointer?.digging,
-      plant: use === 'tnt', ignite: pad.ignite || use === 'fire' }
+      build: use === 'build', mine: pad.mine || use === 'mine' || pointer?.digging,
+      plant: use === 'tnt', ignite: use === 'fire' }
     tap = null
     return action
   }

@@ -38,9 +38,9 @@ still changes your eye height.
 Press a controller button to let the browser detect it. The on-screen guide
 shows the available actions and lights up as you use them. Use the left stick
 to move and the right stick to look. Click the left stick (L3) to toggle
-running or flight boost. Press Y (Triangle) to switch between walking and
-flight. A (Cross) jumps while walking. LT and RT (L2 and R2) descend and
-ascend while flying. Other layouts use the standard button positions.
+running or flight boost. A (Cross) jumps. Hold B (Circle) to sneak and
+stay on ledges. Double-tap A to toggle flight outside Star Hunt. While
+flying, hold A to ascend or B to descend.
 
 ## Star Hunt
 
@@ -75,14 +75,16 @@ Use Mine to remove mistakes. New wood can catch fire.
 - Mouse or touch — select a tool, then tap a block. Drag to look.
   Right-click places TNT. Use Rebuild or R to start over.
 - Gamepad — aim with the right stick. LB/RB (L1/R1) cycle through all nine
-  hotbar items. Click the right stick or press D-pad up to use the selected
-  item. Hold to keep mining. D-pad left/right cycles the six build slots,
-  down changes the material, B starts a fire and X rebuilds.
+  hotbar items. RT (R2) mines regardless of selection. LT (L2) uses the
+  selected tool or places a block. Y (Triangle) or X (Square) opens the
+  building palette. Navigate with the D-pad or left stick, press A to
+  assign the material or B to close. Hold View (Share) for 1.2 seconds
+  to rebuild the world.
 - XR — aim with the right hand. X/Y change material and left grip builds.
   Right trigger mines, left trigger places
   TNT and B rebuilds.
 
-The Fire tool (3, gamepad B or XR right grip) ignites wood, leaves and TNT.
+The Fire tool (3, gamepad LT with Fire selected or XR right grip) ignites wood, leaves and TNT.
 Flames spread to blocks sharing a face every 0.75 seconds. Burning wood
 lights touching TNT and burns away after about 3.5 seconds. Mining removes
 the burning block. Blasts can start new fires just outside the crater.

@@ -64,3 +64,12 @@ pad.buttons[4] = { pressed: true }
 sources.push({ handedness: 'right', gamepad: pad })
 assert.ok(walk(400, pose, sources)[1] > 9.4)
 console.log('Player and XR movement checks passed')
+
+const sneaking = makePlayer((x, y) => x < 1 && y < 0, 0.5, 0, 0)
+for (let i = 0; i < 20; i++) sneaking.move(0.1, 0.13, 0.05, false, null, 1.32, true)
+assert.ok(sneaking.feet[0] < 1.28)
+near(sneaking.feet[1], 0)
+near(sneaking.feet[2], 1)
+near(sneaking.eye[1], 1.32)
+sneaking.move(0.1, 0.4, 0, false)
+assert.ok(sneaking.feet[1] < 0)

@@ -166,7 +166,7 @@
       }
     }
 
-    .hunting #gamepad .switch-mode, .hunting #fly div { display: none; }
+    .hunting #gamepad .double-jump, .hunting #fly div { display: none; }
     .hunting #fly::after {
       content: "Jump";
       display: grid;
@@ -220,6 +220,7 @@
       padding: 4px 0;
       font-size: 12px;
     }
+    #tools #palette button.cursor { outline: 3px solid #9dfaff; }
     #tools #palette, #tools #palette * { touch-action: pan-y; }
     #tools .tile {
       width: 34px;
@@ -381,18 +382,15 @@
     <span><kbd>LS</kbd> Move</span>
     <span><kbd>RS</kbd> Look</span>
     <span><kbd>L3</kbd> <span data-speed>Boost</span></span>
-    <span class="switch-mode"><kbd class="mode">Y</kbd> <span data-mode>Walk</span></span>
-    <span class="walk-only"><kbd class="jump">A</kbd> Jump</span>
-    <span class="flight-only"><kbd>LT</kbd> Descend</span>
-    <span class="flight-only"><kbd>RT</kbd> Ascend</span>
+    <span class="blast-action"><kbd class="mode">Y</kbd> <span data-mode>Inventory</span></span>
+    <span><kbd class="jump">A</kbd> <span data-jump>Jump</span></span>
+    <span><kbd>B</kbd> <span data-vertical>Sneak</span></span>
+    <span class="blast-action"><kbd>LT</kbd> Use</span>
+    <span class="blast-action"><kbd>RT</kbd> Mine</span>
     <span class="blast-action"><kbd>LB</kbd> Previous</span>
     <span class="blast-action"><kbd>RB</kbd> Next</span>
-    <span class="blast-action"><kbd>X</kbd> Rebuild</span>
-    <span class="blast-action"><kbd>B</kbd> Fire</span>
-    <span class="blast-action"><kbd>◀▶</kbd> Block</span>
-    <span class="blast-action"><kbd>▲</kbd> Use</span>
-    <span class="blast-action"><kbd>▼</kbd> Swap</span>
-    <span class="blast-action"><kbd>R3</kbd> Use</span>
+    <span class="blast-action"><kbd>View</kbd> Hold to rebuild</span>
+    <span class="double-jump">Double-tap jump to toggle flight</span>
   </aside>
   <div id="arrows">
     <div id="up">⥣</div>

@@ -238,20 +238,21 @@ makeScene(gl).then(scene => {
     const now = performance.now()
     const delta = Math.min(100, now - time)
     time = now
-    const pad = gamepad.poll()
+    const pad = gamepad.poll(now)
     if (!hunt && pad.toggle) flying = !flying
     if (pad.jump) jump()
     gamepad.display(flying)
     onDrag(pad.lookX * delta * 0.36, pad.lookY * delta * 0.24)
     const fast = pad.fast || move.ShiftLeft || move.ShiftRight
-    const dist = -delta * (fast ? 0.007 : 0.004)
+    const sneak = pad.sneak && !flying
+    const dist = -delta * (sneak ? 0.0013 : fast ? 0.007 : 0.004)
     const ry = move.rotateY * Math.PI / 180
     const rx = move.rotateX * Math.PI / 180
 
     const l = vec3.length(vec3.set(T, move.x - pad.x, flying ? move.y - pad.lift : 0, move.z + pad.z))
     if (l > 1) vec3.scale(T, T, 1 / l)
     vec3.rotateY(T, T, [0, 0, 0], ry)
-    if (!hunt || hunt.phase === 'play') player.move(delta / 1000, T[0] * dist, T[2] * dist, false, flying ? T[1] * dist : null)
+    if (!hunt || hunt.phase === 'play') player.move(delta / 1000, T[0] * dist, T[2] * dist, false, flying ? T[1] * dist : null, sneak ? 1.32 : 1.62, sneak)
 
     quat.identity(Q)
     quat.rotateY(Q, Q, ry)
