@@ -222,7 +222,10 @@ and use Mine to wave and recover up to one heart. Villagers share a
 
 ### Combat and gems
 
-Land near a green hopper or a purple horned ram to get its attention.
+In Creative, enemies leave you alone unless you hit them. Only the
+creature you hurt gets angry. Anger lasts across mode changes until
+the mob dies or unloads. In Survival, enemies attack on sight and
+angry ones chase faster, pursue farther and recover sooner between attacks.
 When it flashes orange and shows an exclamation mark, sidestep its attack.
 Use Mine to fight (left click, tap with Mine selected, RT or XR right trigger).
 Keep aiming and hold to attack repeatedly. Hoppers take two hits and rams

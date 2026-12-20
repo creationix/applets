@@ -64,3 +64,46 @@ for (let t=0; t<25000 && !stats.respawn; t+=50) tick(t)
 assert.ok(stats.respawn)
 assert.equal(stats.hearts, 0)
 console.log('Chase, warning, damage, cooldown, drops, healing and defeat passed')
+
+game.rebuild()
+game.night = true
+feet.splice(0,3,14.5,9,23.5)
+eye.splice(0,3,14.5,10.62,23.5)
+tick(30000)
+const enemy = animals.find(m=>m.type==='hopper')
+enemy.p.splice(0,3,14.5,9,22)
+enemy.ready = 0
+enemy.grounded = true
+enemy.think = Infinity
+tick(30050)
+assert.ok(enemy.warning)
+game.gear.toggleMode(30100)
+for (now=30100; now<31500; now+=50) {
+  tick(now)
+  assert.equal(enemy.warning,0)
+  assert.equal(enemy.charge,0)
+}
+assert.equal(stats.hearts,maxHearts)
+assert.ok(game.mobs.interact([14.5,9.5,23.5],[0,0,-1],null,now))
+assert.equal(enemy.hp,1)
+assert.equal(enemy.angry,true)
+for (;now<35000 && stats.hearts===maxHearts;now+=50) tick(now)
+assert.equal(stats.hearts,maxHearts-.25)
+console.log('Creative cancels unprovoked attacks and allows retaliation after a direct hit')
+enemy.p.splice(0,3,14.5,9,7.5)
+enemy.recoil = enemy.charge = enemy.warning = enemy.speed = 0
+enemy.yaw = enemy.goal = 0
+enemy.moving = false
+enemy.think = Infinity
+tick(now)
+assert.equal(enemy.moving,false)
+game.gear.toggleMode(now+50)
+tick(now+50)
+assert.equal(enemy.angry,true)
+assert.equal(enemy.moving,true)
+assert.ok(enemy.speed > 0)
+game.gear.toggleMode(now+100)
+tick(now+100)
+assert.equal(enemy.angry,true)
+assert.equal(enemy.charge,0)
+console.log('Anger survives mode changes and extends pursuit in Survival')

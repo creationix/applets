@@ -62,7 +62,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     return true
   }
 
-  function pursue (m, now, feet, distance, angle) {
+  function pursue (m, now, feet, distance, angle, aggressive) {
     const ram = m.type === 'ram'
     const bandit = m.type === 'bandit'
     if (m.hurt > now || m.recoil > now) return false
@@ -83,7 +83,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       if (now >= m.warning) {
         m.warning = 0
         m.charge = now + (ram ? 520 : 380)
-        m.ready = now + 1850
+        m.ready = now + (aggressive ? 1200 : 1850)
         if (m.grounded && !bandit && !m.aquatic) m.vy = ram ? 2.8 : 5
       }
       return false
@@ -140,7 +140,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     const height = human ? 1.89 : aquatic ? .78 : type === 'chicken' ? 0.91 : type === 'sheep' || type === 'ram' ? 1.34 : 1.05
     animals.push({ type, aquatic, surface, p, home, x, z, r, height, yaw, goal: yaw, speed: 0, moving: false,
       sweep: makeSweep(solid, p, [-r, 0, -r], [r, height, r]),
-      hostile, hp: type === 'ram' || type === 'bandit' ? 3 : 2, warning: 0, charge: 0, ready: now + 1800,
+      hostile, angry: false, hp: type === 'ram' || type === 'bandit' ? 3 : 2, warning: 0, charge: 0, ready: now + 1800,
       hurt: 0, dead: 0, recoil: 0, hop: now + 1000, stride: 0, vy: 0, grounded: !aquatic, petUntil: 0, scared: 0,
       think: now + 1600 + Math.random() * 2000 })
   }
@@ -242,12 +242,13 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
         m.moving = true
         m.think = now + 500
       }
-      const chasing = m.hostile && feet && !fleeing && !stats.respawn &&
-        distance < 13 && (m.aquatic ? liquids.underwater(feet,.1) : Math.abs(feet[1] - p[1]) < 2.1)
+      const aggressive = gear.survival && m.angry
+      const chasing = m.hostile && (gear.survival || m.angry) && feet && !fleeing && !stats.respawn &&
+        distance < (aggressive ? 20 : 13) && (m.aquatic ? liquids.underwater(feet,.1) : Math.abs(feet[1] - p[1]) < 2.1)
       if (!chasing) m.warning = m.charge = 0
       const following = !m.hostile && m.type !== 'villager' && lure && distance < 13 && !fleeing
       if (chasing) {
-        m.moving = pursue(m, now, feet, distance, Math.atan2(dx, dz))
+        m.moving = pursue(m, now, feet, distance, Math.atan2(dx, dz), aggressive)
         m.think = now + 300
       } else if (following || (!fleeing && now < m.petUntil)) {
         m.goal = Math.atan2(dx, dz)
@@ -287,7 +288,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
           if (ox*sx + oz*sz > 0 && Math.hypot(ox, oz) < m.r + other.r + 0.25) walk = false
         }
       }
-      const speed = !walk ? 0 : m.charge > now ? 6 : chasing ? 1.85 : fleeing ? 3.9 : following ? 2.6 : 0.85
+      const speed = !walk ? 0 : m.charge > now ? 6 : chasing ? (aggressive ? 2.6 : 1.85) : fleeing ? 3.9 : following ? 2.6 : 0.85
       m.speed += (speed - m.speed) * Math.min(1, dt * 9)
       const travelSpeed = now < m.recoil ? -3 : m.speed
       let mx = m.sweep(0, (sx * travelSpeed + m.current[0]) * dt)
@@ -347,6 +348,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     if (nearest.hostile) {
       if (now >= stats.swing) {
         stats.swing = now + 340
+        nearest.angry = true
         damage(nearest, gear.equipped.has('sword') ? 2 : 1, now)
       }
       return true
