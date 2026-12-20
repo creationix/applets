@@ -1,4 +1,5 @@
 import { blocks } from './blocks.js'
+import { tower, keep, library } from './landmarks.js'
 import { landscape } from './landscape.js'
 
 const tile = {}
@@ -34,9 +35,16 @@ export default function terrain (seed) {
 
   // Keep clearings away from district edges. Adjacent columns can reconstruct
   // the same landmark and clip it to their bounds in any generation order.
+  function grand (i,j) {
+    if (i===1 && !j) return 3
+    if (!i && j===1) return 4
+    if (Math.abs(i)+Math.abs(j)>1 && random(i,j,301)<.17) return random(i,j,302)<.5 ? 3 : 4
+  }
   function landmark (x, z) {
     const i = Math.round((x - 8) / 64)
     const j = Math.round((z - 8) / 64)
+    const type = grand(i,j)
+    if (type) return { x:8+i*64, z:8+j*64, y:8, type, turn:type===3 ? 3 : 2 }
     if (x >= -22 && x <= 46 && z >= -22 && z <= 50) {
       let closest, best = Infinity
       for (const lot of lots) {
@@ -56,6 +64,10 @@ export default function terrain (seed) {
   function height (x, z, site) {
     // Extend the starting meadow toward the Fly camera, even on steep seeds.
     let distance = Math.hypot(x - site.x, z - site.z)
+    if (site.type>=3) {
+      const d = Math.max(Math.abs(x-site.x),Math.abs(z-site.z))
+      distance = 7 + (d-18)*1.2
+    }
     if (site.village) {
       distance = Math.min(distance, Math.hypot(x - 15, z - 19)*.5)
       if (distance <= 7) return 8
@@ -77,7 +89,7 @@ export default function terrain (seed) {
     add(-9,-7,8,3.7)
     const cx = Math.round(left/64), cz = Math.round(back/64)
     for (let i=cx-1; i<=cx+1; i++) for (let j=cz-1; j<=cz+1; j++) {
-      if ((!i && !j) || random(i,j,80) > .68) continue
+      if (grand(i,j) || (!i && !j) || random(i,j,80) > .68) continue
       const x = i*64 + 8 + (random(i,j,1) < .5 ? 19 : -19)
       const z = j*64 + 8 + (random(i,j,2) < .5 ? 19 : -19)
       if (x >= -22 && x <= 47 && z >= -22 && z <= 52) continue
@@ -124,10 +136,13 @@ export default function terrain (seed) {
         for (let y = 0; y <= h; y++) {
           data[index(x, y, z)] = y === h ? surface : (alpine || y < h - 2 ? stone : dirt)
         }
-        if (Math.abs(u) <= 6 && Math.abs(v) <= 6) {
+        const extent = site.type>=3 ? 18 : 6
+        if (Math.abs(u)<=extent && Math.abs(v)<=extent) {
           const stack = (y, value) => put(x, site.y + y, z, value)
           if (site.type === 0) cottage(u, v, stack, site.variant)
-          else if (site.type === 1) tower(u, v, stack)
+          else if (site.type === 1) tower(u,v,stack,tile)
+          else if (site.type === 3) keep(u,v,stack,tile)
+          else if (site.type === 4) library(u,v,stack,tile)
           else arch(u, v, stack)
         }
         carve(x,z,caves,put,tile,pool)
@@ -146,6 +161,7 @@ export default function terrain (seed) {
         if (random(i,j,4) > (density > .28 ? .92 : density > -.12 ? .16 : .008)) continue
         if (caves.some(c => Math.hypot(x-c.x,z-c.z)<10)) continue
         const site = landmark(x, z)
+        if (site.type>=3 && Math.max(Math.abs(x-site.x),Math.abs(z-site.z))<=20) continue
         if (Math.hypot(x - 15, z - 22) < 10) continue
         if (ponds.some(p => Math.hypot(x-p.x,z-p.z) < 10)) continue
         if (Math.hypot(x - site.x, z - site.z) < 12 || (Math.abs(x - site.x) < 5 && z > site.z && z < site.z + 18)) continue
@@ -197,18 +213,6 @@ function cottage (u, v, stack, variant = 0) {
   }
   if (u === 3 && v === -2) for (let y = 2; y <= 9; y++) stack(y, cobblestone)
   if (u === -4 && v === 5 || u === -3 && v === 4) stack(1, pumpkin)
-}
-
-function tower (u, v, stack) {
-  const r = Math.max(Math.abs(u), Math.abs(v))
-  if (r === 3) {
-    for (let y = 1; y <= 10; y++) {
-      if (u === 0 && v === 3 && y <= 2) continue
-      stack(y, (u === 0 || v === 0) && y % 4 === 3 ? glass : cobblestone)
-    }
-  }
-  if (r <= 4) stack(11, stone)
-  if (r === 4 && (u + v) % 2 === 0) stack(12, cobblestone)
 }
 
 function arch (u, v, stack) {

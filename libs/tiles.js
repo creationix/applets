@@ -76,7 +76,7 @@ extraTiles.push(
     const a=(x+y)&15,b=(x-y)&15
     return shade(0x974622, !a || !b ? -20 : ((a<8) === (b<8) ? a : b)*2+n*.55)
   }),
-  lamp(0xffdb79,0xcf7335), lamp(0x80f4ef,0x2a8caa),
+  lamp(0xf4db79,0xcf7335), lamp(0x80f4ef,0x2a8caa),
   tile((x,y) => {
     const a=Math.abs(x-7.5), b=Math.abs(y-7.5)
     if (a+b===7 || a===b || a>7 || b>7) return 0x292238

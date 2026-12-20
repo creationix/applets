@@ -44,6 +44,11 @@ gold-trimmed chest to equip an upgrade or receive a gem if you already
 have them all. The mined chest stays gone until a rebuild or new world.
 Other districts also have caves, marked with the same arch.
 
+Head east to the castle gate (62, 8) or south to the copper-domed library
+(8, 57). Walk into the wooden Step blocks inside each tower to follow its
+spiral to the rooftop chest. The library treasure is at the far end of
+the blue carpet. Step blocks also work in your own Playground builds.
+
 ## Player movement
 
 Use WASD to move and Ctrl to sprint. Press Space to jump or hold Shift to
