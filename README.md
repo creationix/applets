@@ -30,7 +30,9 @@ blocks, including glass and foliage. Unloaded columns block movement until
 their meshes arrive.
 
 In XR, use the left thumbstick to walk relative to your view, click it to
-toggle running, and press A on the right controller to jump. Physical steps
+toggle running, flick the right stick to snap turn 30°, press A to jump
+and hold B to sneak. Outside the hunt, double-tap A to switch flight
+on or off. Hold A to rise or B to descend in flight. Physical steps
 also collide with the terrain. Gravity acts on the virtual floor, so crouching
 still changes your eye height.
 
@@ -88,11 +90,12 @@ Use Mine to remove mistakes. New wood can catch fire.
   building palette. Navigate with the D-pad or left stick, press A to
   assign the material or B to close. Hold View (Share) for 1.2 seconds
   to rebuild the world.
-- XR — aim with the right hand. X/Y change material and left grip builds.
-  Right trigger mines, left trigger places
-  TNT and B rebuilds.
+- XR — aim with the right hand. Right trigger mines or attacks. Right grip
+  uses the selected item. Left trigger cycles forward through TNT, Fire and
+  all building materials. Left grip cycles backward. Press X to copy the
+  targeted block. Hold the right stick button for 1.2 seconds to rebuild.
 
-The Fire tool (3, gamepad LT with Fire selected or XR right grip) ignites wood, leaves and TNT.
+The Fire tool (3, gamepad LT with Fire selected or XR right grip with Fire selected) ignites wood, leaves and TNT.
 On nonflammable surfaces the tool makes a harmless one-second flame.
 Wood fires spread to blocks sharing a face every 0.75 seconds. Burning wood
 lights touching TNT and burns away after about 3.5 seconds. Mining removes
@@ -147,8 +150,8 @@ them all. Crafting uses gathered resources. Creative building stays unlimited.
 
 Open Craft with C, the on-screen Craft button or gamepad X (Square).
 Choose a recipe by clicking or tapping it. On gamepad use the D-pad and
-A (Cross) to craft, B (Circle) to close. In VR, click the right stick to
-open or close crafting, use X/Y to choose and the right trigger to craft.
+A (Cross) to craft, B (Circle) to close. In VR, press Y to open or close
+crafting, use left trigger/grip to choose and the right trigger to craft.
 
 | Gear | Cost | Effect |
 |---|---|---|

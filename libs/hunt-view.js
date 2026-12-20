@@ -263,7 +263,7 @@ function paintGear (ctx, gear) {
     ctx.fillText(r.effect, 34, y + 69)
   })
   ctx.fillStyle = '#fff'
-  ctx.fillText('X/Y choose   ·   Trigger crafts   ·   Right stick closes', 28, 490)
+  ctx.fillText('Left trigger/grip choose  ·  Right trigger crafts  ·  Y closes', 28, 490)
 }
 
 export function makeCombatView (gl, game) {
@@ -287,9 +287,10 @@ export function makeCombatView (gl, game) {
     gl.bindVertexArray(vao)
     gl.bindTexture(gl.TEXTURE_2D, panel)
     const notice = gear.until > game.now && !dead && !hurt ? gear.message : ''
-    const key = [dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, stats.wood, stats.stone].join()
+    const key = [dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, stats.wood, stats.stone, gear.selected].join()
     if (key !== last) {
       last = key
+      if (gear.selected && ctx.canvas.height !== 120) ctx.canvas.height = 120
       ctx.fillStyle = hurt ? '#ad2238' : healed ? '#13685f' : '#142332'
       ctx.fillRect(0,0,420,74)
       ctx.lineWidth = 3
@@ -317,6 +318,13 @@ export function makeCombatView (gl, game) {
         ctx.fillStyle = '#ffffff'
         ctx.fillText(String(stats.gems),357,36,96)
       }
+      if (gear.selected) {
+        ctx.fillStyle = '#142332'
+        ctx.fillRect(0,74,420,46)
+        ctx.fillStyle = '#ffdd95'
+        ctx.font = 'bold 32px system-ui'
+        ctx.fillText('‹   ' + gear.selected + '   ›', 210, 96)
+      }
       if (gear.open) {
         menu ??= canvas(720, 520)
         paintGear(menu, gear)
@@ -327,7 +335,7 @@ export function makeCombatView (gl, game) {
       gl.uniform4f(uniforms.panel.location, -projection[8], -projection[9], projection[0]*1.05, projection[5]*1.05*520/720)
     } else if (projection) {
       gl.uniform4f(uniforms.panel.location, -projection[8], -projection[9] + (dead ? 0 : .42),
-        projection[0]*.53, projection[5]*.53*74/420)
+        projection[0]*.53, projection[5]*.53*ctx.canvas.height/420)
     } else {
       const w = Math.min(210, gl.drawingBufferWidth*.46)
       const h = w*74/420

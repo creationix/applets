@@ -1,5 +1,4 @@
-import { recipes } from '../libs/gear.js'
-import { materials } from '../libs/materials.js'
+import { makeTools } from './tools.js'
 import { makeMovement } from './movement.js'
 import makeScene from '../libs/scene.js'
 import * as mat4 from '../vendor/gl-matrix-3.3.0/mat4.js'
@@ -55,62 +54,9 @@ function onButtonClicked () {
 }
 
 let scene, movement, previousFrame, playTime
-let menuHeld = false, confirmHeld = false
-let material = 0, building = false, cycling = 0, preview = false
-let planting = false, resetting = false, lighting = false
+let tools
 if (new URLSearchParams(location.search).has('blast')) {
-  document.querySelector('main p').textContent = 'Aim with your right hand. Left trigger places TNT. Right trigger mines blocks or lights TNT. X and Y choose a block. Left grip builds. Right grip starts a fire. Click the right stick for gear, X/Y to choose and right trigger to craft. B rebuilds the world.'
-}
-function tools (frame, position) {
-  let build = false, cycle = 0, menu = false
-  let hand, mine = false, plant = false, reset = false, ignite = false
-  for (const source of frame.session.inputSources) {
-    const buttons = source.gamepad?.buttons
-    if (source.handedness === 'left') {
-      plant = !!buttons?.[0]?.pressed
-      build = !!buttons?.[1]?.pressed
-      cycle = buttons?.[4]?.pressed ? -1 : buttons?.[5]?.pressed ? 1 : 0
-    }
-    if (source.handedness !== 'right') continue
-    hand = frame.getPose(source.targetRaySpace, xrRefSpace)
-    menu = !!buttons?.[3]?.pressed
-    mine = !!buttons?.[0]?.pressed
-    ignite = !!buttons?.[1]?.pressed
-    reset = !!buttons?.[5]?.pressed
-  }
-  const gear = scene.blast.gear
-  const toggle = menu && !menuHeld && !gear.stats.respawn
-  menuHeld = menu
-  if (toggle) gear.open = !gear.open
-  const confirm = mine && !confirmHeld
-  confirmHeld = mine
-  if (toggle || gear.open) {
-    if (cycle && cycle !== cycling) gear.cursor = (gear.cursor + cycle + recipes.length) % recipes.length
-    if (confirm && !toggle) gear.craft(gear.cursor, playTime)
-    cycling = cycle
-    resetting = reset
-    building = build
-    planting = plant
-    lighting = ignite
-    return null
-  }
-  const rebuild = reset && !resetting
-  resetting = reset
-  if (rebuild) return { reset: true }
-  if (!hand) return null
-  const m = hand.transform.matrix
-  const origin = [position[0] + m[12], position[1] + m[13], position[2] + m[14]]
-  const direction = [-m[8], -m[9], -m[10]]
-  if (cycle && cycle !== cycling) material = (material + cycle + materials.length) % materials.length
-  if (cycle || build) preview = true
-  if (mine || plant || ignite) preview = false
-  const action = { origin, direction, mine, plant: plant && !planting, ignite: ignite && !lighting,
-    material: preview ? material : undefined, build: build && !building }
-  building = build
-  cycling = cycle
-  lighting = ignite
-  planting = plant
-  return action
+  document.querySelector('main p').textContent += ' Aim with your right hand. Right trigger mines or attacks. Right grip uses the selected item. Left trigger and grip cycle items. X picks a block. Y opens crafting. Hold the right stick down for 1.2 seconds to rebuild.'
 }
 
 // Called when we've successfully acquired a XRSession. In response we
@@ -143,7 +89,7 @@ async function onSessionStarted (session) {
   scene = ready
   previousFrame = undefined
   playTime = 0
-  menuHeld = confirmHeld = false
+  tools = scene.blast && makeTools(scene.blast.gear)
   movement = makeMovement(scene.solid, scene.game, scene.blast)
   if (scene.blast) session.addEventListener('selectstart', scene.unlockAudio)
 
@@ -209,7 +155,7 @@ function onXRFrame (time, frame) {
     previousFrame = time
     const position = movement(time, pose, paused ? [] : session.inputSources)
     vec3.add(eyePos, mat4.getTranslation(eyePos, pose.transform.matrix), position)
-    const action = scene.blast && tools(frame, position)
+    const action = scene.blast && tools(frame, xrRefSpace, movement, playTime)
     if (!(scene.blast && scene.blast.gear.open) &&
         scene.update(eyePos, movement.feet, movement.replay, action, playTime)) {
       movement = makeMovement(scene.solid, scene.game, scene.blast)
@@ -219,7 +165,7 @@ function onXRFrame (time, frame) {
       const source = session.inputSources[i]
       const hand = source && frame.getPose(source.targetRaySpace, xrRefSpace)
       const light = i ? light2Pos : light1Pos
-      if (hand) vec3.add(light, mat4.getTranslation(light, hand.transform.matrix), position)
+      if (hand) movement.point(light, hand.transform.matrix)
       else vec3.copy(light, eyePos)
     }
     for (const view of pose.views) {
@@ -227,8 +173,9 @@ function onXRFrame (time, frame) {
       gl.viewport(x, y, width, height)
       mat4.copy(V, view.transform.inverse.matrix)
       V[12] = V[13] = V[14] = 0
+      mat4.rotateY(V, V, -movement.yaw)
       mat4.multiply(VP, view.projectionMatrix, V)
-      vec3.add(eyePos, mat4.getTranslation(eyePos, view.transform.matrix), position)
+      movement.point(eyePos, view.transform.matrix)
       scene.draw(VP, { projection: view.projectionMatrix, eyePos, light1Pos, light2Pos })
     }
   }
