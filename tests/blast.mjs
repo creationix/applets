@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { blocks, blockNames } from '../libs/blocks.js'
 import { aim, blastGravity, makeBlast, maxFragments } from '../libs/blast.js'
+import terrain, { index } from '../libs/chunk-data.js'
 import { createWorld } from '../libs/world.js'
 
 const world = {
@@ -10,6 +11,14 @@ const world = {
   rebuild () { this.edits.length = 0 }
 }
 const game = makeBlast(world)
+const cottage = terrain('craft')(0, 0)
+const inside = game.charges.filter(c => c.p[2] < 11)
+assert.equal(inside.length, 8)
+assert.equal(new Set(inside.map(c => c.p.join(','))).size, 8)
+for (const { p: [x, y, z] } of inside) {
+  assert.ok(x > 4 && x < 12 && x !== 8 && z > 5)
+  assert.equal(cottage[index(x, y, z)], 0)
+}
 const mine = { origin: [15.5, 12, 16.5], direction: [0, -1, 0], mine: true }
 assert.deepEqual(aim([-0.5, 12, 0], mine.direction, world.solid), { p: [-1, 8, 0], near: [-1, 9, 0] })
 game.update(0, mine)
@@ -20,7 +29,7 @@ assert.deepEqual(world.edits, [[15, 8, 16, 0]])
 const place = { ...mine, mine: false, plant: true }
 game.update(400, place)
 game.update(500, place)
-assert.equal(game.charges.length, 6)
+assert.equal(game.charges.length, 14)
 game.update(60000, null)
 assert.equal(world.edits.length, 1)
 assert.ok(game.charges.every(c => c.due === Infinity))
@@ -60,6 +69,7 @@ ranges.forEach((range, i) => assert.ok(Math.abs(range - 2 * previousRanges[i]) <
 console.log('Travel from gaps 1–4:', ranges.map(n => n.toFixed(1)))
 
 // A wall behind the second crate bounces it back toward the other two.
+game.charges.splice(4) // Isolate the four outdoor charges for the wall test.
 world.solid = (x, y, z) => y < 9 || z === 10
 game.update(63000, { origin: [8.5, 9.5, 20], direction: [0, 0, -1], mine: true })
 game.update(63849, null)
@@ -77,7 +87,7 @@ game.update(66250, null)
 assert.equal(world.edits.length, 4)
 assert.equal(game.charges.length, 0)
 game.rebuild()
-assert.equal(game.charges.length, 4)
+assert.equal(game.charges.length, 12)
 assert.equal(game.debris.length, 0)
 
 const next = createWorld('craft', () => null)
