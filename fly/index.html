@@ -253,6 +253,8 @@
       background: #101820cf;
       border-radius: 8px;
     }
+    #tools #sprint { color:#9fffd6 }
+    #sprint:not([hidden]) + #tool-hint { display:none }
     #tools button {
       cursor: pointer;
       display: grid;
@@ -502,7 +504,8 @@
   </dialog>
   <div id="aim" hidden></div>
   <div id="tools">
-    <small></small>
+    <small id="sprint" hidden></small>
+    <small id="tool-hint"></small>
     <button id="mine" type="button">
       <svg viewBox="0 0 32 32" aria-hidden="true">
         <path stroke="#613317" stroke-width="7" d="M4 28L24 8"/>

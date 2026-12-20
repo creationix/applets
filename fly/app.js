@@ -136,8 +136,6 @@ makeScene(gl).then(scene => {
   const move = {
     ShiftLeft: 0,
     ShiftRight: 0,
-    ControlLeft: 0,
-    ControlRight: 0,
     Space: 0,
     KeyW: 0,
     KeyA: 0,
@@ -153,7 +151,7 @@ makeScene(gl).then(scene => {
     rotateX: resume?.desktop?.pitch ?? (playground ? -21 : -12)
   }
 
-  const keys = Object.keys(move).filter(key => /^(Key|Shift|Control|Space)/.test(key))
+  const keys = Object.keys(move).filter(key => /^(Key|Shift|Space)/.test(key))
   // Browser shortcuts can only be captured in app-requested fullscreen.
   // Leave Escape and other browser controls available.
   const fullscreen = document.getElementById('fullscreen')
@@ -173,13 +171,20 @@ makeScene(gl).then(scene => {
     document.addEventListener('fullscreenchange',syncFullscreen)
   }
 
+  const sprintLabel = document.getElementById('sprint')
+  let ctrl = false
   let lastSpace = -Infinity
   function releaseKeys () {
     for (const key of keys) move[key] = 0
     lastSpace = -Infinity
+    ctrl = false
+    if (!sprintLabel.hidden) sprintLabel.hidden = true
   }
   window.onkeydown = evt => {
     if ((playground && playground.blocked()) || evt.altKey || evt.metaKey) return
+    // Control may already be held when focus returns or a menu closes.
+    // Refresh the modifier even on repeated movement keys.
+    ctrl = evt.ctrlKey || evt.key === 'Control'
     if (evt.code === 'KeyF' && !evt.ctrlKey && !evt.repeat && document.fullscreenEnabled) {
       fullscreen.click()
       return
@@ -204,6 +209,7 @@ makeScene(gl).then(scene => {
     }
   }
   window.onkeyup = evt => {
+    ctrl = evt.ctrlKey
     if (typeof move[evt.code] !== 'number') return
     move[evt.code] = 0
   }
@@ -371,13 +377,18 @@ makeScene(gl).then(scene => {
     if (pad.jump) jump()
     gamepad.display(flying)
     onDrag(pad.lookX * delta * 0.36, pad.lookY * delta * 0.24)
-    const fast = pad.fast || move.ControlLeft || move.ControlRight
+    const fast = pad.fast || ctrl
     const sneak = (pad.sneak || move.ShiftLeft || move.ShiftRight) && !flying
     const dist = -delta * (sneak ? 0.0013 : fast ? 0.007 : 0.004)
     const ry = move.rotateY * Math.PI / 180
     const rx = move.rotateX * Math.PI / 180
 
     const l = vec3.length(vec3.set(T, move.x - pad.x, flying ? move.y - pad.lift : 0, move.z + pad.z))
+    const sprinting = ctrl && !sneak && l > 0
+    if (sprinting && sprintLabel.hidden) {
+      sprintLabel.textContent = flying ? 'Boost' : 'Sprinting'
+      sprintLabel.hidden = false
+    } else if (!sprinting && !sprintLabel.hidden) sprintLabel.hidden = true
     if (l > 1) vec3.scale(T, T, 1 / l)
     vec3.rotateY(T, T, [0, 0, 0], ry)
     const stats = scene.blast?.mobs?.stats

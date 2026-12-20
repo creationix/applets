@@ -10,7 +10,7 @@ export function controls (canvas, scene, drag) {
   const mine = bar.querySelector('#mine')
   const tnt = bar.querySelector('#tnt')
   const fire = bar.querySelector('#fire')
-  const hint = bar.querySelector('small')
+  const hint = bar.querySelector('#tool-hint')
   const center = document.getElementById('aim')
   const rebuild = bar.querySelector('#rebuild')
   const palette = bar.querySelector('#palette')
