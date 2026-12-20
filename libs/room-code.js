@@ -38,14 +38,14 @@ export function showJoinError (error, code) {
     <a id="watch-room" hidden>Watch this game →</a>
     <form method="get">
       <input type="hidden" name="blast">
-      <input name="coop" placeholder="Play code" aria-label="Play code" required autocomplete="off" maxlength="16">
+      <input name="coop" placeholder="Game code" aria-label="Game code" required autocomplete="off" maxlength="16">
       <button>Join</button>
     </form>
     <a href="?blast&coop=new">Host a new game</a>
   </section>`
-  panel.querySelector('h1').textContent = watch ? 'This is a Watch code' : hosting ? 'Could not host' : 'Could not join'
+  panel.querySelector('h1').textContent = watch ? 'This stream is view-only' : hosting ? 'Could not host' : 'Could not join'
   panel.querySelector('p').textContent = watch
-    ? 'You can watch this game. To play together, ask the host to start a game under Build together and share the Play code.'
+    ? 'You can watch this stream. To play together, ask the host to open the latest Playground and share its game code.'
     : roomError(error?.reason)
   if (watch) {
     const link = panel.querySelector('#watch-room')

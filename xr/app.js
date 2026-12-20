@@ -94,7 +94,19 @@ async function onSessionStarted (session) {
   if (!ready) return session.end()
   scene = ready
   label = makeRoomLabel(gl)
-  stream = share(true, document.querySelector('#nearby').checked, text => { roomText = text })
+  roomText = 'Connecting…'
+  const nearby = document.querySelector('#nearby').checked
+  async function startSharing () {
+    if (scene.blast && !scene.coop) {
+      try { await scene.host() } catch {
+        if (session === xrSession) roomText = 'Offline'
+        return
+      }
+    }
+    if (session === xrSession) stream = share(true,nearby,text => { roomText = text },scene.coop)
+  }
+  // A slow room connection must not block headset rendering.
+  startSharing()
   previousFrame = undefined
   playTime = 0
   const saved = scene.state?.resume
@@ -198,11 +210,11 @@ function onXRFrame (time, frame) {
       mat4.multiply(VP, view.projectionMatrix, V)
       movement.point(eyePos, view.transform.matrix)
       scene.draw(VP, { projection: view.projectionMatrix, eyePos, light1Pos, light2Pos, avatar })
-      label.draw(view.projectionMatrix, scene.coop ? scene.coop.label + '  /  Watch ' + roomText.split(' · ')[0] : 'Watch ' + roomText)
+      label.draw(view.projectionMatrix, scene.coop ? scene.coop.label : scene.blast ? roomText : 'Watch ' + roomText)
     }
     // The XR layer belongs to the headset. Render a small, centered view
     // into the ordinary canvas only when a spectator is ready.
-    if (stream.due(time)) {
+    if (stream?.due(time)) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       gl.viewport(0, 0, gl.canvas.width, gl.canvas.height)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)

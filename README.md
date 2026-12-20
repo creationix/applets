@@ -277,19 +277,20 @@ from [Impact Sounds](https://kenney.nl/assets/impact-sounds),
 
 ## Watching and building together
 
-Open /watch/ on a second device. Enter the Watch code or choose a nearby
-game. XR shares automatically until exit. Clear the nearby checkbox before
-entering VR for code-only sharing. On desktop use Share nearby from the
-Playground pause menu or the sharing links on the home page. Anyone with
-the code can watch. Only low-resolution game frames are sent, without
-sound, browser UI, camera or microphone. No frames are captured without
-a waiting viewer.
+A shared Playground has one game code. On the home page enter it and
+choose Play, Play in VR or Watch. Anyone with the code can edit the world.
+Watch shows the host’s view and leaves the player count unchanged.
+The nearby list on /watch/ offers video only and keeps the game code
+private. Only low-resolution game frames are captured for waiting viewers,
+without sound, browser UI, camera or microphone. Star Hunt and Fly support
+watching only.
 
-For cooperative play, choose Build together on the home page. Host a
-Playground on screen or in VR and give friends the separate Play code.
-Anyone with that code can build and destroy. The host orders terrain edits
+Host a separate world from the home page or share your current Playground
+from the pause menu. In the latter case friends’ edits persist in your solo
+save. VR shares automatically until exit. Clear the nearby checkbox before
+entering VR for code-only sharing. The host orders terrain edits
 and runs the simulation. Stay near the host for fire, fluids and TNT.
-Co-op leaves out mobs, combat and world resets. Each player chooses
+Mobs and world resets pause while other players are connected. Each player chooses
 Creative or Survival in their own crafting menu. The screen menu also
 shows the other players’ modes. Flight, damage, inventory, hotbar and
 position are personal. Saves live in the local browser per seed. The

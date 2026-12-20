@@ -14,7 +14,7 @@ async function discover () {
       for (const { code, info, members, away } of list) {
         if (info?.type !== 'craft-view' || !!info.test !== test || members === away) continue
         const button = document.createElement('button')
-        button.textContent = (info.xr ? 'VR' : 'Screen') + ' · ' + info.game + ' · ' + code
+        button.textContent = (info.xr ? 'VR' : 'Screen') + ' · ' + info.game + ' · ' + (rooms.childElementCount+1)
         button.onclick = () => watch(code)
         rooms.append(button)
       }
@@ -42,11 +42,12 @@ async function watch (code) {
     code = roomCode(code)
     const session = await (await api).join(code)
     const host = session.info?.host
-    if (session.info?.type !== 'craft-view' || !session.members.has(host)) {
+    const shared = session.info?.type === 'craft-build' && session.info.video
+    if ((!shared && session.info?.type !== 'craft-view') || !session.members.has(host)) {
       session.close()
       const error = get('#error')
       if (session.info?.type === 'craft-build' && session.members.has(host)) {
-        error.textContent = 'This is a Play code. '
+        error.textContent = 'This host needs to reload Craft to support watching. '
         for (const [path,text] of [['fly','Join on screen'],['xr','Join in VR']]) {
           const link = document.createElement('a')
           link.href = '/'+path+'/?blast&coop='+code
@@ -78,7 +79,7 @@ async function watch (code) {
     video.onload = () => {
       if (room !== session) return
       video.hidden = false
-      status.textContent = '● Live · ' + session.info.game + ' · ' + session.code
+      status.textContent = '● Live · ' + session.info.game
       request()
     }
     session.on('reconnecting', () => { connected = false; status.textContent = 'Reconnecting…' })
@@ -103,9 +104,10 @@ get('#full').hidden = !video.requestFullscreen
 get('#full').onclick = () => { if (!video.hidden) video.requestFullscreen() }
 window.addEventListener('pagehide', () => { stop?.(); room?.close() })
 discover()
-if (location.hash.length>1) {
-  const code = location.hash.slice(1)
-  history.replaceState(null,'',location.pathname+location.search)
+const query = new URLSearchParams(location.search)
+const code = query.get('coop') || location.hash.slice(1)
+if (code) {
+  history.replaceState(null,'',location.pathname+(test ? '?roomtest' : ''))
   get('input').value = code
   watch(code)
 }

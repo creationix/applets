@@ -1,16 +1,58 @@
-// Use the same image for all spectators. A viewer requests another frame
-// only after displaying the last one, so slow connections can't build a queue.
-export function share (xr, nearby, status) {
-  let room, retry, stopped = false, online = false, next = 0, encoding = false
-  const viewers = new Set()
-  const ready = new Set()
+// One JPEG per frame, even when both code and nearby viewers are watching.
+// Nearby discovery uses a video-only room and never publishes the game code.
+export function share (xr, nearby, status, coop) {
+  let room, retry, stopped = false, next = 0, encoding = false
+  const feeds = new Map()
   const test = new URLSearchParams(location.search).has('roomtest')
   const info = { type: 'craft-view', xr, test, game: location.search.includes('blast') ? 'Playground' :
     location.search.includes('hunt') ? 'Star Hunt' : 'Explore' }
-  const update = () => status(online ? room.code + ' · ' + viewers.size + ' watching' : 'Connecting…')
-  function remove (id) {
-    ready.delete(id)
-    if (viewers.delete(id)) update()
+  function update () {
+    if (stopped) return
+    let count = 0
+    for (const feed of feeds.values()) count += feed.viewers.size
+    if (coop) status(count+' watching')
+    else status(room && feeds.get(room)?.online ? room.code+' · '+count+' watching' : 'Connecting…')
+  }
+  function listen (host, listed) {
+    const viewers = new Set(), ready = new Set()
+    const feed = { viewers, ready, online:true, off:[] }
+    feeds.set(host,feed)
+    function remove (id) {
+      ready.delete(id)
+      if (viewers.delete(id)) update()
+    }
+    function connected () {
+      feed.online = true
+      update()
+      if (listed) host.announce().catch(() => {
+        if (!coop && room === host && feed.online) status(host.code+' · Code only')
+      })
+    }
+    feed.off.push(
+      host.on('message', (id, data) => {
+        if (data !== 'watch' || !feed.online) return
+        ready.add(id)
+        if (!viewers.has(id)) {
+          viewers.add(id)
+          update()
+        }
+      }),
+      host.on('leave',remove),
+      host.on('away',remove),
+      host.on('reconnecting', () => {
+        feed.online = false
+        ready.clear()
+        viewers.clear()
+        update()
+      }),
+      host.on('reconnected',connected),
+      host.on('closed', () => {
+        feeds.delete(host)
+        if (host === room) reconnect()
+        else update()
+      })
+    )
+    connected()
   }
   async function open () {
     update()
@@ -23,54 +65,28 @@ export function share (xr, nearby, status) {
       if (stopped) return host.close()
       room = host
       host.setInfo({ ...info, host: host.id })
-      host.on('message', (id, data) => {
-        if (data !== 'watch' || !online) return
-        ready.add(id)
-        if (!viewers.has(id)) {
-          viewers.add(id)
-          update()
-        }
-      })
-      host.on('leave', remove)
-      host.on('away', remove)
-      host.on('reconnecting', () => {
-        online = false
-        ready.clear()
-        viewers.clear()
-        update()
-      })
-      function connected () {
-        online = true
-        update()
-        if (nearby) host.announce().catch(() => {
-          if (room === host && online) status(host.code + ' · Code only')
-        })
-      }
-      host.on('reconnected', connected)
-      host.on('closed', reconnect)
-      connected()
+      listen(host, nearby)
     } catch { reconnect() }
   }
   function reconnect () {
     if (stopped) return
-    online = false
-    ready.clear()
-    viewers.clear()
-    status('Offline · Retrying')
+    room = null
+    if (!coop) status('Offline · Retrying')
     retry = setTimeout(open, 5000)
   }
   function close () {
     stopped = true
-    online = false
     clearTimeout(retry)
+    for (const feed of feeds.values()) for (const off of feed.off) off?.()
+    feeds.clear()
     room?.close()
     window.removeEventListener('pagehide', close)
   }
   window.addEventListener('pagehide', close)
-  open()
+  if (coop?.hosting) listen(coop.room,false)
+  if (!coop || nearby) open()
   let small
   function capture (source) {
-    const host = room
     if (!xr) {
       small ??= document.createElement('canvas')
       const scale = Math.min(1, 640 / Math.max(source.width, source.height))
@@ -84,24 +100,32 @@ export function share (xr, nearby, status) {
     }
     encoding = true
     source.toBlob(blob => {
-      if (!blob || blob.size > 700000 || !online || host !== room) {
+      if (!blob || blob.size > 700000 || stopped) {
         encoding = false
         return
       }
       const reader = new FileReader()
       reader.onloadend = () => {
         encoding = false
-        if (!online || host !== room || !reader.result) return
-        for (const id of ready) host.send(id, reader.result)
-        ready.clear()
+        if (stopped || !reader.result) return
+        for (const [host,feed] of feeds) {
+          if (!feed.online) continue
+          for (const id of feed.ready) host.send(id, reader.result)
+          feed.ready.clear()
+        }
       }
       reader.readAsDataURL(blob)
     }, 'image/jpeg', 0.68)
   }
   function due (now) {
-    if (!online || !ready.size || encoding || now < next) return false
-    next = now + (xr ? 150 : 100)
-    return true
+    if (encoding || now < next) return false
+    for (const feed of feeds.values()) {
+      if (feed.online && feed.ready.size) {
+        next = now + (xr ? 150 : 100)
+        return true
+      }
+    }
+    return false
   }
   return { close, due, capture }
 }

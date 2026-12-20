@@ -40,11 +40,11 @@ async function guestSlot (seed, seat) {
   return { role:role(seat) }
 }
 
-// A play code grants editing rights. Never announce it in the spectator list.
+// The game code grants editing rights. Nearby discovery only lists a separate video feed.
 export async function connect (code, seed) {
   const { create, join } = await import('/_revision/room.js')
   const hosting = code === 'new'
-  const info = { type: 'craft-build', seed, test: new URLSearchParams(location.search).has('roomtest') }
+  const info = { type: 'craft-build', game:'Playground', video:true, seed, test: new URLSearchParams(location.search).has('roomtest') }
   const room = hosting ? await create({ info }) : await join(roomCode(code))
   if (hosting) room.setInfo({ ...info, host: room.id })
   if (room.info?.type !== info.type || typeof room.info.seed !== 'string' ||
@@ -72,7 +72,7 @@ export async function connect (code, seed) {
   function status (text) {
     showModes()
     badge.hidden = false
-    badge.textContent = text || 'Play ' + room.code + ' · ' + (players.size + 1)
+    badge.textContent = text || 'Game ' + room.code + ' · ' + (players.size + 1)
   }
   status(hosting ? '' : 'Joining…')
   const close = () => {
@@ -153,8 +153,10 @@ export async function connect (code, seed) {
     }
   }
   function command (op, p, a, b) {
-    if (!online || !synced) return
-    if (!hosting) return room.send(host, { op, p, a, b })
+    if (!hosting) {
+      if (online && synced) room.send(host, { op, p, a, b })
+      return
+    }
     if (!(op==='impact' && a===1 ? impactCell : cell)(p)) return
     const [x,y,z] = p
     if (op === 'place' || op === 'plant') {
@@ -217,7 +219,7 @@ export async function connect (code, seed) {
   function update (eye, feet, yaw, hands, using, hour) {
     local = { eye, feet }
     const now = performance.now()
-    if (!online || now < next || !synced) return
+    if (!online || now < next || !synced || (hosting && room.members.size === 1)) return
     next = now + 100
     room.broadcast({ hour, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now })
     if (hosting && players.size) {
@@ -228,7 +230,7 @@ export async function connect (code, seed) {
       version = game.liquids.version
     }
   }
-  function attach (terrain, blast) {
+  function attach (terrain, blast, saved = terrain.saved) {
     world = terrain
     game = blast
     game.coop = { hosting, players, command, seat }
@@ -236,7 +238,7 @@ export async function connect (code, seed) {
       world.record = record
       // Joining peers start with pristine terrain. Clear before replacing
       // so blocks placed in a previously mined space survive the replay.
-      for (const [id, slots] of world.saved || []) {
+      for (const [id, slots] of saved || []) {
         const [cx,cz] = id.split(',').map(Number)
         for (const [slot,block] of slots) {
           const p = [cx*16+(slot&15),slot>>8,cz*16+((slot>>4)&15)]
@@ -247,7 +249,7 @@ export async function connect (code, seed) {
     }
     sync()
   }
-  return { role:slot.role, seed: room.info.seed, attach, update, close, hosting,
+  return { room, players, clearLog () { log.length = 0 }, role:slot.role, seed: room.info.seed, attach, update, close, hosting,
     get hostHour () { return hostHour },
     get label () { return badge.textContent } }
 }

@@ -204,10 +204,12 @@ export function controls (canvas, scene, drag) {
   })
   const resume = pause.querySelector('#resume')
   const restart = pause.querySelector('#restart')
-  if (scene.coop) {
-    restart.style.display = 'none'
-    rebuild.style.display = 'none'
+  const hosted = !!scene.coop
+  function updateReset () {
+    const display = hosted || scene.coop?.players.size ? 'none' : ''
+    if (restart.style.display !== display) restart.style.display = rebuild.style.display = display
   }
+  updateReset()
   const locked = () => document.pointerLockElement === canvas
   let desktop = matchMedia('(pointer:fine)').matches
   let fallback = !canvas.requestPointerLock
@@ -422,6 +424,7 @@ export function controls (canvas, scene, drag) {
   read.blocked = () => pause.open || bench.dialog.open || !palette.hidden
   return read
   function read (pad, origin, rotation, aspect, now) {
+    updateReset()
     if (shownVersion !== gear.version) {
       refreshSlots()
       shownVersion = gear.version

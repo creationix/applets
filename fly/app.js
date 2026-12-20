@@ -59,20 +59,36 @@ makeScene(gl).then(scene => {
   let stream
   const badge = document.querySelector('#sharing')
   const toggle = document.querySelector('#share')
-  function toggleSharing () {
-    if (stream) {
-      stream.close()
-      stream = null
-      badge.hidden = true
-      toggle.textContent = 'Share nearby'
-    } else {
-      badge.hidden = false
-      toggle.textContent = 'Stop sharing'
-      stream = share(false, true, text => { badge.textContent = 'Watch ' + text + ' ×' })
+  const explicit = !!scene.coop
+  let nearby = false
+  function video () {
+    stream?.close()
+    badge.hidden = !nearby
+    toggle.textContent = nearby ? (explicit ? 'Hide nearby' : 'Stop sharing')
+      : scene.blast && !explicit ? 'Host & share nearby' : 'Share nearby'
+    stream = nearby || scene.coop?.hosting ? share(false, nearby, text => {
+      badge.textContent = (scene.coop ? 'Nearby · ' : 'Watch ') + text + ' ×'
+    },scene.coop) : null
+  }
+  async function toggleSharing () {
+    if (toggle.disabled) return
+    if (scene.blast && !explicit) {
+      if (nearby) scene.stopHosting()
+      else {
+        toggle.disabled = true
+        try { await scene.host() }
+        catch {
+          toggle.textContent = 'Could not host · Retry'
+          return
+        } finally { toggle.disabled = false }
+      }
     }
+    nearby = !nearby
+    video()
   }
   badge.onclick = toggle.onclick = toggleSharing
   if (new URLSearchParams(location.search).has('share')) toggleSharing()
+  else video()
   const hunt = scene.game
   const resume = scene.state?.resume
   const playground = scene.blast && controls(canvas, scene, onDrag)

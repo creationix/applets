@@ -5,32 +5,35 @@ import { index } from './chunk-data.js'
 // yielding to the browser (an update can reload while the mesher is busy).
 export function buildSave (storage, seed, shared, world, liquids) {
   const prefix = 'craft.build.1.' + JSON.stringify([seed,shared]) + '/'
-  const changes = new Map()
   const dirty = new Map()
   const key = (x,z) => (x>>4) + ',' + (z>>4)
   function patch (id) {
     if (!dirty.has(id)) dirty.set(id, JSON.parse(storage.getItem(prefix+id) || '{}'))
     return dirty.get(id)
   }
-  for (let i=0; i<storage.length; i++) {
-    const name = storage.key(i)
-    if (!name.startsWith(prefix)) continue
-    const id = name.slice(prefix.length)
-    if (!/^-?\d+,-?\d+$/.test(id)) throw Error('Invalid column')
-    const [cx,cz] = id.split(',').map(Number)
-    const slots = new Map()
-    for (const [k,value] of Object.entries(JSON.parse(storage.getItem(name)))) {
-      const slot = Number(k)
-      if (!Number.isInteger(slot) || slot < 256 || slot >= 8192) throw Error('Invalid slot')
-      const [block,rotation,source] = value
-      const kind = blockNames.indexOf(block)
-      if (block && (kind < 0 || !Number.isInteger(rotation) || rotation < 0 || rotation > 24)) throw Error('Unknown block')
-      if (block !== null) slots.set(slot, block ? ((kind+1)<<5)|rotation : 0)
-      if (source) liquids.restore(cx*16+(slot&15),slot>>8,cz*16+((slot>>4)&15),source)
+  function snapshot (restore = false) {
+    const changes = new Map()
+    for (let i=0; i<storage.length; i++) {
+      const name = storage.key(i)
+      if (!name.startsWith(prefix)) continue
+      const id = name.slice(prefix.length)
+      if (!/^-?\d+,-?\d+$/.test(id)) throw Error('Invalid column')
+      const [cx,cz] = id.split(',').map(Number)
+      const slots = new Map()
+      for (const [k,value] of Object.entries(JSON.parse(storage.getItem(name)))) {
+        const slot = Number(k)
+        if (!Number.isInteger(slot) || slot < 256 || slot >= 8192) throw Error('Invalid slot')
+        const [block,rotation,source] = value
+        const kind = blockNames.indexOf(block)
+        if (block && (kind < 0 || !Number.isInteger(rotation) || rotation < 0 || rotation > 24)) throw Error('Unknown block')
+        if (block !== null) slots.set(slot, block ? ((kind+1)<<5)|rotation : 0)
+        if (restore && source) liquids.restore(cx*16+(slot&15),slot>>8,cz*16+((slot>>4)&15),source)
+      }
+      changes.set(id, slots)
     }
-    changes.set(id, slots)
+    return changes
   }
-  world.saved = changes
+  world.saved = snapshot(true)
   const sources = []
   world.sourceChanged = (...args) => sources.push(args)
   function sourceChanged (x,y,z,type) {
@@ -67,5 +70,5 @@ export function buildSave (storage, seed, shared, world, liquids) {
     dirty.clear()
     pending = 0
   }
-  return { flush, reset, sent () { pending = 0 } }
+  return { snapshot, flush, reset, sent () { pending = 0 } }
 }

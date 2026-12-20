@@ -69,6 +69,30 @@ export default async function makeScene (gl) {
     } catch { saveFailed() }
   }
   coop?.attach(world, blast)
+  // A solo game can start hosting after the worker has consumed world.saved.
+  // Replay its current build in the same way as an explicitly hosted world.
+  let disposed = false
+  async function host () {
+    if (coop) return coop
+    const { connect } = await import('./coop.js')
+    const session = await connect('new',seed)
+    if (disposed) { session.close(); return }
+    try {
+      session.attach(world,blast,world.saved ?? world.save?.snapshot())
+      coop = session
+      return session
+    } catch (error) {
+      session.close()
+      throw error
+    }
+  }
+  function stopHosting () {
+    coop?.close()
+    coop = null
+    world.record = null
+    blast.coop = null
+    document.querySelector('#players').hidden = true
+  }
   const view = playground && makeBlastView(gl, blast, world.blocks)
   const combat = playground && makeCombatView(gl, blast)
   const mobs = makeMobView(gl, blast || undefined)
@@ -76,12 +100,15 @@ export default async function makeScene (gl) {
   const feedback = (blast || game) && makeFeedback(gl, blast, game)
   const hunt = game && makeHuntView(gl, game)
   return {
-    game, blast, coop, feedback, state, unlockAudio: audio?.unlock,
+    game, blast, host, stopHosting, get coop () { return coop }, feedback, state, unlockAudio: audio?.unlock,
     update (eye, feet, replay, action, now = performance.now(), yaw = 0, hands, landing, framebuffer = null) {
       day.update(now, coop?.hostHour)
       coop?.update(eye, feet, yaw, hands, !!(action?.mine || action?.build), day.hour)
       if (blast) blast.night = day.night
-      if (coop && action?.reset) action = null
+      if (coop && action?.reset) {
+        if (params.has('coop') || coop.players.size) action = null
+        else coop.clearLog()
+      }
       if (blast && action?.reset) {
         try { world.save?.reset() } catch { saveFailed() }
         state?.reset()
@@ -125,6 +152,7 @@ export default async function makeScene (gl) {
       hunt?.draw(viewProjection, positions)
     },
     dispose () {
+      disposed = true
       state?.dispose()
       coop?.close()
       if (feedback) feedback.dispose()
