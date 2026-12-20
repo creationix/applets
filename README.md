@@ -32,6 +32,13 @@ radius and voxels two columns beyond it. Fluid simulation stays local. A nearby 
 200 ms when a suitable pair exists within 20 blocks of the camera.
 These edits disappear when their voxel data is evicted.
 
+Nearby terrain receives sunlight shadows from solid scenery, players and
+mobs. One depth map serves both XR eyes. Low uses 512² at up to 9 Hz and
+high uses 1024² at up to 20 Hz. The extra draw pass stops at night.
+Devices reporting four or fewer logical cores or at most 4 GB start with
+shadows off. XR defaults to low when enabled. Try `&shadows=off`,
+`&shadows=low` or `&shadows=high` to override.
+
 ### Exploring the landscape
 
 The seed shapes the forests, open plains, flower meadows and mountain

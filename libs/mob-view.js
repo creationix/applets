@@ -131,7 +131,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
     }
   }
   const strides = new Map()
-  function draw (vp, { eyePos, avatar }, sky) {
+  function draw (vp, { eyePos, avatar, casting }, sky) {
     n = 0
     const now = performance.now()
     function player (id, body, first) {
@@ -140,7 +140,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       x = feet[0]-eyePos[0]
       y = feet[1]-eyePos[1]
       z = feet[2]-eyePos[2]
-      if (Math.hypot(x,z) > 48 || (!first && Math.hypot(x,z) < .44 && Math.abs(body.eye[1]-eyePos[1]) < .55)) return
+      if (Math.hypot(x,z) > 48 || (!casting && !first && Math.hypot(x,z) < .44 && Math.abs(body.eye[1]-eyePos[1]) < .55)) return
       c = Math.cos(yaw)
       s = Math.sin(yaw)
       let stride = strides.get(id)
@@ -243,7 +243,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
         for (const side of [-1,1]) box(side*.1,h+.11,0,.13,.08,.08,0xff6581)
       }
     }
-    for (const { item, p } of game.drops) {
+    if (!casting) for (const { item, p } of game.drops) {
       if (item !== 'gem' && item !== 'cache') continue
       x = p[0]+.5-eyePos[0]
       y = p[1]+.7-eyePos[1]+.075*Math.sin(game.now*.005)

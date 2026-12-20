@@ -77,7 +77,7 @@ export default async function makeScene (gl) {
   const hunt = game && makeHuntView(gl, game)
   return {
     game, blast, coop, feedback, state, unlockAudio: audio?.unlock,
-    update (eye, feet, replay, action, now = performance.now(), yaw = 0, hands, landing) {
+    update (eye, feet, replay, action, now = performance.now(), yaw = 0, hands, landing, framebuffer = null) {
       day.update(now, coop?.hostHour)
       coop?.update(eye, feet, yaw, hands, !!(action?.mine || action?.build), day.hour)
       if (blast) blast.night = day.night
@@ -104,6 +104,8 @@ export default async function makeScene (gl) {
           return true
         }
       }
+      world.cast?.(now,day,{feet,eye,yaw,hands,seat:blast?.coop?.seat || 0,
+        using:action?.mine || action?.build},framebuffer,mobs)
       if (!game) return false
       const reset = game.update(world.columns, feet, performance.now(), replay)
       hunt.update()

@@ -1,5 +1,6 @@
 import { blocks as kindsByName } from './blocks.js'
 import { makeFlowers } from './flowers.js'
+import { makeShadows } from './shadows.js'
 import { viewDistance } from './view-distance.js'
 import {
   createArrayTexture,
@@ -50,6 +51,13 @@ const frag = `#version 300 es
   uniform vec3 tint;
   uniform vec3 haze;
   uniform float horizon;
+  uniform vec3 sun;
+#ifdef SHADOWS
+  uniform highp sampler2DShadow sunDepth;
+  uniform highp mat4 sunVP;
+  uniform highp vec3 relativeEye;
+  uniform float shadowStrength;
+#endif
   uniform vec3 light1Pos;
   uniform vec3 light2Pos;
 
@@ -80,7 +88,21 @@ const frag = `#version 300 es
     vec3 ambient = mix(vec3(0.30, 0.27, 0.24), vec3(0.52, 0.58, 0.66), hemi);
     float light1 = max(dot(normal, normalize(light1Pos - position)), 0.0) * 0.42;
     float light2 = max(dot(normal, normalize(light2Pos - position)), 0.0) * 0.50;
-    vec3 color = (ambient + light1 + light2) * ao * textureColor.rgb;
+    float light = max(0.,dot(normal,sun));
+    float shade = 0.;
+#ifdef SHADOWS
+    if (shadowStrength > 0.) {
+      highp vec3 sc = (sunVP*vec4(position+relativeEye+normal*.038,1.)).xyz*.5+.5;
+      float edge = max(abs(sc.x-.5),abs(sc.y-.5));
+      if (edge<.5 && sc.z>0. && sc.z<1.) {
+        float visibility = texture(sunDepth,vec3(sc.xy,sc.z-.00018));
+        shade = (1.-visibility)*shadowStrength*(1.-smoothstep(.39,.50,edge));
+      }
+    }
+#endif
+    vec3 illumination = (ambient+light1+light2)*mix(vec3(1.),vec3(.55,.64,.75),shade);
+    illumination += vec3(.19,.15,.10)*light*smoothstep(.0,.4,sun.y)*(1.-shade);
+    vec3 color = illumination * ao * textureColor.rgb;
     float fog = smoothstep(horizon*.53, horizon, length(position.xz));
     float nearby = 1. - smoothstep(1., 7., length(position));
     color *= mix(tint,vec3(1.,.89,.73),nearby * (1.-tint.g)*.67);
@@ -112,7 +134,9 @@ function visible (m, x, y, z) {
 }
 
 export default async function makeWorld (gl, hunting, playground, seed) {
-  const { program, attributes, uniforms } = createProgram(gl, vert, frag)
+  const shadows = makeShadows(gl)
+  const source = shadows ? frag.replace('#version 300 es','#version 300 es\n#define SHADOWS') : frag
+  const { program, attributes, uniforms } = createProgram(gl, vert, source)
   const blocks = createArrayTexture(gl, 16, 16, 32, await img)
   const worker = new Worker(new URL('./terrain-worker.js', import.meta.url), { type: 'module' })
   const range = viewDistance(new URLSearchParams(location.search).get('view'),
@@ -221,7 +245,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     reset = false
   }
 
-  function draw (viewProjection, positions, { tint, fog }) {
+  function draw (viewProjection, positions, { tint, fog, sun }) {
     const { eyePos } = positions
     for (let i = 0; i < 3; i++) {
       light1Pos[i] = positions.light1Pos[i] - eyePos[i]
@@ -231,25 +255,36 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     gl.uniform1f(uniforms.horizon.location,api.horizon)
     gl.uniform1f(uniforms.cameraY.location, eyePos[1])
     setUniforms(gl, uniforms, { viewProjection, blocks, light1Pos, light2Pos, tint, haze: fog })
-    const location = attributes.data.location
+    gl.uniform3fv(uniforms.sun.location,sun)
+    shadows?.bind(uniforms,eyePos)
+    terrain(viewProjection,eyePos,attributes.data.location,uniforms.offset.location)
+    fields.draw(viewProjection, eyePos, tint, cx, cz)
+  }
+
+  function terrain (viewProjection,eyePos,location,offsetLocation,reach=Infinity) {
     gl.enableVertexAttribArray(location)
     for (const { x, z, parts } of columns.values()) {
       offset[0] = x * 16 - eyePos[0]
       offset[2] = z * 16 - eyePos[2]
+      if (Math.abs(offset[0]+8)>reach+8 || Math.abs(offset[2]+8)>reach+8) continue
       for (let i = 0; i < 2; i++) {
         const part = parts[i]
         offset[1] = i * 16 - eyePos[1]
         if (!part || !visible(viewProjection, ...offset)) continue
-        gl.uniform3fv(uniforms.offset.location, offset)
+        gl.uniform3fv(offsetLocation, offset)
         gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer)
         gl.vertexAttribPointer(location, 4, gl.FLOAT, false, 0, 0)
         gl.drawArrays(gl.TRIANGLES, 0, part.count)
       }
     }
-    fields.draw(viewProjection, eyePos, tint, cx, cz)
+  }
+
+  function cast (now,day,body,framebuffer,mobs) {
+    shadows.update(now,day,body,framebuffer,terrain,mobs)
   }
 
   function dispose () {
+    shadows?.dispose()
     fields.dispose()
     worker.terminate()
     for (const column of columns.values()) release(column)
@@ -293,6 +328,6 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     reset = true
     edits.length = 0
   }
-  const api = { get horizon () { return radius*16-12 }, waterVersion:0, draw, update, dispose, solid, columns, edits, rebuild, loaded, blocks, flammable, clearFuel, place, kindAt }
+  const api = { cast:shadows && cast, get horizon () { return radius*16-12 }, waterVersion:0, draw, update, dispose, solid, columns, edits, rebuild, loaded, blocks, flammable, clearFuel, place, kindAt }
   return api
 }
