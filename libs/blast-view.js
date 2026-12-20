@@ -1,3 +1,4 @@
+import { rotations } from './orientation.js'
 import { fireLimit } from './fire.js'
 import { blastGravity, maxFragments } from './blast.js'
 import { blocks, blockNames } from './blocks.js'
@@ -8,6 +9,7 @@ const vertex = `#version 300 es
 in vec4 cube;
 in vec2 style;
 uniform mat4 vp;
+uniform mat3 previewRotation;
 uniform ivec3 tiles[${blockNames.length * 2}];
 flat out int layer;
 mat2 rotation(float a) {
@@ -32,9 +34,14 @@ void main() {
     int kind = int(style.x) - 8;
     int sideIndex = (face + 4) % 6;
     layer = tiles[kind * 2 + sideIndex / 3][sideIndex % 3];
-    if (face >= 4) uv = vec2(v.x, v.z) + 0.5;
+    if (face >= 4) uv = vec2(side * v.x, v.z) + 0.5;
+    else if (face >= 2) uv = vec2(-side * v.z, -v.y) + 0.5;
     else uv.y = 1.0 - uv.y;
     vec3 normal = face >= 4 ? vec3(0,side,0) : face >= 2 ? vec3(side,0,0) : vec3(0,0,side);
+    if (style.y == -100.0) {
+      v = previewRotation * v;
+      normal = previewRotation * normal;
+    }
     float angle = style.y == -100.0 ? 0.0 : style.y;
     mat2 pitch = rotation(angle);
     mat2 yaw = rotation(angle * 0.71);
@@ -226,6 +233,7 @@ export function makeBlastView (gl, game, terrain) {
     gl.bindTexture(gl.TEXTURE_2D, label)
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n)
+    if (game.preview) gl.uniformMatrix3fv(uniforms.previewRotation.location, false, rotations[game.preview.rotation])
     gl.uniformMatrix4fv(uniforms.vp.location, false, vp)
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, n / 6)
     gl.bindVertexArray(null)

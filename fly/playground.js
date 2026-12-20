@@ -155,7 +155,10 @@ export function controls (canvas, scene, drag) {
   }
   canvas.onpointerup = e => {
     if (pointer?.id !== e.pointerId) return
-    if (!pointer.drag && !pointer.digging) tap = pointer.action
+    if (!pointer.drag && !pointer.digging) {
+      // A mouse move or slot switch can arrive before the next frame.
+      tap = { action: pointer.action, x, y, material: slots[active].material }
+    }
     pointer = null
   }
   canvas.onpointercancel = e => { if (pointer?.id === e.pointerId) pointer = null }
@@ -183,14 +186,14 @@ export function controls (canvas, scene, drag) {
       return { reset: true }
     }
     if (pointer && !pointer.drag && pointer.action === 'mine' && now - pointer.start > 110) pointer.digging = true
-    const scale = padMode ? 0 : Math.tan(Math.PI / 6)
-    vec3.set(direction, x * aspect * scale, y * scale, -1)
+    const scale = padMode && !tap ? 0 : Math.tan(Math.PI / 6)
+    vec3.set(direction, (tap?.x ?? x) * aspect * scale, (tap?.y ?? y) * scale, -1)
     vec3.normalize(direction, direction)
     vec3.transformQuat(direction, direction, rotation)
     const action = { origin, direction,
-      material: tool === 'build' && palette.hidden ? slots[active].material : undefined,
-      build: pad.build || tap === 'build', mine: pad.mine || tap === 'mine' || pointer?.digging,
-      plant: pad.plant || tap === 'tnt', ignite: pad.ignite || tap === 'fire' }
+      material: tap?.action === 'build' ? tap.material : tool === 'build' && palette.hidden ? slots[active].material : undefined,
+      build: pad.build || tap?.action === 'build', mine: pad.mine || tap?.action === 'mine' || pointer?.digging,
+      plant: pad.plant || tap?.action === 'tnt', ignite: pad.ignite || tap?.action === 'fire' }
     tap = null
     return action
   }

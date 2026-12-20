@@ -16,9 +16,10 @@ const feet = [16.5, 10, 18.5]
 game.update(0, input, feet, eye)
 assert.deepEqual(game.preview.p, [16, 9, 18])
 assert.equal(placed.length, 0)
+const previewRotation = game.preview.rotation
 input.build = true
 game.update(10, input, feet, eye)
-assert.deepEqual(placed, [[16, 9, 18, materials[0].kind]])
+assert.deepEqual(placed, [[16, 9, 18, materials[0].kind, previewRotation]])
 game.update(20, input, feet, eye)
 assert.equal(placed.length, 1, 'cannot stack a block inside the player')
 

@@ -73,10 +73,10 @@ export function createWorld (seed, mesh) {
   }
 
   // Edits carry an optional fifth field for placement, including block kind zero.
-  function editWorld ([x, y, z, radius, kind]) {
+  function editWorld ([x, y, z, radius, kind, rotation = 24]) {
     if (kind !== undefined) {
       if (y >= 1 && y < 32 && !column(x >> 4, z >> 4).data[index(x, y, z)]) {
-        change(x, y, z, ((kind + 1) << 5) | 24, true)
+        change(x, y, z, ((kind + 1) << 5) | rotation, true)
       }
       return
     }

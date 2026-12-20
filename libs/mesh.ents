@@ -13,7 +13,10 @@ type Vertex = (x: f32, y: f32, z: f32, meta: f32)
 
 // Host voxels are x | y << 4 | z << 8, the same order as [z][y][x].
 data chunk = mut [[[0:u16; 18]; 18]; 18]
-data cells = mut [[0:u32; size]; size]    // ao << 8 | texture + 1
+// Host fills the 24 cube orientations. Each byte holds local face and UV flags.
+data faces = mut [[0:u8; 6]; 24]
+export func faces_ptr() -> u32 => faces as u32
+data cells = mut [[0:u32; size]; size]    // UV flags << 16 | ao << 8 | texture + 1
 data mesh = mut [(x: 0.0, y: 0.0, z: 0.0, meta: 0.0):Vertex; max_verts]
 global mesh_len: u32 = 0
 
@@ -120,6 +123,9 @@ func vertex(q: Quad, far_a: bool, far_b: bool, ao: u32) -> Vertex {
   let (far_u, far_v, w, t) = if q.side < 4 { (far_b, far_a, q.d, q.h) } else { (far_a, far_b, q.h, q.d) }
   let u = if far_u != flip_u { w } else { 0 }
   let v = if far_v != flip_v { t } else { 0 }
+  if q.cell & 0x10000 != 0 { (u, v, w, t) = (v, u, t, w) }
+  if q.cell & 0x20000 != 0 { u = w - u }
+  if q.cell & 0x40000 != 0 { v = t - v }
   let low = (q.cell & 255) - 1
   if low == 16 { low = 1 << 23 | glass_edges(q.side, q.slice, q.a, q.b) }
   let meta = (low | v << 6 | u << 11 | q.side << 16 | ao << 19) to f32
@@ -136,7 +142,7 @@ func push(v: Vertex) {
 }
 
 func push_quad(q: Quad) {
-  let ao = q.cell >> 8
+  let ao = q.cell >> 8 & 255
   let (a00, a10, a01, a11) = (ao & 3, ao >> 2 & 3, ao >> 4 & 3, ao >> 6)
   let near = vertex(q, false, false, a00)
   let far = vertex(q, true, true, a11)
@@ -167,7 +173,18 @@ func draw_slice(side: u32#6, slice: u32) {
       continue when self == 0
       let next = voxel_at(side, front, a, b)
       continue when next != 0 && (is_glass(self) || !is_glass(next))
-      cells[b][a] = face_ao(side, front, a, b) << 8 | textures[kind_of(self)][side] as u32 + 1
+      // 24 is the original terrain orientation. Glass edges use world UVs.
+      let rotation = (self & 31) as u32
+      let face = side as u32
+      let flags = 0:u32
+      if rotation < 24 && !is_glass(self) {
+        let mapping = faces[rotation][side] as u32
+        face = mapping & 7
+        flags = mapping >> 3
+      }
+      assert face < 6
+      let texture = textures[kind_of(self)][face] as u32
+      cells[b][a] = flags << 16 | face_ao(side, front, a, b) << 8 | texture + 1
     }
   }
 

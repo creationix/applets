@@ -210,11 +210,11 @@ export default async function makeWorld (gl, hunting, playground) {
     if (!column) return true
     return y < 32 && !!(column.occupancy[(x & 15) + (z & 15) * 16] & (1 << y))
   }
-  function place (x, y, z, kind) {
+  function place (x, y, z, kind, rotation) {
     // Reserve the new cell immediately so movement and rapid stacking see it.
     const column = columns.get((x >> 4) + ',' + (z >> 4))
     column.occupancy[(x & 15) + (z & 15) * 16] |= 1 << y
-    edits.push([x, y, z, 0, kind])
+    edits.push([x, y, z, 0, kind, rotation])
   }
   function flammable (x, y, z) {
     if (y < 1 || y >= 32) return false

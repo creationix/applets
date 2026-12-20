@@ -67,7 +67,9 @@ Keys 1–3 select Mine, TNT and Fire. Keys 4–9 select six build slots.
 Tap a selected slot again or press B on the keyboard to replace its block
 from the palette of 16 unlimited materials. Each slot keeps its choice
 until you reload. Click or tap a face to add a block there. The outline shows
-where it will go. Stack walls, add glass windows, then fly up to lay a roof.
+where it will go. The bottom rests against the clicked face, so clicking
+a wall mounts a barrel sideways. Furnaces and benches turn toward the camera
+in quarter turns around that face. Stack walls, add glass windows, then fly up to lay a roof.
 Use Mine to remove mistakes. New wood can catch fire.
 
 - Mouse or touch — select a tool, then tap a block. Drag to look.

@@ -1,3 +1,4 @@
+import { orientation } from './orientation.js'
 import { materials } from './materials.js'
 import { makeFire } from './fire.js'
 import { makeSweep, overlapsPlayer } from './player.js'
@@ -196,10 +197,11 @@ export function makeBlast (world, sound = () => {}) {
       if (y < 1 || y >= 32 || !world.loaded(x, z) || occupied(x, y, z)) return
       if (overlapsPlayer(x, y, z, feet, eye)) return
       const { kind } = materials[input.material]
+      const rotation = orientation(p, near, eye, kind)
       if (input.build) {
-        world.place(x, y, z, kind)
+        world.place(x, y, z, kind, rotation)
         sound('hit')
-      } else game.preview = { p: near, kind }
+      } else game.preview = { p: near, kind, rotation }
       return
     }
     if (!mine && !plant && !ignite) return
