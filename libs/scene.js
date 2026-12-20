@@ -1,3 +1,4 @@
+import { showJoinError } from './room-code.js'
 import { checkpoint } from './checkpoint.js'
 import { buildSave } from './build-save.js'
 import { makeDay } from './day.js'
@@ -31,10 +32,9 @@ export default async function makeScene (gl) {
     try {
       const { connect } = await import('./coop.js')
       coop = await connect(params.get('coop'), seed)
-    } catch {
-      const badge = document.querySelector('#players')
-      badge.hidden = false
-      badge.textContent = 'Could not join · Solo · Home'
+    } catch (error) {
+      showJoinError(error,params.get('coop'))
+      return null
     }
   }
   const world = await makeWorld(gl, !!game, playground, coop?.seed || seed)

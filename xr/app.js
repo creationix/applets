@@ -90,7 +90,8 @@ async function onSessionStarted (session) {
   gl.cullFace(gl.BACK)
 
   const ready = await makeScene(gl)
-  if (session !== xrSession) return ready.dispose()
+  if (session !== xrSession) return ready?.dispose()
+  if (!ready) return session.end()
   scene = ready
   label = makeRoomLabel(gl)
   stream = share(true, document.querySelector('#nearby').checked, text => { roomText = text })
@@ -197,7 +198,7 @@ function onXRFrame (time, frame) {
       mat4.multiply(VP, view.projectionMatrix, V)
       movement.point(eyePos, view.transform.matrix)
       scene.draw(VP, { projection: view.projectionMatrix, eyePos, light1Pos, light2Pos, avatar })
-      label.draw(view.projectionMatrix, scene.coop ? scene.coop.label + '  /  Watch ' + roomText.split(' · ')[0] : roomText)
+      label.draw(view.projectionMatrix, scene.coop ? scene.coop.label + '  /  Watch ' + roomText.split(' · ')[0] : 'Watch ' + roomText)
     }
     // The XR layer belongs to the headset. Render a small, centered view
     // into the ordinary canvas only when a spectator is ready.

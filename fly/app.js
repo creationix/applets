@@ -44,6 +44,7 @@ gl.enable(gl.CULL_FACE)
 gl.cullFace(gl.BACK)
 
 makeScene(gl).then(scene => {
+  if (!scene) return
   // Auto resize canvas to fit in the window and have proper perspective.
   function resize() {
     width = window.innerWidth
@@ -67,7 +68,7 @@ makeScene(gl).then(scene => {
     } else {
       badge.hidden = false
       toggle.textContent = 'Stop sharing'
-      stream = share(false, true, text => { badge.textContent = text + ' ×' })
+      stream = share(false, true, text => { badge.textContent = 'Watch ' + text + ' ×' })
     }
   }
   badge.onclick = toggle.onclick = toggleSharing

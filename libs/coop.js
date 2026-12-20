@@ -1,3 +1,4 @@
+import { roomCode } from './room-code.js'
 import { maxCharges } from './blast.js'
 import { materials } from './materials.js'
 import { overlapsPlayer } from './player.js'
@@ -44,12 +45,13 @@ export async function connect (code, seed) {
   const { create, join } = await import('/_revision/room.js')
   const hosting = code === 'new'
   const info = { type: 'craft-build', seed, test: new URLSearchParams(location.search).has('roomtest') }
-  const room = hosting ? await create({ info }) : await join(code)
+  const room = hosting ? await create({ info }) : await join(roomCode(code))
   if (hosting) room.setInfo({ ...info, host: room.id })
   if (room.info?.type !== info.type || typeof room.info.seed !== 'string' ||
       (!hosting && !room.members.has(room.info.host))) {
     room.close()
-    throw Error('No shared world')
+    const reason = room.info?.type === 'craft-view' ? 'watch' : 'left'
+    throw Object.assign(new Error('No shared world'), { reason })
   }
   const host = room.info.host
   const seat = hosting ? 0 : Math.max(1, room.members.size - 1)

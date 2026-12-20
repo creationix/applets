@@ -1,3 +1,4 @@
+import { roomCode, roomError } from '../libs/room-code.js'
 import { setBusy } from '../update.js'
 const get = selector => document.querySelector(selector)
 const video = get('img'), status = get('header span'), rooms = get('#rooms')
@@ -38,11 +39,22 @@ async function watch (code) {
   pending = true
   get('#error').textContent = 'Joining…'
   try {
+    code = roomCode(code)
     const session = await (await api).join(code)
     const host = session.info?.host
     if (session.info?.type !== 'craft-view' || !session.members.has(host)) {
       session.close()
-      throw Error()
+      const error = get('#error')
+      if (session.info?.type === 'craft-build' && session.members.has(host)) {
+        error.textContent = 'This is a Play code. '
+        for (const [path,text] of [['fly','Join on screen'],['xr','Join in VR']]) {
+          const link = document.createElement('a')
+          link.href = '/'+path+'/?blast&coop='+code
+          link.textContent = text
+          error.append(link,' ')
+        }
+      } else error.textContent = roomError('left')
+      return
     }
     stop?.()
     room = session
@@ -82,7 +94,7 @@ async function watch (code) {
       }
     }, 2000)
     request()
-  } catch { get('#error').textContent = 'Could not join. Check the code and try again.' }
+  } catch (e) { get('#error').textContent = roomError(e?.reason) }
   finally { pending = false }
 }
 get('form').onsubmit = e => { e.preventDefault(); watch(get('input').value.trim()) }
@@ -91,3 +103,9 @@ get('#full').hidden = !video.requestFullscreen
 get('#full').onclick = () => { if (!video.hidden) video.requestFullscreen() }
 window.addEventListener('pagehide', () => { stop?.(); room?.close() })
 discover()
+if (location.hash.length>1) {
+  const code = location.hash.slice(1)
+  history.replaceState(null,'',location.pathname+location.search)
+  get('input').value = code
+  watch(code)
+}
