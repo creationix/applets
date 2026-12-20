@@ -95,7 +95,7 @@ export function controls (canvas, scene, drag) {
     tnt.setAttribute('aria-pressed', String(tool === 'tnt'))
     fire.setAttribute('aria-pressed', String(tool === 'fire'))
     touchHint = {
-      mine: 'Tap to mine or pet · Hold to dig',
+      mine: 'Tap to mine, fight or pet · Hold to dig',
       build: materials[slots[active].material].name + (materials[slots[active].material].liquid
         ? ' · Tap to pour · Mine the source to drain'
         : ' · Tap a face to place · Tap slot again to swap'),
@@ -166,7 +166,7 @@ export function controls (canvas, scene, drag) {
       hint.textContent = 'Grass · Nearby animals will follow you'
     } else if (desktop && !padMode) {
       hint.textContent = locked()
-        ? 'Left click to mine or pet · Right click to use · E inventory · Esc pause'
+        ? 'Left click to mine, fight or pet · Right click to use · E inventory · Esc pause'
         : fallback ? 'Drag to look · Left click to mine · Right click to use' : 'Click to play · E inventory · Esc pause'
     } else if (padMode) {
       hint.textContent = tool === 'build' ? materials[slots[active].material].name : tool
@@ -322,8 +322,9 @@ export function controls (canvas, scene, drag) {
   read.blocked = () => pause.open || !palette.hidden
   return read
   function read (pad, origin, rotation, aspect, now) {
-    if (scene.blast.mining !== swing) {
-      swing = scene.blast.mining
+    const motion = scene.blast.mining || (scene.blast.mobs.stats.swing > scene.blast.now)
+    if (motion !== swing) {
+      swing = motion
       pick.classList.toggle('swing', !!swing)
     }
     if (!padMode && (pad.mine || pad.use || pad.step || pad.inventory || pad.lookX || pad.lookY)) {

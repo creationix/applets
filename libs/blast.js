@@ -86,16 +86,16 @@ export function makeBlast (world, sound = () => {}) {
   const debris = []
   const fragments = []
   const liquids = makeLiquids(world)
-  const mobs = makeMobs(world, liquids, occupied)
+  const mobs = makeMobs(world, liquids, occupied, reward, sound)
   const fire = makeFire(world, charges, sound, liquids)
   function columnReady (x,z,now) {
     liquids.columnReady(x,z)
     fire.columnReady(x,z,game.now ?? now)
   }
   const game = { columnReady, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
-  let lastMine = null, petting = false
+  let lastMine = null, interacting = false
   function reset () {
-    petting = false
+    interacting = false
     mobs.reset()
     fire.reset()
     liquids.reset()
@@ -156,24 +156,31 @@ export function makeBlast (world, sound = () => {}) {
   function occupied (x, y, z) {
     return world.solid(x, y, z) || charges.some(c => !c.sweep && c.p[0] === x && c.p[1] === y && c.p[2] === z)
   }
+  function toss (item, origin, direction, now) {
+    const p = Array.from(origin, n => n - 0.5)
+    const velocity = Array.from(direction, n => n * 5)
+    velocity[1] += 1.5
+    const sweep = makeSweep(world.solid, p, [0.36,0.36,0.36], [0.64,0.64,0.64])
+    if (drops.length >= 32) drops.shift()
+    drops.push({ item, p, velocity, sweep, time: now, pickupAt: now + (item === 'gem' ? 300 : 700), due: now + 30000 })
+  }
+  function reward ([x,y,z], now, count) {
+    for (let i = 0; i < count; i++) {
+      toss('gem', [x, y+.6, z], [i ? -.42 : .42, 1.7, .12], now)
+    }
+  }
   function update (now, input, feet, eye) {
     game.preview = null
-    if (!input?.mine) petting = false
+    if (!input?.mine) interacting = false
     game.now = now
     // Creative supplies are unlimited. Toss a small, inert copy of the item.
-    if (input?.drop) {
-      const p = Array.from(input.origin, n => n - 0.5)
-      const velocity = Array.from(input.direction, n => n * 5)
-      velocity[1] += 1.5
-      const sweep = makeSweep(world.solid, p, [0.36,0.36,0.36], [0.64,0.64,0.64])
-      if (drops.length >= 32) drops.shift()
-      drops.push({ item: input.drop, p, velocity, sweep, time: now, pickupAt: now + 700, due: now + 30000 })
-    }
+    if (input?.drop) toss(input.drop, input.origin, input.direction, now)
     for (let i = drops.length - 1; i >= 0; i--) {
       const d = drops[i]
       if (now < d.due) advance(d, now)
       const collected = feet && now >= d.pickupAt &&
         Math.hypot(d.p[0] + 0.5 - feet[0], d.p[1] - feet[1], d.p[2] + 0.5 - feet[2]) < 1.2
+      if (collected && d.item === 'gem' && now < d.due && !mobs.stats.respawn) mobs.collect(now)
       if (now >= d.due || collected) drops.splice(i, 1)
     }
     while (fragments.length && now - fragments[0].born > 1400) fragments.shift()
@@ -199,7 +206,11 @@ export function makeBlast (world, sound = () => {}) {
     }
     liquids.update(now, fire, feet, eye)
     fire.update(now)
-    if (world.columns && eye) mobs.update(now, eye, materials[input?.material]?.name === 'Grass')
+    if (world.columns && eye) mobs.update(now, eye, materials[input?.material]?.name === 'Grass', feet)
+    if (mobs.stats.respawn) {
+      game.mining = game.target = null
+      return
+    }
     if (game.mining && now - game.mining.start >= 300) {
       const { p } = game.mining
       lastMine = p
@@ -222,9 +233,9 @@ export function makeBlast (world, sound = () => {}) {
     const hit = aim(origin, direction, targetSources && liquids.cells.size
       ? (x,y,z) => liquids.source(x,y,z) || occupied(x,y,z)
       : occupied)
-    // A held pet gesture must not dig once the animal hops out of the ray.
-    if (petting || (mine && !game.mining && mobs.pet(origin, direction, hit, now))) {
-      petting = true
+    // Keep attacking while held, without digging through a moving target.
+    if (mine && !game.mining && mobs.interact(origin, direction, hit, now)) interacting = true
+    if (interacting) {
       game.target = null
       return
     }

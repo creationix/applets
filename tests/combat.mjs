@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import { makeBlast } from '../libs/blast.js'
+import { blocks } from '../libs/blocks.js'
+import { maxHearts } from '../libs/mobs.js'
+
+const kinds = new Uint8Array(8192)
+kinds.fill(blocks.grass.index + 1, 8*256, 9*256)
+const occupancy = new Uint32Array(256).fill(511)
+const world = {
+  columns: new Map([['0,0', { kinds, occupancy }]]),
+  solid: (x,y,z) => y <= 8,
+  loaded: () => true,
+  edits: [],
+  rebuild () {}
+}
+const game = makeBlast(world)
+const { stats, animals } = game.mobs
+const eye = [14.5,10.62,23.5], feet = [14.5,9,23.5]
+const tick = (now, input = null) => game.update(now, input, feet, eye)
+tick(0)
+const hopper = animals.find(m => m.type === 'hopper')
+assert.ok(hopper)
+let warning = false, now = 0
+for (; now < 10000 && stats.hearts === maxHearts; now += 50) {
+  tick(now)
+  if (hopper.warning) warning = true
+}
+assert.ok(warning)
+assert.equal(stats.hearts, maxHearts-1)
+const strike = () => {
+  const delta = hopper.p.map((v,i) => v-eye[i]+(i === 1 ? .55 : 0))
+  tick(now, { mine:true, origin:eye, direction:delta.map(v => v/Math.hypot(...delta)) })
+}
+strike()
+assert.equal(hopper.hp, 1)
+now += 100
+strike()
+assert.equal(hopper.hp, 1, 'cooldown')
+now += 300
+strike()
+assert.ok(hopper.dead)
+assert.equal(game.drops.length, 1)
+assert.equal(game.drops[0].item, 'gem')
+assert.equal(game.mining, null)
+tick(now+600)
+assert.ok(!animals.includes(hopper))
+if (game.drops.length) {
+  const p = game.drops[0].p
+  feet[0] = p[0]+.5
+  feet[2] = p[2]+.5
+  tick(now+800)
+}
+assert.equal(stats.hearts, maxHearts)
+assert.equal(stats.gems, 1)
+game.rebuild()
+assert.equal(stats.gems, 0)
+feet[2] = eye[2] = 23.5
+tick(12000)
+game.mobs.frighten([14,9,13],12001)
+assert.equal(game.drops.length, 1)
+game.rebuild()
+for (let t=0; t<25000 && !stats.respawn; t+=50) tick(t)
+assert.ok(stats.respawn)
+assert.equal(stats.hearts, 0)
+console.log('Chase, warning, damage, cooldown, drops, healing and defeat passed')

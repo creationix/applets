@@ -61,7 +61,7 @@ Tap once for a single block or hold to tunnel. Place or stack unlit TNT, then us
 a chain reaction. Nearby crates fly outward, bounce off terrain and explode
 after 1.2 seconds. Blasts remove blocks within four blocks. TNT between
 four and five blocks away lights in place. The bottom layer stays intact.
-No player damage. Buildings and terrain edits survive trips out of view.
+Only hostile creatures damage the player. Buildings and terrain edits survive trips out of view.
 Rebuild or reloading the page clears them.
 
 Scroll the mouse wheel to cycle through all nine hotbar items.
@@ -108,7 +108,7 @@ when they land. Build a dam, then mine or blast a hole to release the flow.
 
 Water touching wood puts out flames and protects the wet block. Lava lights
 wood and TNT. Lava touching water turns to stone. You can walk through both
-liquids. Swimming and player damage are disabled.
+liquids. Swimming and liquid damage to the player are disabled.
 
 The simulation processes a bounded queue per liquid and caps active liquid
 at 3,072 cells. Unloaded terrain keeps only its sources until it streams back.
@@ -121,4 +121,18 @@ grass and dirt as you explore. Aim at one and use Mine to pet it. It hops
 and shows a heart. Select Grass in the building palette to lead nearby
 animals, then switch items to let them wander. They flee nearby blasts
 without taking damage. Animals are temporary and repopulate as you travel.
-The playground draws up to 14 animals in one instanced batch per view.
+The playground draws up to 14 creatures, including at most five hostiles,
+in one instanced batch per view.
+
+### Combat and gems
+
+Land near a green hopper or a purple horned ram to get its attention.
+When it flashes orange and shows an exclamation mark, sidestep its attack.
+Use Mine to fight (left click, tap with Mine selected, RT or XR right trigger).
+Keep aiming and hold to attack repeatedly. Hoppers take two hits and rams
+take three. TNT blasts and lava can also defeat them.
+
+Walk over the floating gems to collect them. Each gem restores one missing
+heart. Hoppers drop one gem and rams drop two. After losing all five hearts,
+you return to the cottage with five seconds of protection. Your buildings
+and gem count survive. Rebuild or reloading the page resets the world.

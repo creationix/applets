@@ -20,8 +20,8 @@ const eye = [14.5, 13.5, 23.5], feet = [14.5, 11.88, 23.5]
 columns.set('0,1', { kinds, occupancy })
 const tick = (now, input = null) => game.update(now, input, feet, eye)
 tick(0)
-assert.deepEqual(animals.map(m => m.type), ['sheep', 'pig', 'chicken'])
-const pig = animals[1]
+assert.deepEqual(animals.filter(m => !m.hostile).map(m => m.type), ['sheep', 'pig', 'chicken'])
+const pig = animals.find(m => m.type === 'pig')
 const ray = pig.p.map((v,i) => v - eye[i] + (i === 1 ? .65 : 0))
 const direction = ray.map(v => v / Math.hypot(...ray))
 const mine = { origin: eye, direction, mine: true }
@@ -48,7 +48,7 @@ assert.equal(animals.length, 0)
 tick(1200)
 floor = 5
 for (let t = 1250; t <= 2000; t += 50) tick(t)
-assert.equal(animals[0].p[1], 6, 'falls into a crater')
+assert.equal(animals.find(m => m.type === 'pig').p[1], 6, 'falls into a crater')
 columns.clear()
 tick(2010)
 assert.equal(animals.length, 0)

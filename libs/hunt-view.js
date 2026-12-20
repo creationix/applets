@@ -1,3 +1,4 @@
+import { maxHearts } from './mobs.js'
 import { createProgram } from './gl.js'
 import { goal, lives } from './hunt.js'
 
@@ -235,4 +236,77 @@ export function makeHuntView (gl, game) {
     gl.deleteProgram(program)
   }
   return { draw, update, dispose }
+}
+
+// The playground uses the same screen-space panel in Fly and stereo XR.
+// Only upload new pixels when the health, gem count or feedback changes.
+export function makeCombatView (gl, game) {
+  const { program, uniforms } = createProgram(gl, vertex, fragment)
+  const panel = gl.createTexture()
+  const vao = gl.createVertexArray()
+  const ctx = canvas(420, 74)
+  const stats = game.mobs.stats
+  gl.bindTexture(gl.TEXTURE_2D, panel)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  let last
+  function draw (vp, { projection }) {
+    const dead = !!stats.respawn
+    const hurt = stats.hit > game.now
+    const healed = stats.pickup > game.now
+    gl.useProgram(program)
+    gl.bindVertexArray(vao)
+    gl.bindTexture(gl.TEXTURE_2D, panel)
+    const key = [dead, hurt, healed, stats.hearts, stats.gems].join()
+    if (key !== last) {
+      last = key
+      ctx.fillStyle = hurt ? '#ad2238' : healed ? '#13685f' : '#142332'
+      ctx.fillRect(0,0,420,74)
+      ctx.lineWidth = 3
+      ctx.strokeStyle = '#ffffff66'
+      ctx.strokeRect(1,1,418,72)
+      ctx.textBaseline = 'middle'
+      ctx.textAlign = 'center'
+      if (dead) {
+        ctx.fillStyle = '#ffffff'
+        ctx.font = 'bold 31px system-ui'
+        ctx.fillText('Back to the cottage…',210,36)
+      } else {
+        ctx.font = 'bold 50px sans-serif'
+        for (let i = 0; i < maxHearts; i++) {
+          ctx.fillStyle = stats.hearts > i ? '#ff5f75' : '#54667a'
+          ctx.fillText('♥',35+48*i,38)
+        }
+        ctx.fillStyle = '#6cfff6'
+        ctx.fillText('◆',284,35)
+        ctx.font = 'bold 40px system-ui'
+        ctx.fillStyle = '#ffffff'
+        ctx.fillText(String(stats.gems),357,36,96)
+      }
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ctx.canvas)
+    }
+    if (projection) {
+      gl.uniform4f(uniforms.panel.location, -projection[8], -projection[9] + (dead ? 0 : .42),
+        projection[0]*.53, projection[5]*.53*74/420)
+    } else {
+      const w = Math.min(210, gl.drawingBufferWidth*.46)
+      const h = w*74/420
+      const sx = w/gl.drawingBufferWidth, sy = h/gl.drawingBufferHeight
+      gl.uniform4f(uniforms.panel.location, dead ? 0 : -1+sx+20/gl.drawingBufferWidth,
+        dead ? 0 : 1-sy-20/gl.drawingBufferHeight, sx*2, sy*2)
+    }
+    gl.disable(gl.DEPTH_TEST)
+    gl.depthMask(false)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    gl.depthMask(true)
+    gl.enable(gl.DEPTH_TEST)
+    gl.bindVertexArray(null)
+  }
+  function dispose () {
+    gl.deleteVertexArray(vao)
+    gl.deleteTexture(panel)
+    gl.deleteProgram(program)
+  }
+  return { draw, dispose }
 }

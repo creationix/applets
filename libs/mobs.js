@@ -4,19 +4,101 @@ import { makeSweep } from './player.js'
 export const mobLimit = 14
 const tau = Math.PI * 2
 const meadow = [[6, 17, 'sheep'], [11, 16, 'pig'], [8, 18, 'chicken']]
-const species = ['pig', 'sheep', 'chicken']
+const species = ['pig', 'sheep', 'chicken', 'hopper', 'ram']
+const enemies = [[14, 13, 'hopper'], [3, 18, 'ram']]
+export const maxHearts = 5
 
-export function makeMobs (world, liquids, solid = world.solid) {
+export function makeMobs (world, liquids, solid = world.solid, reward = () => {}, sound = () => {}) {
   const animals = []
   let last, nextSpawn = 0
+  const defeated = new Map()
+  const stats = { hearts: maxHearts, gems: 0, immune: 0, respawn: 0, hit: 0, pickup: 0, swing: 0 }
+
+  function collect (now) {
+    stats.gems++
+    stats.hearts = Math.min(maxHearts, stats.hearts + 1)
+    stats.pickup = now + 650
+    sound('gem')
+  }
+
+  function damage (m, amount, now) {
+    if (m.dead) return
+    m.hp -= amount
+    m.hurt = now + 300
+    m.warning = m.charge = 0
+    m.ready = now + 950
+    m.vy = 3
+    m.speed = 0
+    if (m.hp <= 0) {
+      m.dead = now + 320
+      defeated.set(m.home, now + 30000)
+      reward(m.p, now, m.type === 'ram' ? 2 : 1)
+      sound('pop')
+    } else sound('smack')
+  }
+
+  // Sample the short path between mouths and player to prevent hits through walls.
+  function clear (p, feet) {
+    for (let i = 1; i < 8; i++) {
+      const t = i / 8
+      if (solid(Math.floor(p[0] + (feet[0]-p[0])*t), Math.floor(p[1]+.55+(feet[1]-p[1])*t),
+        Math.floor(p[2] + (feet[2]-p[2])*t))) return false
+    }
+    return true
+  }
+
+  function pursue (m, now, feet, distance, angle) {
+    const ram = m.type === 'ram'
+    if (m.hurt > now || m.recoil > now) return false
+    if (m.charge > now) {
+      if (distance > 1.8) return true
+      // Bounce away on contact, even during the player's grace period.
+      m.charge = 0
+      m.recoil = now + 300
+      m.speed = 0
+      m.goal = angle
+      if (now >= stats.immune && Math.abs(feet[1]-m.p[1]) < 1.25 && clear(m.p, feet)) {
+        stats.hearts--
+        stats.hit = now + 450
+        stats.immune = now + 1450
+        if (!stats.hearts) stats.respawn = now + 1300
+        sound('ouch')
+      }
+      return false
+    }
+    if (m.warning) {
+      if (now >= m.warning) {
+        m.warning = 0
+        m.charge = now + (ram ? 520 : 380)
+        m.ready = now + 1850
+        if (m.grounded) m.vy = ram ? 2.8 : 5
+      }
+      return false
+    }
+    m.goal = angle
+    if (now >= m.ready && distance < (ram ? 3.7 : 2.5) && m.grounded) {
+      m.warning = now + 560
+      return false
+    }
+    if (!ram && m.grounded && distance > 1.7 && now >= m.hop) {
+      m.vy = 4.8
+      m.hop = now + 760
+    }
+    return distance > 1.95
+  }
 
   function reset () {
     animals.length = 0
+    defeated.clear()
+    stats.hearts = maxHearts
+    stats.gems = stats.immune = stats.respawn = stats.hit = stats.pickup = stats.swing = 0
     last = undefined
     nextSpawn = 0
   }
 
   function spawn (x, z, type, home, eye, now) {
+    const hostile = type === 'ram' || type === 'hopper'
+    if (defeated.has(home) || (hostile && animals.filter(m => m.hostile).length >= 5)) return
     if (animals.length >= mobLimit || animals.some(m => m.home === home)) return
     const col = world.columns.get((x >> 4) + ',' + (z >> 4))
     if (!col?.kinds) return
@@ -28,18 +110,21 @@ export function makeMobs (world, liquids, solid = world.solid) {
     x += 0.5
     z += 0.5
     const range = Math.hypot(eye[0] - x, eye[2] - z)
-    if (range < 3 || range > 36) return
+    if (range < (hostile ? 6 : 3) || range > 36) return
     const p = [x, y, z]
     const yaw = Math.atan2(eye[0] - x, eye[2] - z)
     const r = type === 'chicken' ? 0.26 : 0.43
-    const height = type === 'chicken' ? 0.91 : type === 'sheep' ? 1.34 : 1.05
+    const height = type === 'chicken' ? 0.91 : type === 'sheep' || type === 'ram' ? 1.34 : 1.05
     animals.push({ type, p, home, x, z, r, height, yaw, goal: yaw, speed: 0, moving: false,
       sweep: makeSweep(solid, p, [-r, 0, -r], [r, height, r]),
-      stride: 0, vy: 0, grounded: true, petUntil: 0, scared: 0,
+      hostile, hp: type === 'ram' ? 3 : 2, warning: 0, charge: 0, ready: now + 1800,
+      hurt: 0, dead: 0, recoil: 0, hop: now + 1000, stride: 0, vy: 0, grounded: true, petUntil: 0, scared: 0,
       think: now + 1600 + Math.random() * 2000 })
   }
 
   function populate (eye, now) {
+    for (const [id, until] of defeated) if (now >= until) defeated.delete(id)
+    for (const [x, z, type] of enemies) spawn(x, z, type, type, eye, now)
     for (const [x, z, type] of meadow) spawn(x, z, type, type, eye, now)
     // Visit nearer columns first. Stable home IDs survive remeshing and border crossings.
     const cx = Math.floor(eye[0] / 16), cz = Math.floor(eye[2] / 16)
@@ -52,7 +137,7 @@ export function makeMobs (world, liquids, solid = world.solid) {
           let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263)
           h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0
           const a = x * 16 + 3 + h % 10, b = z * 16 + 3 + (h >>> 8) % 10
-          spawn(a, b, species[(h >>> 16) % 3], x + ',' + z, eye, now)
+          spawn(a, b, species[(h >>> 16) % species.length], x + ',' + z, eye, now)
         }
       }
     }
@@ -62,7 +147,11 @@ export function makeMobs (world, liquids, solid = world.solid) {
     for (const m of animals) {
       const dx = m.p[0] - x - 0.5, dz = m.p[2] - z - 0.5
       const d = Math.hypot(dx, m.p[1] - y, dz)
-      if (d >= 10) continue
+      if (d >= 10 || m.dead) continue
+      if (m.hostile && d <= 4.5) {
+        damage(m, 3, now)
+        continue
+      }
       m.goal = Math.atan2(dx, dz)
       m.scared = now + 2200
       m.think = m.scared
@@ -71,7 +160,7 @@ export function makeMobs (world, liquids, solid = world.solid) {
     }
   }
 
-  function update (now, eye, lure) {
+  function update (now, eye, lure, feet) {
     const dt = Math.min(0.1, (now - (last ?? now)) / 1000)
     last = now
     if (now >= nextSpawn) {
@@ -80,6 +169,10 @@ export function makeMobs (world, liquids, solid = world.solid) {
     }
     for (let i = animals.length - 1; i >= 0; i--) {
       const m = animals[i], p = m.p
+      if (m.dead) {
+        if (now >= m.dead) animals.splice(i, 1)
+        continue
+      }
       const dx = eye[0] - p[0], dz = eye[2] - p[2]
       const distance = Math.hypot(dx, dz)
       const x = Math.floor(p[0]), y = Math.floor(p[1]), z = Math.floor(p[2])
@@ -88,8 +181,15 @@ export function makeMobs (world, liquids, solid = world.solid) {
         continue
       }
       const fleeing = now < m.scared
-      const following = lure && distance < 13 && !fleeing
-      if (following || (!fleeing && now < m.petUntil)) {
+      const chasing = m.hostile && feet && !fleeing && !stats.respawn &&
+        distance < 13 && Math.abs(feet[1] - p[1]) < 2.1
+      if (!chasing) m.warning = m.charge = 0
+      if (m.hostile && liquids.get(x,y,z)?.type === 'lava' && now > m.hurt) damage(m, 1, now)
+      const following = !m.hostile && lure && distance < 13 && !fleeing
+      if (chasing) {
+        m.moving = pursue(m, now, feet, distance, Math.atan2(dx, dz))
+        m.think = now + 300
+      } else if (following || (!fleeing && now < m.petUntil)) {
         m.goal = Math.atan2(dx, dz)
         m.moving = following && distance > Math.max(2.1, Math.abs(eye[1] - p[1]) * 1.65)
         m.think = now + 350
@@ -102,7 +202,7 @@ export function makeMobs (world, liquids, solid = world.solid) {
         m.think = now + 1300 + Math.random() * 2300
       }
       const turn = Math.atan2(Math.sin(m.goal - m.yaw), Math.cos(m.goal - m.yaw))
-      const rate = (fleeing ? 7 : 3.2) * dt
+      const rate = (fleeing || chasing ? 7 : 3.2) * dt
       m.yaw += Math.max(-rate, Math.min(rate, turn))
       const sx = Math.sin(m.yaw), sz = Math.cos(m.yaw)
       let walk = m.moving && Math.abs(turn) < 0.9
@@ -118,16 +218,17 @@ export function makeMobs (world, liquids, solid = world.solid) {
           walk = false
         } else if (step) m.vy = 7.7
         for (const other of animals) {
-          if (other === m) continue
+          if (other === m || other.dead || Math.abs(other.p[1] - p[1]) > 1.4) continue
           const ox = other.p[0] - p[0], oz = other.p[2] - p[2]
           if (ox*sx + oz*sz > 0 && Math.hypot(ox, oz) < m.r + other.r + 0.25) walk = false
         }
       }
-      const speed = !walk ? 0 : fleeing ? 3.9 : following ? 2.6 : 0.85
+      const speed = !walk ? 0 : m.charge > now ? 6 : chasing ? 1.85 : fleeing ? 3.9 : following ? 2.6 : 0.85
       m.speed += (speed - m.speed) * Math.min(1, dt * 9)
-      const mx = m.sweep(0, sx * m.speed * dt)
+      const travelSpeed = now < m.recoil ? -3 : m.speed
+      const mx = m.sweep(0, sx * travelSpeed * dt)
       p[0] += mx
-      const mz = m.sweep(2, sz * m.speed * dt)
+      const mz = m.sweep(2, sz * travelSpeed * dt)
       p[2] += mz
       m.stride += Math.hypot(mx, mz) * (m.type === 'chicken' ? 12 : 7)
       const dy = (m.vy - 11 * dt) * dt
@@ -140,9 +241,10 @@ export function makeMobs (world, liquids, solid = world.solid) {
   }
 
   // Clip the aim ray against each body, stopping at the first terrain hit.
-  function pet (origin, direction, hit, now) {
+  function interact (origin, direction, hit, now) {
     let nearest, limit = 24
     for (const m of animals) {
+      if (m.dead) continue
       let enter = 0, exit = limit
       for (let axis = 0; axis < 3; axis++) {
         const d = direction[axis], o = origin[axis]
@@ -165,11 +267,18 @@ export function makeMobs (world, liquids, solid = world.solid) {
       }
     }
     if (!nearest) return false
+    if (nearest.hostile) {
+      if (now >= stats.swing) {
+        stats.swing = now + 340
+        damage(nearest, 1, now)
+      }
+      return true
+    }
     if (nearest.petUntil <= now) {
       nearest.petUntil = now + 1300
       if (nearest.grounded) nearest.vy = 3.9
     }
     return true
   }
-  return { animals, reset, update, frighten, pet }
+  return { animals, reset, update, frighten, interact, stats, collect }
 }

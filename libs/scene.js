@@ -1,3 +1,4 @@
+import { maxHearts } from './mobs.js'
 import { makeMobView } from './mob-view.js'
 import { makeLiquidView } from './liquid-view.js'
 import { makeBlast } from './blast.js'
@@ -6,7 +7,7 @@ import { effects } from './blast-audio.js'
 import makeSky from './sky.js'
 import makeWorld from './chunk.js'
 import { makeHunt } from './hunt.js'
-import { makeHuntView } from './hunt-view.js'
+import { makeHuntView, makeCombatView } from './hunt-view.js'
 
 export default async function makeScene (gl) {
   const sky = await makeSky(gl, '../imgs/blue-sky.webp')
@@ -16,6 +17,7 @@ export default async function makeScene (gl) {
   const audio = playground ? effects() : null
   const blast = playground && makeBlast(world, audio.play)
   const view = playground && makeBlastView(gl, blast, world.blocks)
+  const combat = playground && makeCombatView(gl, blast)
   const mobs = playground && makeMobView(gl, blast)
   const liquids = playground && makeLiquidView(gl, blast)
   const hunt = game && makeHuntView(gl, game)
@@ -28,6 +30,15 @@ export default async function makeScene (gl) {
       }
       if (blast) blast.update(now, action, feet, eye)
       world.update(eye, blast?.scatter, blast?.columnReady, blast?.liquids?.columnGone)
+      if (blast) {
+        const stats = blast.mobs.stats
+        if (stats.respawn && now >= stats.respawn) {
+          stats.hearts = maxHearts
+          stats.immune = now + 5000
+          stats.respawn = 0
+          return true
+        }
+      }
       if (!game) return false
       const reset = game.update(world.columns, feet, performance.now(), replay)
       hunt.update()
@@ -41,11 +52,13 @@ export default async function makeScene (gl) {
         mobs.draw(viewProjection, positions)
         view.draw(viewProjection, positions)
         liquids.draw(viewProjection, positions)
+        combat.draw(viewProjection, positions)
       }
       hunt?.draw(viewProjection, positions)
     },
     dispose () {
       if (view) {
+        combat.dispose()
         mobs.dispose()
         liquids.dispose()
         view.dispose()

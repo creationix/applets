@@ -181,6 +181,7 @@ export function makeBlastView (gl, game, terrain) {
     const { now, target, mining } = game
     for (const { p, item } of game.drops) {
       const rise = 0.07 + 0.045 * Math.sin(now / 210)
+      if (item === 'gem') continue // Draw colored gem facets in the mob batch.
       if (item === 'mine') {
         for (let i = 0; i < 3; i++) cube(p, 0.09, 5, 0, i * 0.06, rise + i * 0.06)
         cube(p, 0.15, 6, 0, 0.12, rise + 0.15)

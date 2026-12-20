@@ -15,7 +15,20 @@ export function effects () {
   function play (kind) {
     if (audio?.state !== 'running') return
     const now = audio.currentTime
+    if (kind === 'gem' || kind === 'pop') {
+      const osc = audio.createOscillator()
+      const level = audio.createGain()
+      osc.frequency.setValueAtTime(kind === 'gem' ? 660 : 380, now)
+      osc.frequency.exponentialRampToValueAtTime(kind === 'gem' ? 1320 : 100, now + .13)
+      level.gain.setValueAtTime(.09, now)
+      level.gain.exponentialRampToValueAtTime(.001, now + .2)
+      osc.connect(level).connect(audio.destination)
+      osc.start(now)
+      osc.stop(now + .2)
+      return
+    }
     const [duration, frequency, volume] = {
+      smack: [.13, 950, .23], ouch: [.34, 550, .28],
       hit: [0.09, 1200, 0.13], break: [0.2, 2400, 0.2],
       boom: [0.9, 650, 0.5], fuse: [0.5, 5500, 0.05]
     }[kind]

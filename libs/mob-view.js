@@ -32,7 +32,7 @@ export function makeMobView (gl, game) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
   const vao = gl.createVertexArray()
   const buffer = gl.createBuffer()
-  const data = new Float32Array(mobLimit * 36 * 11)
+  const data = new Float32Array((mobLimit * 36 + 32 * 5) * 11)
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
@@ -58,6 +58,62 @@ export function makeMobView (gl, game) {
     data[n++] = c
     data[n++] = s
   }
+  function monster (m, wave) {
+    const now = game.now
+    const ram = m.type === 'ram'
+    const pulse = Math.sin(now * .006 + m.x)
+    const warning = m.warning > now
+    const strike = m.charge > now
+    const hit = m.hurt > now
+    const squash = m.dead ? (m.dead-now)/320 : 1
+    const scale = squash * (warning ? .7 : !m.grounded ? 1.12 : 1 + .06*pulse)
+    const width = .95 + (1-scale)*.25
+    const skin = hit ? 0xff8194 : warning ? 0xff642e : ram ? 0x8d52da : 0x69ce39
+    const trim = hit ? 0xffbec4 : ram ? 0x472277 : 0x228d59
+    const mouth = strike ? .26 : .095
+    const front = strike ? .16 : 0
+    if (m.grounded) box(0,.008,0,.78,.012,.78,0x4b5039)
+    if (m.dead) {
+      for (let i = 0; i < 7; i++) {
+        const r = (1-squash)*.95, size = .17*squash
+        box(Math.sin(i*3)*r,.55+r*(i%3)*.5,Math.cos(i*3)*r,size,size,size,i%2 ? trim : skin)
+      }
+      return
+    }
+    y += ram ? .18 + .045*Math.abs(wave) : .03
+    box(0,.46*scale,front,width,.84*scale,.88,skin)
+    box(0,.19*scale,front+.01,width+.025,.25*scale,.89,trim)
+    box(0,.31*scale,front+.46,.42,mouth,.045,0x341634)
+    for (const side of [-1,1]) {
+      const a = side*.225
+      box(a,.59*scale,front+.46,.235,.21,.06,0x231633)
+      box(a,.58*scale,front+.5,.115,.12,.03,warning ? 0xfffcf1 : 0xffd73d)
+      box(side*.14,.68*scale,front+.5,.18,.07,.045,trim)
+      box(side*.14,.33*scale+mouth*.35,front+.49,.08,.11,.06,0xfff4c3)
+      if (ram) {
+        box(side*.48,.79*scale,front,.21,.23,.24,0xffb85b)
+        box(side*.555,.96*scale,front,.135,.22,.155,0xffefad)
+        box(side*.3,-.05,.22+wave*.15*side,.23,.24,.27,trim)
+        box(side*.3,-.05,-.22-wave*.15*side,.23,.24,.27,trim)
+      } else {
+        box(side*.32,.08,0,.38,.15,.69,trim)
+        box(side*.39,.49*scale,front+.451,.067,.06,.02,0xd3ef58)
+      }
+    }
+    if (!ram) {
+      box(.06,.96*scale,0,.09,.24,.09,trim)
+      box(-.08,1.07*scale,0,.28,.1,.14,0xc0ff60)
+    }
+    const angle = Math.atan2(-x,-z)
+    c = Math.cos(angle)
+    s = Math.sin(angle)
+    if (warning) {
+      box(0,1.4+.04*pulse,0,.11,.31,.11,0xff4020)
+      box(0,1.14+.04*pulse,0,.11,.11,.11,0xffe96a)
+    } else if (m.hp < (ram ? 3 : 2)) {
+      for (let i = 0; i < m.hp; i++) box((i-(m.hp-1)/2)*.2,1.43,0,.16,.075,.05,0xff475d)
+    }
+  }
   function draw (vp, { eyePos }) {
     n = 0
     for (const m of game.mobs.animals) {
@@ -67,6 +123,12 @@ export function makeMobView (gl, game) {
       c = Math.cos(m.yaw)
       s = Math.sin(m.yaw)
       const wave = Math.sin(m.stride) * Math.min(1, m.speed * 1.5)
+      if (m.hostile) {
+        monster(m, wave)
+        continue
+      }
+      const blink = (game.now + m.x*414) % 3700 < 130
+      const flap = m.grounded ? .035 * wave : .15 * Math.sin(game.now * .028)
       const bob = Math.abs(wave) * .045 + .015 * Math.sin(game.now * .003 + m.x)
       const sheep = m.type === 'sheep', bird = m.type === 'chicken'
       const wool = 0xfff6dc, pink = 0xff9ba0, dark = 0x302131
@@ -90,14 +152,14 @@ export function makeMobView (gl, game) {
           box(0,1.23,.43,.75,.22,.64,wool)
           box(0,1.17,-.1,.58,.1,.54,0xfffbed)
         }
-        box(0,sheep ? .79 : .62,-.55,.15,.15,.16,sheep ? wool : 0xe97887)
+        box(.09*Math.sin(game.now*.01+m.x),sheep ? .79 : .62,-.55,.15,.15,.16,sheep ? wool : 0xe97887)
       }
       for (const side of [-1,1]) {
         const a = side * (bird ? .125 : .2)
-        box(a,face+.055,front,.092,.12,.032,dark)
-        box(a-.018,face+.083,front+.019,.032,.035,.012,0xffffff)
+        box(a,face+.055,front,.092,blink ? .026 : .12,.032,dark)
+        if (!blink) box(a-.018,face+.083,front+.019,.032,.035,.012,0xffffff)
         if (bird) {
-          box(side*.255,.42,.01,.115,.26,.43,0xffdfaa)
+          box(side*(m.grounded ? .255 : .35),.42+flap,.01,m.grounded ? .115 : .31,.23,.43,0xffdfaa)
           box(side*.105,.14,side*wave*.11,.065,.26,.07,0xf79114)
           box(side*.105,.036,side*wave*.11+.035,.115,.07,.17,0xffae22)
           continue
@@ -122,6 +184,19 @@ export function makeMobView (gl, game) {
         box(0,h-.18,0,.09,.075,.08,0xff305b)
         for (const side of [-1,1]) box(side*.1,h+.11,0,.13,.08,.08,0xff6581)
       }
+    }
+    for (const { item, p } of game.drops) {
+      if (item !== 'gem') continue
+      x = p[0]+.5-eyePos[0]
+      y = p[1]+.7-eyePos[1]+.075*Math.sin(game.now*.005)
+      z = p[2]+.5-eyePos[2]
+      c = Math.cos(game.now*.003)
+      s = Math.sin(game.now*.003)
+      box(0,0,0,.36,.17,.36,0x00e2db)
+      box(0,.135,0,.24,.1,.24,0xaffff6)
+      box(0,-.13,0,.24,.095,.24,0x119fcd)
+      box(0,-.22,0,.11,.09,.11,0x2369a9)
+      box(.08,.02,.19,.07,.08,.018,0xffffff)
     }
     if (!n) return
     gl.useProgram(program)
