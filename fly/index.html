@@ -298,6 +298,18 @@
       75% { transform: rotate(-12deg); opacity: 1; }
       100% { transform: rotate(10deg); opacity: 0; }
     }
+    #camera {
+      position:absolute; right:max(12px,env(safe-area-inset-right)); top:max(9px,env(safe-area-inset-top));
+      z-index:121; background:#142332ed; color:white; cursor:pointer;
+      border:1px solid #ffffff70; padding:6px 9px; border-radius:9px;
+    }
+    #camera[aria-pressed=true] { color:#9fffd6; }
+    #camera svg { display:block; }
+    .playground #camera { right:126px; }
+    @media (max-width:560px) {
+      .playground #camera { right:108px; }
+      .playground #sharing { top:auto; bottom:100px; }
+    }
     #sharing {
       position: absolute; z-index: 122; left: 50%; transform: translateX(-50%);
       top: max(8px, env(safe-area-inset-top)); color: #afffce; background: #142332;
@@ -439,6 +451,11 @@
 <body>
   <a id="players" href="/" hidden style="position:fixed;z-index:125;right:10px;bottom:8px;background:#142332;color:#afffce;padding:6px 10px;border-radius:8px;font:bold 15px system-ui;text-decoration:none" title="Leave world">Joining…</a>
   <script type="module" src="app.js"></script>
+  <button id="camera" aria-label="Third-person camera" title="Switch camera · V or F5" aria-keyshortcuts="V F5">
+    <svg width="23" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M2 6h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="12" r="4"/>
+    </svg>
+  </button>
   <button type="button" hidden id="sharing" title="Stop sharing"></button>
   <button type="button" id="craft" aria-keyshortcuts="C">Craft · C</button>
   <dialog id="workbench" aria-labelledby="work-title">
@@ -499,6 +516,7 @@
     <span class="blast-action"><kbd>RB</kbd> Next</span>
     <span class="blast-action"><kbd>View</kbd> Hold to rebuild</span>
     <span class="blast-action"><kbd>X</kbd> Craft</span>
+    <span><kbd>R3</kbd> Camera</span>
     <span class="double-jump">Double-tap jump to toggle flight</span>
   </aside>
   <div id="arrows">

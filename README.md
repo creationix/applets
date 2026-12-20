@@ -6,6 +6,12 @@ The Revision project slug is `craft`. After deploy, main is served at https://cr
 
 View in a browser with touch or keyboard+mouse or gamepad controls at `/fly/`.
 
+The screen camera follows over the right shoulder. Press V or F5, click
+the right stick (R3), or tap the camera icon to switch to first person.
+Add the first query flag (for example /fly/?blast&first) to start there.
+The camera retracts at walls. Building and mining still require a clear
+path from the character.
+
 View in a WebXR capable browser (such as Oculus Browser) for an immersive view at `/xr/`.
 
 ## Streaming worlds
@@ -32,7 +38,7 @@ their meshes arrive.
 In XR, use the left thumbstick to walk relative to your view, click it to
 toggle running, flick the right stick to snap turn 30°, press A to jump
 and hold B to sneak. Outside the hunt, double-tap A to switch flight
-on or off. Hold A to rise or B to descend in flight. Physical steps
+on or off. Hold A to rise or B to descend in flight. Your gloves follow the controllers and your legs animate from travel. Physical steps
 also collide with the terrain. Gravity acts on the virtual floor, so crouching
 still changes your eye height.
 

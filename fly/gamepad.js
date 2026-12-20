@@ -19,6 +19,7 @@ export function makeGamepad (guide) {
   let available = !!navigator.getGamepads
 
   function reset () {
+    state.camera = false
     state.pad = null
     index = -1
     previous = consumed = highlighted = 0
@@ -92,7 +93,7 @@ export function makeGamepad (guide) {
       (down(3) ? 8 : 0) | (down(0) ? 16 : 0) | (down(1) ? 32 : 0) |
       (down(6) ? 64 : 0) | (down(7) ? 128 : 0) |
       (down(4) ? 256 : 0) | (down(5) ? 512 : 0) | (down(8) ? 1024 : 0) |
-      (down(2) ? 2048 : 0)
+      (down(2) ? 2048 : 0) | (down(11) ? 4096 : 0)
     // Confirming or closing the palette must not move the player on the next frame.
     consumed &= pressed
     pressed &= ~consumed
@@ -116,6 +117,7 @@ export function makeGamepad (guide) {
     state.use = playing && !!(tapped & 64)
     state.lift = playing ? Number(!!(pressed & 16)) - Number(!!(pressed & 32)) : 0
     state.sneak = playing && !!(pressed & 32)
+    state.camera = playing && !!(tapped & 4096)
     state.jump = playing && !!(tapped & 16)
     state.toggle = !hunting && state.jump && now - lastJump <= 300
     if (!playing || state.toggle) lastJump = -Infinity

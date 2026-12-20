@@ -1,3 +1,4 @@
+import { followCamera } from './camera.js'
 import { share } from '../libs/share.js'
 import { controls } from './playground.js'
 import { makeGamepad } from './gamepad.js'
@@ -73,6 +74,19 @@ makeScene(gl).then(scene => {
   if (new URLSearchParams(location.search).has('share')) toggleSharing()
   const hunt = scene.game
   const playground = scene.blast && controls(canvas, scene, onDrag)
+  const follow = followCamera(scene.solid)
+  const camera = document.querySelector('#camera')
+  let third = !new URLSearchParams(location.search).has('first')
+  function switchView () {
+    third = !third
+    camera.setAttribute('aria-pressed', String(third))
+  }
+  camera.setAttribute('aria-pressed', String(third))
+  camera.onclick = e => {
+    e.stopPropagation()
+    switchView()
+    camera.blur()
+  }
   let flying = !hunt
   let replay = false
   if (hunt) document.body.classList.add('hunting')
@@ -108,6 +122,11 @@ makeScene(gl).then(scene => {
   }
   window.onkeydown = evt => {
     if ((playground && playground.blocked()) || evt.altKey || evt.metaKey) return
+    if (evt.code === 'F5' || evt.code === 'KeyV') {
+      evt.preventDefault()
+      if (!evt.repeat) switchView()
+      return
+    }
     if (typeof move[evt.code] !== 'number') return
     evt.preventDefault()
     if (evt.repeat) return
@@ -173,7 +192,7 @@ makeScene(gl).then(scene => {
       replay = true
       return
     }
-    if (playground && evt.target.closest('#tools, #pause, #craft, #workbench')) return
+    if (evt.target.closest('#camera, #players, #sharing, #tools, #pause, #craft, #workbench')) return
     if (!touch) {
       touch = true
       document.body.classList.add('touch')
@@ -208,7 +227,7 @@ makeScene(gl).then(scene => {
   })
 
   function releaseTouches (evt) {
-    if (playground && evt.target.closest('#tools, #pause, #craft, #workbench')) return
+    if (evt.target.closest('#camera, #players, #sharing, #tools, #pause, #craft, #workbench')) return
     evt.preventDefault()
     for (const { identifier } of evt.changedTouches) {
       if (!touches[identifier]) continue
@@ -226,7 +245,7 @@ makeScene(gl).then(scene => {
   window.addEventListener('touchcancel', releaseTouches)
 
   window.addEventListener('touchmove', evt => {
-    if (playground && evt.target.closest('#tools, #pause, #craft, #workbench')) return
+    if (evt.target.closest('#camera, #players, #sharing, #tools, #pause, #craft, #workbench')) return
     evt.preventDefault()
     for (const { identifier, clientX, clientY } of evt.changedTouches) {
       const touch = touches[identifier]
@@ -277,6 +296,7 @@ makeScene(gl).then(scene => {
     }
     playTime += elapsed
     if (!hunt && pad.toggle) flying = !flying
+    if (pad.camera) switchView()
     if (pad.jump) jump()
     gamepad.display(flying)
     onDrag(pad.lookX * delta * 0.36, pad.lookY * delta * 0.24)
@@ -296,25 +316,31 @@ makeScene(gl).then(scene => {
     quat.rotateX(Q, Q, rx)
 
     mat4.fromQuat(V, Q)
+    let position = third ? follow(player.eye, V, delta, width / height) : player.eye
 
     mat4.perspective(P, 60 * Math.PI / 180, width / height, 0.1, 1000)
 
     mat4.multiply(V, P, mat4.invert(V, V))
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     const action = playground && playground(pad, player.eye, Q, width / height, now)
+    if (action && position !== player.eye) action.camera = position
     if (scene.update(player.eye, player.feet, replay, action, playTime, ry + Math.PI)) {
       player = spawn()
+      position = player.eye
       if (playground) flying = true
       move.rotateY = playground ? 37 : 25
       move.rotateX = playground ? -21 : -12
     }
     replay = false
-    const position = player.eye
+    const avatar = position !== player.eye && {
+      feet: player.feet, eye: player.eye, seat, yaw: ry + Math.PI,
+      using: action?.mine || action?.build, burning: scene.blast?.mobs?.stats.burning > playTime
+    }
     if (scene.feedback) {
-      scene.feedback.update(playTime, position, pad.pad)
+      scene.feedback.update(playTime, player.eye, pad.pad)
       scene.feedback.shake(V)
     }
-    scene.draw(V, { light1Pos: position, light2Pos: [position[0] + 40, 100, position[2] + 30], eyePos: position })
+    scene.draw(V, { avatar, light1Pos: player.eye, light2Pos: [position[0] + 40, 100, position[2] + 30], eyePos: position })
     if (stream?.due(now)) stream.capture(canvas)
     updateWhenIdle()
 

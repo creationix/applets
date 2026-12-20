@@ -266,11 +266,28 @@ export function makeBlast (world, sound = () => {}) {
       lastMine = null
       return
     }
-    const { origin, direction, mine, plant, ignite } = input
+    const { origin, mine, plant, ignite, camera } = input
+    let { direction } = input
     const targetSources = input.pick || mine || (!plant && !ignite && input.material === undefined)
-    const hit = aim(origin, direction, targetSources && liquids.cells.size
+    const solid = targetSources && liquids.cells.size
       ? (x,y,z) => liquids.source(x,y,z) || occupied(x,y,z)
-      : occupied)
+      : occupied
+    if (camera) {
+      // Find the surface under the cursor, then cast again from the player's
+      // eyes. A camera peeking around a corner cannot reach through the wall.
+      const target = aim(camera, direction, solid)
+      const creature = mine && mobs.target(camera, direction, target)
+      let range = 24
+      if (creature) range = creature.limit
+      else if (target) {
+        const axis = target.p.findIndex((v,i) => v !== target.near[i])
+        if (axis >= 0) range = (Math.max(target.p[axis],target.near[axis])-camera[axis])/direction[axis]
+      }
+      const ray = Array.from(camera, (v,i) => v + direction[i]*(range+.001) - origin[i])
+      const length = Math.hypot(...ray)
+      if (length > .001) direction = ray.map(v => v/length)
+    }
+    const hit = aim(origin, direction, solid)
     // Keep attacking while held, without digging through a moving target.
     if (mine && !game.mining && mobs.interact(origin, direction, hit, now)) interacting = true
     if (interacting) {
