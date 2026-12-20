@@ -17,7 +17,7 @@ if (tv) {
   const guide = document.querySelector('#gamepad')
   pause.append(guide)
   style.textContent += `
-    #camera,#craft,#rebuild,#tools small,#tools>button[data-key]::before { display:none!important }
+    #camera,#craft,#pack,#tools small,#tools>button[data-key]::before { display:none!important }
     .playground #tools { display:flex; bottom:2vh; gap:.35vw; padding:.4vw; border-width:1px; border-radius:1vw }
     #tools>button { min-width:0; width:5.35vw; height:5.35vw; padding:.2vw; font-size:0; border-radius:.65vw; align-content:center }
     #tools>button svg,#tools>button .tile { width:3.5vw; height:3.5vw }
@@ -33,19 +33,24 @@ if (tv) {
   `
   const pad={index:0,id:'Android TV',connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({value:0,pressed:false}))}
   let connected=false
-  Object.defineProperty(navigator,'getGamepads',{value:()=>connected?[pad]:[]})
+  // Keep taps that start and end between rendered frames.
+  const pending = pad.buttons.map(() => [])
+  Object.defineProperty(navigator,'getGamepads',{value:()=>{
+    if (!connected) return []
+    pending.forEach((queue,i)=>{
+      if (queue.length) {
+        const down=queue.shift()
+        pad.buttons[i]={pressed:down,value:Number(down)}
+      }
+    })
+    return [pad]
+  }})
   window.tvButton=(i,down)=>{
-    if (i===9 || i===16) { if(down) back(); return }
-    if (pause.open && down) {
-      const list=[...pause.querySelectorAll('a,button')].filter(el=>el.offsetWidth)
-      const n=list.indexOf(document.activeElement)
-      if(i===12||i===13)list[(n+(i===12?-1:1)+list.length)%list.length].focus()
-      if(i===0)document.activeElement.click()
-      if(i===1)back()
-      return
-    }
+    if (i===16) { if(down) back(); return }
     connected=true
-    pad.buttons[i]={pressed:down,value:Number(down)}
+    const queue=pending[i]
+    const last=queue.length ? queue[queue.length-1] : pad.buttons[i].pressed
+    if (down!==last) queue.push(down)
   }
   window.tvAxes=axes=>{
     connected=true
@@ -54,6 +59,7 @@ if (tv) {
   }
   window.tvClear=()=>{
     pad.axes.fill(0)
+    for (const queue of pending) queue.length=0
     for(const b of pad.buttons){ b.value=0; b.pressed=false }
   }
 }

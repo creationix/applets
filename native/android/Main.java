@@ -89,10 +89,20 @@ public final class Main extends Activity {
     if (e.getDevice().getMotionRange(alt,e.getSource())!=null) return e.getAxisValue(alt);
     return -1;
   }
+  private int hat;
+  private void updateHat(int next) {
+    for(int i=0;i<4;i++) {
+      int mask=1<<i;
+      if (((hat^next)&mask)!=0) send("tvButton?.("+(12+i)+","+((next&mask)!=0)+")");
+    }
+    hat=next;
+  }
   private boolean pending;
   private final float[] axes = new float[6];
   public boolean dispatchGenericMotionEvent(MotionEvent e) {
     if (!e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.getDevice()==null) return super.dispatchGenericMotionEvent(e);
+    float x=e.getAxisValue(AXIS_HAT_X), y=e.getAxisValue(AXIS_HAT_Y);
+    updateHat((y<-.5?1:y>.5?2:0) | (x<-.5?4:x>.5?8:0));
     axes[0]=e.getAxisValue(AXIS_X); axes[1]=e.getAxisValue(AXIS_Y);
     axes[2]=e.getAxisValue(AXIS_Z); axes[3]=e.getAxisValue(AXIS_RZ);
     axes[4]=axis(e,AXIS_LTRIGGER,AXIS_BRAKE); axes[5]=axis(e,AXIS_RTRIGGER,AXIS_GAS);
@@ -107,6 +117,7 @@ public final class Main extends Activity {
   }
   public void onWindowFocusChanged(boolean focus) {
     super.onWindowFocusChanged(focus);
+    if (!focus) hat=0;
     if (!focus && view!=null) send("tvClear?.()");
   }
   protected void onPause() { view.onPause(); super.onPause(); }

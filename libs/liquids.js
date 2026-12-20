@@ -182,7 +182,17 @@ export function makeLiquids (world) {
       else wake(cell)
     }
   }
-  function step (flow, type, now, fire, feet, eye) {
+  function freezes (x,y,z,feet,eye,players) {
+    // Roll once per location when a shallow stream reaches cold ground.
+    const hash = Math.imul(x,73856093) ^ Math.imul(y,19349663) ^ Math.imul(z,83492791)
+    if (((hash ^ (hash >>> 13)) & 7) !== 0 || !world.solid(x,y-1,z)) return false
+    if (y < 24 && world.kindAt?.(x,y-1,z) !== blocks.snow.index &&
+        !horizontal.some(([a,,c]) => world.loaded(x+a,z+c) && world.kindAt?.(x+a,y,z+c) === blocks.snow.index)) return false
+    if (feet && overlapsPlayer(x,y,z,feet,eye)) return false
+    if (players) for (const p of players.values()) if (overlapsPlayer(x,y,z,p.feet,p.eye)) return false
+    return !touches(x,y,z,'lava')
+  }
+  function step (flow, type, now, fire, feet, eye, players) {
     if (!flow.queue.size || now < flow.next) return
     flow.next = now + flow.delay
     const batch = flow.queue.values()
@@ -218,14 +228,18 @@ export function makeLiquids (world) {
         world.place(x, y, z, blocks.stone.index)
         continue
       }
+      if (type === 'water' && !old && level <= 4 && freezes(x,y,z,feet,eye,players)) {
+        world.place(x,y,z,blocks.ice.index)
+        continue
+      }
       if (old?.level !== level) put(x, y, z, type, level, false)
       if (type === 'lava' && get(x, y, z)) {
         for (const [a, b, c] of neighbors) fire.ignite(x + a, y + b, z + c, now)
       }
     }
   }
-  function update (now, fire, feet, eye) {
-    step(water, 'water', now, fire, feet, eye)
+  function update (now, fire, feet, eye, players) {
+    step(water, 'water', now, fire, feet, eye, players)
     step(lava, 'lava', now, fire, feet, eye)
   }
   // Guests reconstruct unmodified ponds from the seed, just like terrain.

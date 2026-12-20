@@ -20,18 +20,19 @@ group('grass',.6,'shovel','soil')
 group('snow',.3,'shovel','dust')
 group('leaves fir',.2,'shears','soil')
 group('hay ruby tangerine lemon lime teal blue violet pink',.8,'shears','cloth')
+group('ice',.5,'pick','glass')
 group('glass roseTile starTile lantern aquaLamp',.3,null,'glass')
 export const materialSound = kind => profiles.get(kind)?.sound || 'rock'
 
 export function miningPlan (kind,gear,submerged=false,airborne=false) {
   const profile = profiles.get(kind)
-  if (!gear.survival || !profile) return { duration:gear.equipped.has('pick') ? 150 : 300, harvest:true }
+  if (!gear.survival || !profile) return { duration:gear.held === 'pick' ? 150 : 300, harvest:true }
   const { hardness,tool,needsPick } = profile
-  const equipped = gear.equipped.has(tool)
+  const equipped = gear.held === tool
   const harvest = !needsPick || equipped
   const multiplier = equipped ? (tool==='shears' ? 5 : 2) : 1
   const penalty = (submerged ? 5 : 1) * (airborne ? 5 : 1)
   // Round to 20 Hz game ticks. A hand can destroy rock but cannot harvest it.
   const ticks = Math.ceil(hardness*(harvest ? 30 : 100)*penalty/multiplier)
-  return { duration:Math.max(2,ticks)*50, harvest, tool:equipped ? tool : 'hand', preferred:tool }
+  return { duration:Math.max(2,ticks)*50, harvest, tool:gear.held || 'hand', preferred:tool }
 }

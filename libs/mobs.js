@@ -349,7 +349,8 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       if (now >= stats.swing) {
         stats.swing = now + 340
         nearest.angry = true
-        damage(nearest, gear.equipped.has('sword') ? 2 : 1, now)
+        damage(nearest, gear.held === 'sword' ? 2 : 1, now)
+        gear.wear(now)
       }
       return true
     }

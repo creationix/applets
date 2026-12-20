@@ -267,13 +267,14 @@ makeScene(gl).then(scene => {
     const delta = Math.min(100, elapsed)
     time = now
     if (playground && playground.blocked()) releaseKeys()
-    if (playground && playground.paused()) {
-      touch.clear()
-      window.requestAnimationFrame(render)
+    const pad = touch(gamepad.poll(now),now,flying)
+    if (!playground && pad.pause) {
+      location.href = document.querySelector('#pause a').href
       return
     }
-    const pad = touch(gamepad.poll(now),now,flying)
-    if (playground && playground.workbench(pad)) {
+    if (playground && playground.menu(pad)) {
+      gamepad.display(flying)
+      touch.clear()
       window.requestAnimationFrame(render)
       return
     }

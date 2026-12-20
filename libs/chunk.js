@@ -31,7 +31,7 @@ const vert = `#version 300 es
     int meta = int(data.w);
     int ni = (meta >> 16) & 7;
     int ns = 1-(ni & 1)*2;
-    uv = vec3((meta >> 11) & 31, (meta >> 6) & 31, meta & 63);
+    uv = vec3((meta >> 11) & 31, (meta >> 6) & 31, (meta & 63) | ((meta >> 15) & 64));
     normal = (ni&4)==4 ? vec3(0,0,ns) : (ni&2)==2 ? vec3(0,ns,0) : vec3(ns,0,0);
     elevation = data.y + offset.y + cameraY;
     position = data.xyz + offset;
@@ -195,7 +195,11 @@ export default async function makeWorld (gl, hunting, playground, seed) {
         return { buffer, count: vertices.length / 4 }
       })
       // A worker reply may predate placements queued during its mesh job.
-      for (const [bx, by, bz, , kind] of edits) {
+      for (const [bx, by, bz, radius, kind] of edits) {
+        if (radius === 0 && kind == null && (bx >> 4) === x && (bz >> 4) === z) {
+          kinds[(bx & 15) + (bz & 15) * 16 + by * 256] = 0
+          occupancy[(bx & 15) + (bz & 15) * 16] &= ~(1 << by)
+        }
         if (typeof kind === 'number' && (bx >> 4) === x && (bz >> 4) === z) {
           kinds[(bx & 15) + (bz & 15) * 16 + by * 256] = kind + 1
           occupancy[(bx & 15) + (bz & 15) * 16] |= 1 << by
@@ -305,6 +309,14 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     return column.kinds[(x & 15) + (z & 15) * 16 + y * 256] - 1
   }
   solid.step = (x,y,z) => playground && loaded(x,z) && kindAt(x,y,z) === kindsByName.stair.index
+  function melt (x,y,z) {
+    // Water can start flowing before the mesh worker returns.
+    const column = columns.get((x >> 4) + ',' + (z >> 4))
+    const i = (x & 15) + (z & 15) * 16
+    column.kinds[i + y * 256] = 0
+    column.occupancy[i] &= ~(1 << y)
+    edits.push([x,y,z,0])
+  }
   function place (x, y, z, kind, rotation) {
     // Reserve the new cell immediately so movement and rapid stacking see it.
     const column = columns.get((x >> 4) + ',' + (z >> 4))
@@ -328,6 +340,6 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     reset = true
     edits.length = 0
   }
-  const api = { cast:shadows && cast, get horizon () { return radius*16-12 }, waterVersion:0, draw, update, dispose, solid, columns, edits, rebuild, loaded, blocks, flammable, clearFuel, place, kindAt }
+  const api = { cast:shadows && cast, get horizon () { return radius*16-12 }, waterVersion:0, draw, update, dispose, solid, columns, edits, rebuild, loaded, blocks, flammable, clearFuel, place, melt, kindAt }
   return api
 }

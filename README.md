@@ -118,7 +118,7 @@ at once, including starter charges.
 In Survival, hold Mine on one block. Releasing or changing targets cancels
 the swing. Breaking uses material hardness, a 20 Hz tick and tool speeds
 adapted from [Minecraft breaking](https://minecraft.wiki/w/Breaking).
-The best crafted tool is used automatically. Stone and ore require a
+Select a tool in the hotbar to use it. Fire and empty slots mine by hand. Stone and ore require a
 pickaxe for drops. Underwater and airborne penalties each multiply time
 by five. Creative keeps tap mining at 0.3 seconds or 0.15 with a pickaxe.
 
@@ -142,11 +142,9 @@ and breath timers, time of day, mode, collected blocks, gems and equipped
 gear. Loose drops, lit or placed TNT, world flames and creatures are temporary.
 
 Scroll the mouse wheel to cycle through all nine hotbar items.
-Keys 1–3 select Mine, Pack and Fire. Creative uses 2 for TNT instead.
-Keys 4–9 select six build slots. In Survival these start empty. Open
+Keys 1–8 select configurable slots. Key 9 selects Fire. In Survival these start empty. Open
 your pack with E and assign collected materials to the active slot.
-Tap a selected slot again or press E on the keyboard to replace its block
-from the palette of 50 materials. Each slot remembers its choice. Right-click or tap a face to add a block there. The outline shows
+Tap a selected slot again or press E to choose a tool or block. Each slot remembers its choice. Right-click or tap a face to add a block there. The outline shows
 where it will go. The bottom rests against the clicked face, so clicking
 a wall mounts a barrel sideways. Furnaces and benches turn toward the camera
 in quarter turns around that face. Stack walls, add glass windows, then fly up to lay a roof.
@@ -170,16 +168,18 @@ Use Mine to remove mistakes. New wood can catch fire.
 - Gamepad — aim with the right stick. LB/RB (L1/R1) cycle through all nine
   hotbar items. RT (R2) mines regardless of selection. LT (L2) uses the
   selected tool or places a block. Y (Triangle) opens the
-  building palette. Navigate with the D-pad or left stick, press A to
-  assign the material or B to close. Hold View (Share) for 1.2 seconds
-  to rebuild the world.
+  pack. LB/RB choose the destination slot while the pack is open.
+  Navigate menus with the D-pad or left stick, press A to confirm or B
+  to close. Start opens pause. Hold View (Share) for 1.2 seconds to
+  open the rebuild confirmation.
 - XR — aim with the right hand. Right trigger mines or attacks. Right grip
   uses the selected item. Left trigger cycles forward through TNT, Fire and
   all building materials. Left grip cycles backward. Press X to copy the
   targeted block. Hold the right stick button for 1.2 seconds to rebuild.
 
-The Fire tool (3, gamepad LT with Fire selected or XR right grip with Fire selected) ignites wood, leaves and TNT.
-A flame on a nonflammable surface lasts one second without damaging the
+The Fire tool (9, gamepad LT with Fire selected or XR right grip with Fire selected) ignites wood, leaves and TNT.
+Fire melts snow and ice into water sources. Shallow flowing water can freeze beside snow or at elevation 24 and up.
+A flame on another nonflammable surface lasts one second without damaging the
 block. Touching the flame or a burning block ignites players and mobs.
 Wood fires spread to blocks sharing a face every 0.75 seconds. Burning wood
 lights touching TNT and burns away after about 3.5 seconds. Mining removes
@@ -243,7 +243,7 @@ creature you hurt gets angry. Anger lasts across mode changes until
 the mob dies or unloads. In Survival, enemies attack on sight and
 angry ones chase faster, pursue farther and recover sooner between attacks.
 When it flashes orange and shows an exclamation mark, sidestep its attack.
-Use Mine to fight (left click, tap with Mine selected, RT or XR right trigger).
+Use Mine to fight (left click, hold the Mine button, RT or XR right trigger).
 Keep aiming and hold to attack repeatedly. Hoppers take two hits and rams
 take three. At night masked bandits raise a sword before rushing you.
 They take three hits. Blue snappers patrol deep ponds, dive after swimmers
@@ -267,7 +267,7 @@ The closest simultaneous blast counts. Shields and hit immunity still apply.
 
 Mine logs or planks for wood and stone or cobblestone for stone. Walk over
 gems from defeated enemies to collect them. Rams also drop a gold chest.
-Walk into it to equip a missing upgrade, or get an extra gem if you have
+Walk into it to collect a missing upgrade, or get an extra gem if you have
 them all. Crafting uses gathered resources. Creative building stays unlimited.
 
 Open Craft with C, the on-screen mode button or gamepad X (Square).
@@ -287,7 +287,11 @@ crafting, use left trigger/grip to choose and the right trigger to craft.
 | Gem shield | 3 stone and 1 gem | Block a hit every seven seconds |
 | Loot magnet | 2 gems | Collect gems and chests within five blocks |
 
-Equipment activates automatically. Supplies and gear survive respawning.
+Shield and magnet are passive. Select a pickaxe, sword, axe, shovel or
+shears from your pack and assign it to a slot. In Survival, the number
+on the tool counts down from 64. Each completed block or successful
+attack costs one use. Craft a replacement after the tool breaks.
+Creative tools last indefinitely. Supplies and gear survive respawning.
 Rebuilding clears them.
 
 ### Sound credits

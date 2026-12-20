@@ -21,5 +21,11 @@ window.tvButton=(i,down)=>{
  if(i===0) (list[n]||list[0]).click()
  if(i===12||i===13)list[(n+(i===12?-1:1)+list.length)%list.length].focus()
 }
+let stick = 0
+window.tvAxes=axes=>{
+ const next=Math.abs(axes[1])>.6?Math.sign(axes[1]):0
+ if(next && next!==stick) window.tvButton(next>0?13:12,true)
+ stick=next
+}
 document.links[0].focus()
 </script></html>

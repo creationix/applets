@@ -1,19 +1,21 @@
-import { choices } from '../libs/gear.js'
+import { choices, handTools } from '../libs/gear.js'
 import { materials } from '../libs/materials.js'
 
 export function makeTools (gear, selected) {
   // TNT and fire precede the shared building palette.
-  const items = ['TNT', 'Fire', ...materials.map(m => m.name), 'Bucket']
-  const available = i => !gear.survival || items[i]==='Fire' || gear.count(items[i])>0
+  const items = ['TNT', 'Fire', ...materials.map(m => m.name), 'Bucket', ...handTools.map(r => r.name)]
+  const toolAt = i => handTools[i - materials.length - 3]?.id
+  const available = i => !!gear.durability[toolAt(i)] || !gear.survival || items[i]==='Fire' || gear.count(items[i])>0
   let filled = false
   let slot = Math.max(0,items.indexOf(selected)), cycling = 0, menuHeld = false, useHeld = false, mineHeld = false
   let pickHeld = false, blocked = false, resetStart
   if (!available(slot)) slot = 1
-  gear.selected = items[slot]
+  select(slot)
   function select (index) {
     slot = (index + items.length) % items.length
     filled = false
     gear.selected = items[slot]
+    gear.hold(toolAt(slot))
   }
   function pick (index) {
     const i = index==='tnt' ? 0 : index+2
@@ -63,6 +65,7 @@ export function makeTools (gear, selected) {
       }
     } else resetStart = undefined
     if (!available(slot)) select(1)
+    gear.hold(toolAt(slot))
     if (step) {
       let i = slot
       do { i = (i+step+items.length)%items.length } while (!available(i))
@@ -75,8 +78,8 @@ export function makeTools (gear, selected) {
       origin: movement.point([], m), direction: movement.ray(m),
       mine: mine && !blocked && !use, pick: copy ? pick : undefined,
       plant: place && slot === 0, ignite: place && slot === 1,
-      material: slot>=2 && slot<items.length-1 ? slot-2 : undefined,
-      bucket: gear.selected==='Bucket', filled, build: place && slot >= 2,
+      material: slot>=2 && slot<materials.length+2 ? slot-2 : undefined,
+      bucket: gear.selected==='Bucket', filled, build: place && slot >= 2 && !gear.held,
       swap (name) {
         select(items.indexOf(name))
         filled = name!=='Bucket'

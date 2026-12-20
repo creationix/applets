@@ -17,6 +17,10 @@ export function workbench (scene, release, capture) {
     row.onclick = () => {
       gear.cursor = i
       scene.unlockAudio()
+      if (gear.durability[recipe.id]) {
+        feedback.textContent = recipe.name+' is in your pack. Assign it to a slot to use it.'
+        return
+      }
       if (gear.status(recipe)==='Unlimited') {
         feedback.textContent = recipe.name+' is already unlimited in Creative.'
         return

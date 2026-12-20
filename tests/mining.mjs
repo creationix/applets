@@ -13,14 +13,17 @@ assert.equal(dig('stone').duration,7500)
 assert.equal(dig('stone').harvest,false)
 assert.equal(dig('dirt').duration,750)
 assert.equal(dig('oakLog').duration,3000)
-g.equipped.add('axe')
+g.durability.axe = 64
+g.hold('axe')
 assert.equal(dig('oakLog').duration,1500)
 assert.equal(dig('stone').duration,7500)
-g.equipped.add('pick')
+g.durability.pick = 64
+g.hold('pick')
 assert.equal(dig('stone').duration,1150)
 assert.equal(dig('stone').harvest,true)
 assert.equal(dig('dirt',true,true).duration,18750)
-g.equipped.add('shovel')
+g.durability.shovel = 64
+g.hold('shovel')
 assert.equal(dig('dirt').duration,400)
 const ray = {origin:[8.5,12,15.5],direction:[0,-1,0]}
 game.update(0,{...ray,mine:true})

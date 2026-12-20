@@ -1,7 +1,7 @@
 // Mesher for one 16×16×16 chunk. Corner AO is computed per unit face, then
 // greedy merging keeps a rectangle only while every face has the same AO.
 // Each vertex is x, y, z, and a float holding texture, UV, normal, and AO.
-// bits: texture 0-5, v 6-10, u 11-15, normal 16-18, ao 19-20
+// bits: texture 0-5 and 21, v 6-10, u 11-15, normal 16-18, ao 19-20
 
 export memory 32
 
@@ -71,7 +71,8 @@ data textures = [
   [61, 61, 61, 61, 61, 61],
   [62, 62, 62, 62, 62, 62],
   [63, 63, 63, 63, 63, 63],
-  [44, 44, 51, 44, 44, 44]
+  [44, 44, 51, 44, 44, 44],
+  [64, 64, 64, 64, 64, 64]
 ]
 
 // A slice walks a along the first face axis and b along the second.
@@ -92,9 +93,9 @@ data sides: *[6]Side = [
 export func chunk_ptr() -> u32 => chunk as u32
 export func mesh_ptr() -> u32 => mesh as u32
 
-func kind_of(voxel: u16) -> u32#50 {
+func kind_of(voxel: u16) -> u32#51 {
   let kind = (voxel >> 5) as u32 - 1
-  assert kind < 50
+  assert kind < 51
   return kind
 }
 
@@ -158,6 +159,7 @@ func vertex(q: Quad, far_a: bool, far_b: bool, ao: u32) -> Vertex {
   if q.cell & 0x20000 != 0 { u = w - u }
   if q.cell & 0x40000 != 0 { v = t - v }
   let low = (q.cell & 255) - 1
+  if low == 64 { low = 1 << 21 }
   if low == 16 { low = 1 << 23 | glass_edges(q.side, q.slice, q.a, q.b) }
   let meta = (low | v << 6 | u << 11 | q.side << 16 | ao << 19) to f32
   return (s, a, b, meta) when q.side < 2

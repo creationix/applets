@@ -339,7 +339,7 @@ export function makeCombatView (gl, game) {
         ctx.fillRect(0,74,420,46)
         ctx.fillStyle = '#ffdd95'
         ctx.font = 'bold 32px system-ui'
-        const count = gear.survival && gear.selected!=='Fire' ? ' ×'+gear.count(gear.selected) : ''
+        const count = gear.survival && gear.selected!=='Fire' ? gear.held ? ' · '+gear.durability[gear.held]+' left' : ' ×'+gear.count(gear.selected) : ''
         ctx.fillText('‹   '+gear.selected+count+'   ›',210,96,405)
       }
       let row = gear.selected ? 120 : 74
@@ -348,7 +348,7 @@ export function makeCombatView (gl, game) {
         ctx.fillRect(0,row,420,106)
         ctx.fillStyle = '#362038'
         ctx.font = 'bold 36px system-ui'
-        ctx.fillText(reward.icon+' '+reward.name+' equipped!',210,row+30,396)
+        ctx.fillText(reward.icon+' '+reward.name+(reward.uses ? ' in pack!' : ' equipped!'),210,row+30,396)
         ctx.font = 'bold 29px system-ui'
         ctx.fillText(reward.effect,210,row+76,398)
         row += 106

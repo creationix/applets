@@ -1,3 +1,5 @@
+import { handTools } from '../libs/gear.js'
+import { toolArt } from './tool-art.js'
 import { mouseLook } from './mouse.js'
 import { tileIcon } from '../libs/tiles.js'
 import { workbench } from './workbench.js'
@@ -7,25 +9,22 @@ import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
 export function controls (canvas, scene, drag) {
   document.body.classList.add('playground')
   const bar = document.getElementById('tools')
-  const mine = bar.querySelector('#mine')
-  const tnt = bar.querySelector('#tnt')
+  const pack = document.getElementById('pack')
   const fire = bar.querySelector('#fire')
   const hint = bar.querySelector('#tool-hint')
   const center = document.getElementById('aim')
-  const rebuild = bar.querySelector('#rebuild')
   const palette = bar.querySelector('#palette')
   const gear = scene.blast.gear
-  const materials = [...blocks,{name:'Bucket',symbol:'🪣'},{name:'TNT',symbol:'🧨'}]
-  const tntIcon = [...tnt.childNodes]
-  const available = item => gear.survival ? gear.count(item.name)>0 : item.name!=='TNT'
+  const materials = [...blocks, {name:'Bucket',symbol:'🪣'}, {name:'TNT',symbol:'🧨'},
+    ...handTools.map(r => ({name:r.name, symbol:r.icon, id:r.id}))]
+  const available = item => !gear.survival || (item.id ? !!gear.durability[item.id] : gear.count(item.name)>0)
   const empty = document.createElement('span')
   empty.className = 'empty-pack'
   empty.textContent = 'Empty pack · Hold Mine on a block and walk over the drop.'
   const options = () => [...palette.querySelectorAll('button:not([hidden])')]
   let shownMode, creativeSlots, survivalSlots
   let shownVersion = -1
-  const tools = [mine, tnt, fire]
-  const slots = ['Planks', 'Log', 'Glass', 'Stone', 'Water', 'Lava'].map(name => {
+  const slots = ['Pickaxe', 'TNT', 'Planks', 'Log', 'Glass', 'Stone', 'Water', 'Lava'].map(name => {
     const button = document.createElement('button')
     button.type = 'button'
     button.setAttribute('aria-controls', 'palette')
@@ -33,7 +32,7 @@ export function controls (canvas, scene, drag) {
     icon.className = 'tile'
     const label = document.createElement('span')
     button.append(icon, label)
-    bar.insertBefore(button, rebuild)
+    bar.insertBefore(button, fire)
     return { button, icon, label, material: materials.findIndex(m => m.name === name) }
   })
   let active = 0
@@ -51,7 +50,7 @@ export function controls (canvas, scene, drag) {
     }
     tile(slot.icon, index)
     slot.label.textContent = materials[index].name
-    slot.button.title = materials[index].name + ' · Select again to change block'
+    slot.button.title = materials[index].name + ' · Select again to change item'
   }
   let cursor = 0
   function pointAtMaterial (index) {
@@ -63,7 +62,7 @@ export function controls (canvas, scene, drag) {
     button.classList.add('cursor')
     button.scrollIntoView({ block: 'nearest' })
   }
-  function showPalette (show) {
+  function showPalette (show, keepCursor = false) {
     if (!show && !palette.hidden) {
       // Clicking a hotbar slot can also close the pack or open another menu.
       queueMicrotask(() => {
@@ -71,9 +70,11 @@ export function controls (canvas, scene, drag) {
       })
     }
     palette.hidden = !show
+    pack.setAttribute('aria-expanded',String(show))
     slots[active].button.setAttribute('aria-expanded', String(show))
     if (show) {
-      cursor = Math.max(0,options().indexOf(palette.children[slots[active].material]))
+      palette.dataset.slot = 'Slot ' + (active + 1) + ' / ' + slots.length + (padMode ? ' · LB/RB to switch' : '')
+      if (!keepCursor) cursor = Math.max(0,options().indexOf(palette.children[slots[active].material]))
       if (padMode) pointAtMaterial(cursor)
       for (let i = 0; i < palette.children.length; i++) {
         palette.children[i].setAttribute('aria-pressed', String(i === slots[active].material))
@@ -85,6 +86,7 @@ export function controls (canvas, scene, drag) {
   function tile (el, index) {
     const { faces, liquid, symbol } = materials[index]
     el.textContent = symbol || ''
+    if (materials[index].id) el.innerHTML = toolArt(materials[index].id)
     if (symbol) {
       el.className = 'empty-slot'
       el.style.cssText = ''
@@ -120,7 +122,7 @@ export function controls (canvas, scene, drag) {
   palette.appendChild(empty)
   const selected = () => materials[slots[active].material]
   let touchHint
-  let tool = 'mine'
+  let tool = 'build'
   let pointer, tap, reset = false, padMode = false
   let x = 0, y = 0
   function select (name) {
@@ -130,47 +132,43 @@ export function controls (canvas, scene, drag) {
       button.setAttribute('aria-pressed', String(tool === 'build' && active === i))
       button.setAttribute('aria-expanded', 'false')
     })
-    mine.setAttribute('aria-pressed', String(tool === 'mine'))
-    tnt.setAttribute('aria-pressed', String(tool === 'tnt'))
     fire.setAttribute('aria-pressed', String(tool === 'fire'))
     touchHint = {
-      mine: 'Hold to mine · Tap to fight or pet',
       build: (selected()?.name || 'Choose an item') + (selected()?.liquid
         ? ' · Tap to pour'
         : ' · Tap a face to place · Tap slot again to swap'),
-      tnt: 'Place TNT · Use Fire to light it',
       fire: 'Light wood or TNT · Other blocks burn for 1 second'
     }[name]
     updateHint()
   }
-  const pick = mine.querySelector('svg').cloneNode(true)
-  pick.id = 'pick'
-  document.body.appendChild(pick)
-  let swing
-  const quickbar = [...tools, ...slots.map(slot => slot.button)]
+  const swingArt = document.createElement('div')
+  swingArt.id = 'swing-art'
+  document.body.appendChild(swingArt)
+  let swing, lastArt
+  const quickbar = [...slots.map(slot => slot.button), fire]
   function selectItem (index) {
-    if (gear.survival && index===1) {
-      release()
-      selectSlot(active)
-      showPalette(true)
-    } else if (index < tools.length) select(tools[index].id)
-    else selectSlot(index - tools.length)
+    if (index === slots.length) select('fire')
+    else selectSlot(index)
   }
+  function togglePack () {
+    if (!palette.hidden) return closePalette()
+    release()
+    selectSlot(active)
+    showPalette(true)
+  }
+  pack.onclick = togglePack
   function pickItem (index) {
-    if (index==='tnt') {
-      if (!gear.survival) return select('tnt')
-      index = materials.length-1
-    }
+    if (index === 'tnt') index = blocks.length + 1
     if (!available(materials[index])) return
     const match = slots.findIndex(slot => slot.material === index)
     if (match < 0) assign(slots[active], index)
     selectSlot(match < 0 ? active : match)
   }
-  function cycleItem (step) {
-    const index = tool === 'build' ? tools.length + active : tools.findIndex(button => button.id === tool)
+  function cycleItem (step, includeEmpty = false) {
+    const index = tool === 'build' ? active : slots.length
     for (let n=1;n<=quickbar.length;n++) {
       const next = (index+step*n+quickbar.length)%quickbar.length
-      if (gear.survival && (next===1 || (next>=3 && slots[next-3].material===undefined))) continue
+      if (gear.survival && !includeEmpty && slots[next] && slots[next].material===undefined) continue
       selectItem(next)
       return
     }
@@ -211,7 +209,7 @@ export function controls (canvas, scene, drag) {
   const hosted = !!scene.coop
   function updateReset () {
     const display = hosted || scene.coop?.players.size ? 'none' : ''
-    if (restart.style.display !== display) restart.style.display = rebuild.style.display = display
+    if (restart.style.display !== display) restart.style.display = display
   }
   updateReset()
   let desktop = matchMedia('(any-pointer:fine)').matches
@@ -268,7 +266,6 @@ export function controls (canvas, scene, drag) {
     reset = true
     closePause()
   }
-  rebuild.onclick = () => openPause(true)
   mouse.display()
   document.addEventListener('mousemove', e => {
     if (!locked() || pause.open || bench.dialog.open || !palette.hidden) return
@@ -289,14 +286,7 @@ export function controls (canvas, scene, drag) {
       else openPause()
       return
     }
-    if (e.code === 'KeyE') {
-      if (palette.hidden) {
-        release()
-        selectSlot(active)
-        showPalette(true)
-      } else closePalette()
-      return
-    }
+    if (e.code === 'KeyE') return togglePack()
     if (!palette.hidden) return
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)
     if (digit) selectItem(Number(digit[1]) - 1)
@@ -311,20 +301,12 @@ export function controls (canvas, scene, drag) {
       if (shownMode===true) survivalSlots=slotNames()
       if (shownMode===false) creativeSlots=slotNames()
       shownMode = gear.survival
-      if (shownMode) {
-        const pack = document.createElement('span')
-        pack.className = 'empty-slot'
-        pack.textContent = '🎒'
-        tnt.replaceChildren(pack,'Pack')
-      }
-      else tnt.replaceChildren(...tntIcon)
       const names = shownMode ? survivalSlots : creativeSlots
       slots.forEach((slot,i)=>{
         const index=materials.findIndex(m=>m.name===names[i] && available(m))
         assign(slot,index<0 ? undefined : index)
         slot.filled = !!saved?.filled?.[i] && !!materials[index]?.liquid
       })
-      if (tool==='tnt' && shownMode) select('mine')
     }
     for (const slot of slots) {
       if (slot.material!==undefined && !available(materials[slot.material])) assign(slot,undefined)
@@ -333,11 +315,11 @@ export function controls (canvas, scene, drag) {
   refreshSlots()
   selectItem(quickbar[saved?.item] ? saved.item : 0)
   read.selection = () => ({
-    item:tool==='build' ? tools.length+active : tools.findIndex(button=>button.id===tool),
+    item:tool==='build' ? active : slots.length,
     survivalSlots:shownMode ? slotNames() : survivalSlots,
     creativeSlots:shownMode ? creativeSlots : slotNames(), filled:slots.map(s=>s.filled)
   })
-  tools.forEach((button,i)=>{ button.onclick = () => selectItem(i) })
+  fire.onclick = () => select('fire')
   canvas.oncontextmenu = e => e.preventDefault()
   function point (e) {
     x = e.clientX * 2 / canvas.clientWidth - 1
@@ -363,7 +345,7 @@ export function controls (canvas, scene, drag) {
       if (e.button === 1) tap = { action: 'pick', x: 0, y: 0 }
       if (e.button === 0) mining = true
       if (e.button === 2 && tool === 'build' && selected()?.kind!==undefined) repeatAt = performance.now() + 350
-      if (e.button === 0 || (e.button === 2 && tool !== 'mine')) {
+      if (e.button === 0 || e.button === 2) {
         tap = { action: e.button === 0 ? 'mine' : tool, x: 0, y: 0, material: slots[active].material }
       }
       return
@@ -404,8 +386,29 @@ export function controls (canvas, scene, drag) {
 
   const direction = vec3.create()
   read.pause = () => openPause()
-  read.paused = () => pause.open
-  read.workbench = bench.handle
+  read.menu = pad => {
+    if (!padMode && (pad.pause || pad.reset || pad.craft || pad.navigate || pad.confirm || pad.cancel)) {
+      padMode = true
+      updateHint()
+    }
+    if (pause.open) {
+      if (pad.pause || pad.cancel) closePause()
+      else if (pad.navigate || pad.confirm) {
+        const items = [...pause.querySelectorAll('a,button')].filter(el => !el.disabled && el.getClientRects().length)
+        const i = items.indexOf(document.activeElement)
+        if (i < 0) resume.focus()
+        else if (pad.navigate) items[(i + Math.sign(pad.navigate) + items.length) % items.length].focus()
+        else items[i].click()
+      }
+      return true
+    }
+    if (pad.pause || (pad.reset && !hosted && !scene.coop?.players.size)) {
+      if (bench.dialog.open) bench.toggle()
+      openPause(pad.reset)
+      return true
+    }
+    return bench.handle(pad)
+  }
   read.blocked = () => pause.open || bench.dialog.open || !palette.hidden
   return read
   function read (pad, origin, rotation, aspect, now) {
@@ -414,45 +417,54 @@ export function controls (canvas, scene, drag) {
       refreshSlots()
       shownVersion = gear.version
       document.body.classList.toggle('survival',gear.survival)
-      function badge (button,name) {
-        if (gear.survival && name) button.dataset.count = gear.count(name)
+      function badge (button,item) {
+        if (gear.survival && item) button.dataset.count = item.id ? gear.durability[item.id] : gear.count(item.name)
         else delete button.dataset.count
       }
-      for (const slot of slots) badge(slot.button,materials[slot.material]?.name)
+      for (const slot of slots) badge(slot.button,materials[slot.material])
       for (const [i,item] of materials.entries()) {
         palette.children[i].hidden = !available(item)
-        badge(palette.children[i],item.name)
+        badge(palette.children[i],item)
       }
       empty.hidden = !!options().length
+      if (!palette.hidden && padMode) {
+        palette.querySelector('.cursor')?.classList.remove('cursor')
+        pointAtMaterial(cursor)
+      }
       updateHint()
       document.getElementById('craft').textContent = gear.survival ? 'Survival · C' : 'Creative · C'
-    }
-    const motion = scene.blast.mining || (scene.blast.mobs.stats.swing > scene.blast.now)
-    if (motion !== swing) {
-      swing = motion
-      pick.classList.toggle('swing', !!swing)
     }
     if (!padMode && (pad.mine || pad.use || pad.step || pad.inventory || pad.lookX || pad.lookY)) {
       padMode = true
       updateHint()
     }
-    if (pad.step) cycleItem(pad.step)
-    if (pad.inventory) {
-      const open = palette.hidden
-      if (open) {
-        release()
-        selectSlot(active)
-        showPalette(true)
-      } else closePalette()
+    if (pad.step) {
+      if (palette.hidden) cycleItem(pad.step, true)
+      else {
+        selectSlot((active + pad.step + slots.length) % slots.length)
+        showPalette(true, true)
+      }
     }
+    if (pad.inventory) togglePack()
     if (!palette.hidden) {
       if (pad.navigate) pointAtMaterial(cursor + (options().length<5 ? Math.sign(pad.navigate) : pad.navigate))
       if (pad.confirm) options()[cursor]?.click()
       if (pad.cancel) closePalette()
     }
+    gear.hold(tool === 'build' ? selected()?.id : undefined)
+    const motion = scene.blast.mining || (scene.blast.mobs.stats.swing > scene.blast.now)
+    const art = gear.held || 'hand'
+    if (lastArt !== art) {
+      swingArt.innerHTML = toolArt(art)
+      lastArt = art
+    }
+    if (motion !== swing) {
+      swing = motion
+      swingArt.classList.toggle('swing', !!swing)
+    }
     if (pad.use || pad.mine) scene.unlockAudio()
     center.hidden = (!pad.touch && !padMode && !locked()) || !palette.hidden
-    if (reset || pad.reset) {
+    if (reset) {
       showPalette(false)
       reset = false
       pointer = tap = null
@@ -470,7 +482,7 @@ export function controls (canvas, scene, drag) {
     const action = { origin, direction,
       material: tap?.action === 'build' ? tap.material : tool === 'build' && palette.hidden ? slots[active].material : undefined,
       build: repeating || use === 'build', mine: mining || pad.mine || use === 'mine' || pointer?.digging,
-      plant: use === 'tnt', ignite: use === 'fire' }
+      ignite: use === 'fire' }
     if (tool==='build') {
       const slot = slots[active]
       const item = materials[action.material]
@@ -491,7 +503,7 @@ export function controls (canvas, scene, drag) {
     }
     if (use === 'pick') action.pick = pickItem
     if (drop) {
-      action.drop = tool==='build' ? selected() : tool
+      action.drop = tool==='build' ? selected() : undefined
       if (action.drop?.symbol) action.drop = action.drop.name==='TNT' ? 'tnt' : undefined
     }
     drop = false

@@ -36,16 +36,21 @@
 }
 @end
 
-@interface Delegate : UIResponder <UIApplicationDelegate>
+@interface SceneDelegate : UIResponder <UIWindowSceneDelegate>
 @property (strong,nonatomic) UIWindow *window;
 @end
-@implementation Delegate
-- (BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)opts {
-    self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
+@implementation SceneDelegate
+- (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session
+  options:(UISceneConnectionOptions *)options {
+    self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
     self.window.rootViewController = [Craft new];
     [self.window makeKeyAndVisible];
-    return YES;
 }
+@end
+
+@interface Delegate : UIResponder <UIApplicationDelegate>
+@end
+@implementation Delegate
 @end
 int main(int argc, char **argv) {
     @autoreleasepool { return UIApplicationMain(argc, argv, nil, NSStringFromClass(Delegate.class)); }

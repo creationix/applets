@@ -1,3 +1,5 @@
+import { blocks } from './blocks.js'
+
 // Fire advances one face at a time. The same six neighbors can light a fuse.
 const steps = [[1,0,0], [-1,0,0], [0,1,0], [0,-1,0], [0,0,1], [0,0,-1]]
 const key = (x, y, z) => x + ',' + y + ',' + z
@@ -27,6 +29,14 @@ export function makeFire (world, charges, sound, liquids) {
   let nextTick = 0
 
   function ignite (x, y, z, now, face) {
+    if (liquids && world.melt && y>0 && y<32 && world.loaded(x,z)) {
+      const kind = world.kindAt(x,y,z)
+      if (kind === blocks.snow.index || kind === blocks.ice.index) {
+        world.melt(x,y,z)
+        liquids.pour(x,y,z,'water')
+        return true
+      }
+    }
     // A surface flame cannot spread to other blocks.
     const surface = world.flammable?.(x, y, z) ? null : face
     if (surface === undefined || flames.size >= fireLimit) return false

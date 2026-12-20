@@ -281,7 +281,7 @@ export function makeBlast (world, sound = () => {}) {
         }
         if (game.mining && distance(p, game.mining.p) <= blastRadius) game.mining = null
       }
-      liquids.update(now, fire, feet, eye)
+      liquids.update(now, fire, feet, eye, game.coop?.players)
       fire.update(now)
     }
     // Resolve live local and co-op blasts together before fire contact.
@@ -315,7 +315,7 @@ export function makeBlast (world, sound = () => {}) {
       game.mining = game.target = null
       return
     }
-    if (game.mining && game.mining.survival!==gear.survival) game.mining = null
+    if (game.mining && (game.mining.survival!==gear.survival || game.mining.held!==gear.held)) game.mining = null
     if (game.mining && !gear.survival && now-game.mining.start>=game.mining.duration) {
       finishMining(now)
       return
@@ -446,7 +446,7 @@ export function makeBlast (world, sound = () => {}) {
       const kind = charge || source ? undefined : world.kindAt?.(...p)
       const airborne = feet && feet[1]%1!==0 && !mobs.stats.swimming
       const plan = miningPlan(kind,gear,eye && liquids.underwater(eye),airborne)
-      game.mining = { p,start:now,nextTap:now+350,kind,source,charge:!!charge,survival:gear.survival,...plan }
+      game.mining = { p,held:gear.held,start:now,nextTap:now+350,kind,source,charge:!!charge,survival:gear.survival,...plan }
       sound('tap',materialSound(kind))
     }
   }
@@ -464,6 +464,7 @@ export function makeBlast (world, sound = () => {}) {
     if (gear.survival && item && harvest) {
       toss(item,p.map(n=>n+.5),[0,.35,0],now,charge ? 'TNT' : item.name)
     } else if (harvest && !charge) gear.mine(kind,now)
+    gear.wear(now)
     command(charge ? 'recover' : 'mine',p)
     burst(p,now,false,materialSound(kind))
   }

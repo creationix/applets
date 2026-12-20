@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { makeMovement } from '../xr/movement.js'
 import { makeTools } from '../xr/tools.js'
-import { makeGear } from '../libs/gear.js'
+import { choices, makeGear } from '../libs/gear.js'
 
 const matrix = [1,0,0,0, 0,1,0,0, 0,0,1,0, 2,1.6,3,1]
 const pose = { transform: { matrix } }
@@ -66,7 +66,7 @@ assert.equal(read(), null)
 left[5] = null
 right[0] = press
 read()
-assert.ok(gear.equipped.has('pick'))
+assert.equal(gear.status(choices[0]),'Unlimited')
 left[5] = press
 read()
 assert.equal(read().mine, false)

@@ -123,7 +123,7 @@ export function touchControls (canvas, playground, scene) {
   read.clear=clear
   return read
   function read (pad,now,flight) {
-    if (active && (pad.x || pad.z || pad.lookX || pad.lookY || pad.mine || pad.use || pad.jump || pad.inventory || pad.craft)) mode(false)
+    if (active && (pad.x || pad.z || pad.lookX || pad.lookY || pad.mine || pad.use || pad.jump || pad.inventory || pad.craft || pad.pause || pad.step || pad.navigate || pad.confirm || pad.cancel || pad.camera)) mode(false)
     if (!active) return pad
     if (playground?.blocked()) clear()
     if (flight!==flying) {

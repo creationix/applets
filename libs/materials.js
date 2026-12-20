@@ -40,6 +40,6 @@ for (const [name,faces] of [['Snow',blocks.snow],['Basalt',blocks.basalt],
   ['Teal',blocks.teal],
   ['Blue',blocks.blue],
   ['Violet',blocks.violet],
-  ['Pink',blocks.pink], ['Step',blocks.stair]]) {
+  ['Pink',blocks.pink], ['Step',blocks.stair], ['Ice',blocks.ice]]) {
   materials.push({ name, faces, kind: faces.index })
 }

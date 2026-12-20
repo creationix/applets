@@ -89,6 +89,11 @@ extraTiles.push(
   ...[0xce2738,0xe87523,0xf0c52b,0x76b630,0x20b7b7,0x315dc2,0x8742bf,0xe16eaa]
     .map(rgb => tile((x,y,n) => shade(rgb,n*.55-10+((x+y)&1)*5)))
 )
+extraTiles.push(tile((x,y,n) => {
+  const streak = (x + y) % 16
+  if (streak === 4 || (streak === 7 && x < 8)) return 0xd5fcff
+  return shade(x===0 || y===15 ? 0x579ac9 : 0x82c4ec, n*.38)
+}))
 const icons = new Map()
 export function tileIcon (layer) {
   if (!icons.has(layer)) {
