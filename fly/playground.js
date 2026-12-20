@@ -9,12 +9,35 @@ export function controls (canvas, scene, drag) {
   const fire = bar.querySelector('#fire')
   const hint = bar.querySelector('small')
   const center = document.getElementById('aim')
-  const build = bar.querySelector('#build')
+  const rebuild = bar.querySelector('#rebuild')
   const palette = bar.querySelector('#palette')
-  let material = 0
+  const tools = [mine, tnt, fire]
+  const slots = ['Planks', 'Log', 'Glass', 'Stone', 'Cobble', 'Grass'].map(name => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.setAttribute('aria-controls', 'palette')
+    const icon = document.createElement('span')
+    icon.className = 'tile'
+    const label = document.createElement('span')
+    button.append(icon, label)
+    bar.insertBefore(button, rebuild)
+    return { button, icon, label, material: materials.findIndex(m => m.name === name) }
+  })
+  let active = 0
+  function assign (slot, index) {
+    slot.material = index
+    tile(slot.icon, index)
+    slot.label.textContent = materials[index].name
+    slot.button.title = materials[index].name + ' · Select again to change block'
+  }
   function showPalette (show) {
     palette.hidden = !show
-    build.setAttribute('aria-expanded', String(show))
+    slots[active].button.setAttribute('aria-expanded', String(show))
+    if (show) {
+      for (let i = 0; i < palette.children.length; i++) {
+        palette.children[i].setAttribute('aria-pressed', String(i === slots[active].material))
+      }
+    }
     hint.hidden = show
   }
   function tile (el, index) {
@@ -24,12 +47,8 @@ export function controls (canvas, scene, drag) {
     el.style.backgroundImage = texture === 32 ? 'repeating-conic-gradient(#548443 0 25%,#3c7139 0 50%)' : ''
     el.style.backgroundSize = texture === 32 ? '10px 10px' : ''
   }
-  function choose (index) {
-    material = (index + materials.length) % materials.length
-    tile(build.firstElementChild, material)
-    for (let i = 0; i < palette.children.length; i++) {
-      palette.children[i].setAttribute('aria-pressed', String(i === material))
-    }
+  function selectSlot (index) {
+    active = index
     select('build')
   }
   for (const [i, { name }] of materials.entries()) {
@@ -38,7 +57,10 @@ export function controls (canvas, scene, drag) {
     icon.className = 'tile'
     tile(icon, i)
     button.append(icon, name)
-    button.onclick = () => choose(i)
+    button.onclick = () => {
+      assign(slots[active], i)
+      select('build')
+    }
     palette.appendChild(button)
   }
   let tool = 'mine'
@@ -47,13 +69,16 @@ export function controls (canvas, scene, drag) {
   function select (name) {
     tool = name
     showPalette(false)
-    build.setAttribute('aria-pressed', String(tool === 'build'))
+    slots.forEach(({ button }, i) => {
+      button.setAttribute('aria-pressed', String(tool === 'build' && active === i))
+      button.setAttribute('aria-expanded', 'false')
+    })
     mine.setAttribute('aria-pressed', String(tool === 'mine'))
     tnt.setAttribute('aria-pressed', String(tool === 'tnt'))
     fire.setAttribute('aria-pressed', String(tool === 'fire'))
     hint.textContent = {
       mine: 'Tap to mine · Hold to dig',
-      build: materials[material].name + ' · Tap a face to place',
+      build: materials[slots[active].material].name + ' · Tap a face to place · Tap slot again to swap',
       tnt: 'Place TNT · Use Mine or Fire to light it',
       fire: 'Tap wood or TNT to light it'
     }[name]
@@ -62,23 +87,35 @@ export function controls (canvas, scene, drag) {
   pick.id = 'pick'
   document.body.appendChild(pick)
   let swing
-  choose(0)
+  const quickbar = [...tools, ...slots.map(slot => slot.button)]
+  quickbar.forEach((button, i) => {
+    button.dataset.key = i + 1
+    button.setAttribute('aria-keyshortcuts', String(i + 1))
+  })
+  slots.forEach((slot, i) => {
+    assign(slot, slot.material)
+    slot.button.onclick = () => {
+      const open = tool === 'build' && active === i && palette.hidden
+      selectSlot(i)
+      if (open) showPalette(true)
+    }
+  })
   select('mine')
-  build.onclick = () => {
-    const open = palette.hidden
-    select('build')
-    showPalette(open)
-  }
-  mine.onclick = () => select('mine')
-  tnt.onclick = () => select('tnt')
-  fire.onclick = () => select('fire')
-  bar.querySelector('#rebuild').onclick = () => { reset = true }
+  for (const button of tools) button.onclick = () => select(button.id)
+  rebuild.onclick = () => { reset = true }
   window.addEventListener('keydown', e => {
-    if (e.repeat) return
-    if (e.code === 'Digit1') select('mine')
-    if (e.code === 'Digit2') select('tnt')
-    if (e.code === 'Digit3') select('fire')
-    if (e.code === 'Digit4') build.click()
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)
+    if (digit) {
+      const index = Number(digit[1]) - 1
+      if (index < tools.length) select(tools[index].id)
+      else selectSlot(index - tools.length)
+    }
+    if (e.code === 'KeyB') {
+      const open = palette.hidden
+      select('build')
+      showPalette(open)
+    }
     if (e.code === 'Escape') showPalette(false)
     if (e.code === 'KeyR') reset = true
   })
@@ -130,9 +167,13 @@ export function controls (canvas, scene, drag) {
       swing = scene.blast.mining
       pick.classList.toggle('swing', !!swing)
     }
-    if (pad.cycle) choose(material + pad.cycle)
+    if (pad.cycle) selectSlot((active + pad.cycle + slots.length) % slots.length)
+    if (pad.swap) {
+      assign(slots[active], (slots[active].material + 1) % materials.length)
+      select('build')
+    }
     if (pad.build && (tool !== 'build' || !palette.hidden)) select('build')
-    if (pad.mine || pad.ignite || pad.plant || pad.build || pad.cycle || pad.lookX || pad.lookY) padMode = true
+    if (pad.mine || pad.ignite || pad.plant || pad.build || pad.cycle || pad.swap || pad.lookX || pad.lookY) padMode = true
     if (pad.mine || pad.ignite || pad.plant || pad.build) scene.unlockAudio()
     center.hidden = !padMode
     if (reset || pad.reset) {
@@ -147,7 +188,7 @@ export function controls (canvas, scene, drag) {
     vec3.normalize(direction, direction)
     vec3.transformQuat(direction, direction, rotation)
     const action = { origin, direction,
-      material: tool === 'build' && palette.hidden ? material : undefined,
+      material: tool === 'build' && palette.hidden ? slots[active].material : undefined,
       build: pad.build || tap === 'build', mine: pad.mine || tap === 'mine' || pointer?.digging,
       plant: pad.plant || tap === 'tnt', ignite: pad.ignite || tap === 'fire' }
     tap = null

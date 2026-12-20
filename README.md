@@ -63,15 +63,17 @@ four and five blocks away lights in place. The bottom layer stays intact.
 No player damage. Buildings and terrain edits survive trips out of view.
 Rebuild or reloading the page clears them.
 
-Select Build (4) to open the palette of 16 unlimited materials. Pick a
-block, then click or tap a face to add a block there. The outline shows
+Keys 1–3 select Mine, TNT and Fire. Keys 4–9 select six build slots.
+Tap a selected slot again or press B on the keyboard to replace its block
+from the palette of 16 unlimited materials. Each slot keeps its choice
+until you reload. Click or tap a face to add a block there. The outline shows
 where it will go. Stack walls, add glass windows, then fly up to lay a roof.
 Use Mine to remove mistakes. New wood can catch fire.
 
 - Mouse or touch — select a tool, then tap a block. Drag to look.
   Right-click places TNT. Use Rebuild or R to start over.
-- Gamepad — aim with the right stick. D-pad left/right changes
-  material and D-pad up places a block. RB mines, LB places TNT and X rebuilds.
+- Gamepad — aim with the right stick. D-pad left/right switches slots,
+  down cycles the selected material and up places a block. RB mines, LB places TNT and X rebuilds.
 - XR — aim with the right hand. X/Y change material and left grip builds.
   Right trigger mines, left trigger places
   TNT and B rebuilds.

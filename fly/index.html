@@ -247,13 +247,25 @@
       display: grid;
       justify-items: center;
       gap: 2px;
-      min-width: 78px;
-      padding: 5px 8px;
+      min-width: 72px;
+      padding: 6px 3px;
+      font-size: 13px;
       font: inherit;
       background: #33434e;
       color: white;
       border: 2px solid transparent;
       border-radius: 10px;
+    }
+    #tools > button { position: relative; }
+    #tools > button[data-key]::before {
+      content: attr(data-key);
+      position: absolute;
+      left: 1px;
+      top: 1px;
+      background: #111e28;
+      border-radius: 5px;
+      padding: 1px 4px;
+      font: bold 12px system-ui;
     }
     #tools button[aria-pressed=true] {
       background: #68401b;
@@ -291,14 +303,23 @@
       background: white;
       box-shadow: 0 0 0 2px #0009;
     }
-    @media (max-width: 660px), (max-height: 420px) {
+    @media (max-width: 1180px), (max-height: 420px) {
       .playground.touch #tools { top: max(8px, env(safe-area-inset-top)); bottom: auto; }
       .playground.touch #tools small { display: none; }
       .playground.touch #palette { top: calc(100% + 6px); bottom: auto; }
+    }
+    @media (max-width: 810px), (max-height: 420px) {
       .playground #tools { gap: 3px; padding: 4px; }
       #tools .tile { width: 26px; height: 26px; }
-      #tools button { min-width: min(17vw,62px); font-size: 12px; padding: 3px; }
+      #tools button { min-width: 0; width: min(9vw,68px); font-size: 11px; padding: 4px 0; }
       #tools svg { width: 28px; height: 28px; }
+      #tools > button[data-key]::before { font-size: 10px; padding: 0 2px; }
+    }
+    @media (max-width: 620px) {
+      .playground #tools { display: grid; grid-template-columns: repeat(5, 1fr); }
+      #tools > button { width: min(18vw, 68px); }
+      #palette:not([hidden]) { max-height: calc(100dvh - 160px); }
+      #tools small { font-size: 10px; }
     }
 
     #update {
@@ -328,7 +349,6 @@
         <path stroke="#daffff" stroke-width="2" d="M10 4L17 4L22 7L27 13"/>
       </svg>Mine
     </button>
-    <button id="build" type="button" aria-controls="palette" aria-expanded="false"><span class="tile"></span>Build</button>
     <div id="palette" role="group" aria-label="Building materials" hidden></div>
     <button id="tnt" type="button">
       <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -362,8 +382,9 @@
     <span class="blast-action"><kbd>RB</kbd> Mine</span>
     <span class="blast-action"><kbd>X</kbd> Rebuild</span>
     <span class="blast-action"><kbd>B</kbd> Fire</span>
-    <span class="blast-action"><kbd>◀▶</kbd> Block</span>
+    <span class="blast-action"><kbd>◀▶</kbd> Slot</span>
     <span class="blast-action"><kbd>▲</kbd> Build</span>
+    <span class="blast-action"><kbd>▼</kbd> Swap</span>
   </aside>
   <div id="arrows">
     <div id="up">⥣</div>
