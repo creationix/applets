@@ -83,10 +83,10 @@ export function makeBlast (world, sound = () => {}) {
   const debris = []
   const fragments = []
   const fire = makeFire(world, charges, sound)
-  const game = { flames: fire.flames, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
+  const game = { columnReady: fire.columnReady, flames: fire.flames, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
   let lastMine = null
   function reset () {
-    fire.flames.clear()
+    fire.reset()
     charges.length = debris.length = fragments.length = 0
     game.mining = game.target = game.preview = null
     lastMine = null

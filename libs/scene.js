@@ -23,7 +23,7 @@ export default async function makeScene (gl) {
         return true
       }
       if (blast) blast.update(performance.now(), action, feet, eye)
-      world.update(eye, blast?.scatter)
+      world.update(eye, blast?.scatter, blast?.columnReady)
       if (!game) return false
       const reset = game.update(world.columns, feet, performance.now(), replay)
       hunt.update()

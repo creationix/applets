@@ -5,6 +5,25 @@ export const fireLimit = 192
 
 export function makeFire (world, charges, sound) {
   const flames = new Map()
+  // A spread step can reach a column before its fuel mask arrives.
+  const pending = new Map()
+  function defer (x, y, z) {
+    const id = (x >> 4) + ',' + (z >> 4)
+    if (!pending.has(id)) pending.set(id, new Map())
+    pending.get(id).set(key(x, y, z), [x, y, z])
+  }
+  function columnReady (cx, cz, now) {
+    const id = cx + ',' + cz
+    const waiting = pending.get(id)
+    if (!waiting) return
+    pending.delete(id)
+    for (const p of waiting.values()) ignite(...p, now)
+  }
+  function reset () {
+    flames.clear()
+    pending.clear()
+    nextTick = 0
+  }
   let nextTick = 0
 
   function ignite (x, y, z, now) {
@@ -39,6 +58,7 @@ export function makeFire (world, charges, sound) {
     nextTick = now + 150
     for (const [id, flame] of flames) {
       const [x, y, z] = flame.p
+      if (!world.loaded(x, z)) defer(x, y, z)
       if (!world.flammable(x, y, z)) {
         flames.delete(id)
         continue
@@ -46,7 +66,10 @@ export function makeFire (world, charges, sound) {
       const age = now - flame.start
       if (!flame.spread && age >= 750) {
         flame.spread = true
-        for (const [a, b, c] of steps) ignite(x + a, y + b, z + c, now)
+        for (const [a, b, c] of steps) {
+          if (world.loaded(x + a, z + c)) ignite(x + a, y + b, z + c, now)
+          else defer(x + a, y + b, z + c)
+        }
       }
       if (age >= 3450) {
         remove(x, y, z)
@@ -65,5 +88,5 @@ export function makeFire (world, charges, sound) {
       }
     }
   }
-  return { flames, ignite, update, blast, remove }
+  return { flames, ignite, update, blast, remove, columnReady, reset }
 }

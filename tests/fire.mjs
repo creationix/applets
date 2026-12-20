@@ -46,3 +46,16 @@ const c = next([8,10,8], false, false, [], true)
 assert.ok(c.fuel[11 * 16 + 11] & (1 << 10)) // plank
 assert.ok(!(c.fuel[11 * 16 + 10] & (1 << 10))) // window
 console.log('Wood and glass, spread, fire to TNT, burnout, mining and reset passed')
+
+world.loaded = x => x < 16
+world.flammable = (x, y, z) => world.loaded(x) && wood.has([x,y,z].join(','))
+wood.add('16,9,0')
+game.update(9000, input)
+game.update(9800, null)
+assert.equal(game.flames.size, 1)
+game.update(13000, null)
+assert.equal(game.flames.size, 0)
+world.loaded = () => true
+game.columnReady(1, 0, 13100)
+assert.ok(game.flames.has('16,9,0'))
+console.log('Fire crosses a delayed chunk boundary even after the original wood burns out')
