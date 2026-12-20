@@ -92,5 +92,6 @@ dialog.code-keys output { text-align:center; font:bold 4vh monospace; letter-spa
 #redeem label { display:block; margin:14px 0 }
 #registered .row { flex-wrap:wrap; overflow-wrap:anywhere }
 #registered .row b { flex:1 1 12rem }
+#registered input { text-transform:none; letter-spacing:normal }
 #revoke { margin-top:18px }
 @media (max-width:540px) { header { flex-wrap:wrap } .accounts {justify-content:flex-start} }

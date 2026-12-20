@@ -229,6 +229,8 @@ $('#pair').onsubmit=async e=>{
   } catch (error) { report(error) }
 }
 const devices = $('#devices'), linkDevice = $('#link-device')
+const deviceLabel = $('#device-label')
+deviceLabel.placeholder = document.body.classList.contains('tv') ? 'Android TV' : nativeDevice || 'Guest device'
 const deviceStatus = $('#devices [role=status]'), codeOutput = $('#login-code')
 let codeTimeout
 const deviceList = $('#device-list')
@@ -240,16 +242,32 @@ async function showDevices () {
       const seen = new Date(d.seen*1000).toLocaleString()
       const end = d.guest ? ' · Expires '+new Date(d.expires*1000).toLocaleDateString() : ''
       const line = row(d.label+(d.current ? ' · This device' : ''),(d.guest?'Guest':'Full')+' · Last seen '+seen+end)
-      if (!linked) {
+      if (!linked || d.current) {
         const rename = document.createElement('button')
         rename.textContent = 'Rename'
-        rename.onclick = async () => {
-          const label = prompt('Device name (up to 32 characters)',d.label)?.trim()
-          if (!label) return
-          try { await action('rename-device',{device:d.device,label}); await showDevices() } catch (error) { report(error) }
+        rename.onclick = () => {
+          const form = document.createElement('form')
+          form.className = 'join'
+          form.innerHTML = '<input aria-label="Device name" maxlength="32" required autocomplete="off"><button>Save</button><button type="button">Cancel</button>'
+          const input = form.querySelector('input')
+          input.value = d.label
+          form.lastElementChild.onclick = () => { form.replaceWith(line); rename.focus() }
+          form.onsubmit = async event => {
+            event.preventDefault()
+            const label = input.value.trim()
+            if (!label) return input.focus()
+            try {
+              await action('rename-device',{device:d.device,label})
+              await showDevices()
+              deviceStatus.textContent = 'Saved as ' + label
+            } catch (error) { report(error) }
+          }
+          line.replaceWith(form)
+          input.focus()
+          input.select()
         }
         line.append(rename)
-        if (d.guest) {
+        if (!linked && d.guest) {
           const revoke = document.createElement('button')
           revoke.textContent = 'Revoke'
           revoke.onclick = async () => {
@@ -268,7 +286,7 @@ $('#manage-devices').onclick = () => {
   deviceStatus.textContent = ''
   $('#device-title').textContent='Devices'
   $('#issue-code').hidden=$('#redeem').hidden=true
-  $('#permissions').textContent=linked ? 'Guest access · Manage devices from a full login.' : 'Full logins can rename devices and revoke guest access.'
+  $('#permissions').textContent=linked ? 'Guest access · You can rename this device only.' : 'Full logins can rename devices and revoke guest access.'
   $('#revoke').hidden=!!linked
   deviceList.hidden=false
   devices.showModal()
@@ -325,7 +343,7 @@ $('#redeem').onsubmit = async event => {
   if (submit.disabled) return
   submit.disabled = true
   try {
-    const label = $('#device-label').value.trim() || (document.body.classList.contains('tv') ? 'Android TV' : nativeDevice || 'Guest device')
+    const label = deviceLabel.value.trim() || deviceLabel.placeholder
     await action('link-device',{code,label})
     location.reload()
   } catch (error) { report(error); submit.disabled = false }

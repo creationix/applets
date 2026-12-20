@@ -87,6 +87,16 @@ public final class Main extends Activity {
         if (!url.equals(web.getUrl())) return;
         menu = url.equals(menuUrl);
         controls = craftPage(url);
+        if (url.startsWith(SITE + "/app/")) {
+          String name = null;
+          try {
+            name = android.provider.Settings.Global.getString(getContentResolver(), "device_name");
+          } catch (SecurityException ignored) {}
+          if (name == null || name.trim().isEmpty()) name = android.os.Build.MODEL;
+          web.evaluateJavascript("if(location.origin==='" + SITE + "' && location.pathname.startsWith('/app/')) {" +
+            "const field=document.getElementById('device-label'); if(field) field.placeholder=" +
+            "Array.from(" + org.json.JSONObject.quote(name) + ".trim()).slice(0,32).join('') || field.placeholder;}", null);
+        }
         if (menu) web.clearHistory();
         Log.i("CraftTV",menu ? "Home" : controls ? "Craft page" : "Account page");
       }
