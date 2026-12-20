@@ -1,3 +1,4 @@
+import { makeMobView } from './mob-view.js'
 import { makeLiquidView } from './liquid-view.js'
 import { makeBlast } from './blast.js'
 import { makeBlastView } from './blast-view.js'
@@ -15,6 +16,7 @@ export default async function makeScene (gl) {
   const audio = playground ? effects() : null
   const blast = playground && makeBlast(world, audio.play)
   const view = playground && makeBlastView(gl, blast, world.blocks)
+  const mobs = playground && makeMobView(gl, blast)
   const liquids = playground && makeLiquidView(gl, blast)
   const hunt = game && makeHuntView(gl, game)
   return {
@@ -36,6 +38,7 @@ export default async function makeScene (gl) {
       world.draw(viewProjection, positions)
       sky.draw(viewProjection)
       if (view) {
+        mobs.draw(viewProjection, positions)
         view.draw(viewProjection, positions)
         liquids.draw(viewProjection, positions)
       }
@@ -43,6 +46,7 @@ export default async function makeScene (gl) {
     },
     dispose () {
       if (view) {
+        mobs.dispose()
         liquids.dispose()
         view.dispose()
         audio.dispose()

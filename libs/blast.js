@@ -1,3 +1,4 @@
+import { makeMobs } from './mobs.js'
 import { makeLiquids } from './liquids.js'
 import { orientation } from './orientation.js'
 import { materials } from './materials.js'
@@ -85,14 +86,17 @@ export function makeBlast (world, sound = () => {}) {
   const debris = []
   const fragments = []
   const liquids = makeLiquids(world)
+  const mobs = makeMobs(world, liquids, occupied)
   const fire = makeFire(world, charges, sound, liquids)
   function columnReady (x,z,now) {
     liquids.columnReady(x,z)
     fire.columnReady(x,z,game.now ?? now)
   }
-  const game = { columnReady, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
-  let lastMine = null
+  const game = { columnReady, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
+  let lastMine = null, petting = false
   function reset () {
+    petting = false
+    mobs.reset()
     fire.reset()
     liquids.reset()
     drops.length = charges.length = debris.length = fragments.length = 0
@@ -154,6 +158,7 @@ export function makeBlast (world, sound = () => {}) {
   }
   function update (now, input, feet, eye) {
     game.preview = null
+    if (!input?.mine) petting = false
     game.now = now
     // Creative supplies are unlimited. Toss a small, inert copy of the item.
     if (input?.drop) {
@@ -181,6 +186,7 @@ export function makeBlast (world, sound = () => {}) {
       charges.splice(i, 1)
       const center = p.map(Math.round)
       world.edits.push([...center, blastRadius])
+      mobs.frighten(center, now)
       fire.blast(center, blastRadius, now)
       burst(p, now, true)
       for (const other of charges) {
@@ -193,6 +199,7 @@ export function makeBlast (world, sound = () => {}) {
     }
     liquids.update(now, fire, feet, eye)
     fire.update(now)
+    if (world.columns && eye) mobs.update(now, eye, materials[input?.material]?.name === 'Grass')
     if (game.mining && now - game.mining.start >= 300) {
       const { p } = game.mining
       lastMine = p
@@ -215,6 +222,12 @@ export function makeBlast (world, sound = () => {}) {
     const hit = aim(origin, direction, targetSources && liquids.cells.size
       ? (x,y,z) => liquids.source(x,y,z) || occupied(x,y,z)
       : occupied)
+    // A held pet gesture must not dig once the animal hops out of the ray.
+    if (petting || (mine && !game.mining && mobs.pet(origin, direction, hit, now))) {
+      petting = true
+      game.target = null
+      return
+    }
     if (hit && !world.loaded(hit.p[0], hit.p[2])) {
       game.target = null
       return

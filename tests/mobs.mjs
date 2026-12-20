@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict'
+import { makeBlast } from '../libs/blast.js'
+import { blocks } from '../libs/blocks.js'
+import { materials } from '../libs/materials.js'
+import { mobLimit } from '../libs/mobs.js'
+
+const columns = new Map()
+const kinds = new Uint8Array(8192)
+kinds.fill(blocks.grass.index + 1, 8*256, 9*256)
+const occupancy = new Uint32Array(256).fill(511)
+const loaded = (x, z) => columns.has((x >> 4) + ',' + (z >> 4))
+let floor = 8, wall = false
+const world = {
+  columns, loaded, edits: [], rebuild () {},
+  solid: (x, y, z) => !loaded(x, z) || y <= floor || (wall && z === 19)
+}
+const game = makeBlast(world)
+const { animals } = game.mobs
+const eye = [14.5, 13.5, 23.5], feet = [14.5, 11.88, 23.5]
+columns.set('0,1', { kinds, occupancy })
+const tick = (now, input = null) => game.update(now, input, feet, eye)
+tick(0)
+assert.deepEqual(animals.map(m => m.type), ['sheep', 'pig', 'chicken'])
+const pig = animals[1]
+const ray = pig.p.map((v,i) => v - eye[i] + (i === 1 ? .65 : 0))
+const direction = ray.map(v => v / Math.hypot(...ray))
+const mine = { origin: eye, direction, mine: true }
+wall = true
+tick(10, mine)
+assert.equal(pig.petUntil, 0, 'cannot pet through walls')
+assert.ok(game.mining)
+game.mining = null
+wall = false
+tick(30, mine)
+assert.ok(pig.petUntil > 30)
+tick(130, { ...mine, direction: [0,-1,0] })
+assert.ok(pig.p[1] > 9)
+assert.equal(game.mining, null, 'holding pet does not mine behind the animal')
+const grass = { ...mine, mine: false, material: materials.findIndex(m => m.name === 'Grass') }
+eye[1] = 10.62
+for (let t = 180; t < 1080; t += 50) tick(t, grass)
+assert.ok(pig.p[2] > 17)
+game.mobs.frighten([11,9,16], 1100)
+tick(1150)
+assert.ok(pig.scared > 1150 && pig.vy > 0)
+game.rebuild()
+assert.equal(animals.length, 0)
+tick(1200)
+floor = 5
+for (let t = 1250; t <= 2000; t += 50) tick(t)
+assert.equal(animals[0].p[1], 6, 'falls into a crater')
+columns.clear()
+tick(2010)
+assert.equal(animals.length, 0)
+floor = 8
+for (let i=-3; i<=3; i++) for (let j=-3; j<=3; j++) columns.set(i+','+j, { kinds, occupancy })
+tick(2600)
+assert.equal(animals.length, mobLimit)
+console.log('Animal spawning, petting, occlusion, following, blasts, falling and streaming passed')

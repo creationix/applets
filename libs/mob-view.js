@@ -1,0 +1,141 @@
+import { createProgram } from './gl.js'
+import { mobLimit } from './mobs.js'
+
+// One instanced batch for every animal, including feet, faces and hearts.
+const vertex = `#version 300 es
+uniform mat4 vp;
+in vec3 center;
+in vec3 size;
+in vec3 paint;
+in vec2 heading;
+out vec3 rgb;
+void main() {
+  int face = gl_VertexID / 6;
+  int corner = int[6](0,1,2,2,1,3)[gl_VertexID % 6];
+  float side = (face & 1) == 0 ? 1. : -1.;
+  vec3 v = vec3((float(corner & 1)-.5)*side, float(corner >> 1)-.5, side*.5);
+  if (face >= 4) v = v.yzx;
+  else if (face >= 2) v = v.zxy;
+  v *= size;
+  v.xz = mat2(heading.x,-heading.y,heading.y,heading.x) * v.xz;
+  float light = face >= 4 ? (side > 0. ? 1. : .53) : face >= 2 ? .74 : .91;
+  rgb = mix(paint * light, vec3(.74,.84,.92), smoothstep(28.,46.,length(center.xz)));
+  gl_Position = vp * vec4(center + v,1.);
+}`
+const fragment = `#version 300 es
+precision mediump float;
+in vec3 rgb;
+out vec4 color;
+void main() { color = vec4(rgb,1.); }`
+
+export function makeMobView (gl, game) {
+  const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
+  const vao = gl.createVertexArray()
+  const buffer = gl.createBuffer()
+  const data = new Float32Array(mobLimit * 36 * 11)
+  gl.bindVertexArray(vao)
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+  gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
+  for (const [name, count, offset] of [['center',3,0], ['size',3,12], ['paint',3,24], ['heading',2,36]]) {
+    const loc = attributes[name].location
+    gl.enableVertexAttribArray(loc)
+    gl.vertexAttribPointer(loc, count, gl.FLOAT, false, 44, offset)
+    gl.vertexAttribDivisor(loc, 1)
+  }
+  gl.bindVertexArray(null)
+
+  let n, x, y, z, c, s
+  function box (a,b,d,w,h,l,color) {
+    data[n++] = x + c*a + s*d
+    data[n++] = y + b
+    data[n++] = z + c*d - s*a
+    data[n++] = w
+    data[n++] = h
+    data[n++] = l
+    data[n++] = (color >> 16) / 255
+    data[n++] = ((color >> 8) & 255) / 255
+    data[n++] = (color & 255) / 255
+    data[n++] = c
+    data[n++] = s
+  }
+  function draw (vp, { eyePos }) {
+    n = 0
+    for (const m of game.mobs.animals) {
+      x = m.p[0] - eyePos[0]
+      y = m.p[1] - eyePos[1]
+      z = m.p[2] - eyePos[2]
+      c = Math.cos(m.yaw)
+      s = Math.sin(m.yaw)
+      const wave = Math.sin(m.stride) * Math.min(1, m.speed * 1.5)
+      const bob = Math.abs(wave) * .045 + .015 * Math.sin(game.now * .003 + m.x)
+      const sheep = m.type === 'sheep', bird = m.type === 'chicken'
+      const wool = 0xfff6dc, pink = 0xff9ba0, dark = 0x302131
+      const face = bird ? .68 : sheep ? .94 : .72
+      const front = bird ? .35 : sheep ? .71 : .66
+      const fur = sheep ? 0x714b43 : pink
+      if (m.grounded) box(0,.009,0,m.r*1.55,.01,m.r*1.6,0x596044)
+      y += bob
+      if (bird) {
+        box(0,.4,0,.48,.42,.55,wool)
+        box(0,face,.16,.4,.4,.38,0xfffcf1)
+        box(0,.89,.15,.12,.16,.24,0xe33230)
+        box(0,.65,.43,.2,.105,.17,0xffad1f)
+        box(0,.535,.37,.11,.13,.095,0xd92730)
+        box(0,.55,-.27,.29,.24,.21,0xf0d2a6)
+      } else {
+        box(0,sheep ? .74 : .56,0,.82,sheep ? .83 : .57,1.04,sheep ? wool : pink)
+        box(0,face,front-.26,.65,.58,.52,fur)
+        box(0,face-.1,front+.065,.35,.2,.15,sheep ? 0xb78b7e : 0xff737f)
+        if (sheep) {
+          box(0,1.23,.43,.75,.22,.64,wool)
+          box(0,1.17,-.1,.58,.1,.54,0xfffbed)
+        }
+        box(0,sheep ? .79 : .62,-.55,.15,.15,.16,sheep ? wool : 0xe97887)
+      }
+      for (const side of [-1,1]) {
+        const a = side * (bird ? .125 : .2)
+        box(a,face+.055,front,.092,.12,.032,dark)
+        box(a-.018,face+.083,front+.019,.032,.035,.012,0xffffff)
+        if (bird) {
+          box(side*.255,.42,.01,.115,.26,.43,0xffdfaa)
+          box(side*.105,.14,side*wave*.11,.065,.26,.07,0xf79114)
+          box(side*.105,.036,side*wave*.11+.035,.115,.07,.17,0xffae22)
+          continue
+        }
+        box(side*.08,face-.095,front+.145,.052,.067,.02,0x91434b)
+        box(side*.335,face+.24,.36,.17,sheep ? .15 : .26,.16,sheep ? fur : 0xe87080)
+        if (sheep) box(side*.39,.86,-.12,.14,.53,.52,0xeee1bd)
+        for (const end of [-1,1]) {
+          const swing = wave * end * side
+          const lift = Math.max(0, swing)*.11 - bob
+          box(side*.25,.205+lift,end*.33+swing*.12,.195,.39,.2,fur)
+          box(side*.25,.055+lift,end*.33+swing*.12,.2,.11,.21,sheep ? dark : 0xb85564)
+        }
+      }
+      if (m.petUntil > game.now) {
+        const h = m.height + .28 + (1 - (m.petUntil - game.now)/1300)*.55
+        const angle = Math.atan2(-x, -z)
+        c = Math.cos(angle)
+        s = Math.sin(angle)
+        box(0,h,0,.39,.14,.08,0xff305b)
+        box(0,h-.105,0,.21,.075,.08,0xff305b)
+        box(0,h-.18,0,.09,.075,.08,0xff305b)
+        for (const side of [-1,1]) box(side*.1,h+.11,0,.13,.08,.08,0xff6581)
+      }
+    }
+    if (!n) return
+    gl.useProgram(program)
+    gl.bindVertexArray(vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n)
+    gl.uniformMatrix4fv(uniforms.vp.location, false, vp)
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, n / 11)
+    gl.bindVertexArray(null)
+  }
+  function dispose () {
+    gl.deleteBuffer(buffer)
+    gl.deleteVertexArray(vao)
+    gl.deleteProgram(program)
+  }
+  return { draw, dispose }
+}

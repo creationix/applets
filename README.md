@@ -112,3 +112,13 @@ liquids. Swimming and player damage are disabled.
 
 The simulation processes a bounded queue per liquid and caps active liquid
 at 3,072 cells. Unloaded terrain keeps only its sources until it streams back.
+
+
+### Animals
+
+Pigs, sheep and chickens wander near the cottage and spawn on exposed
+grass and dirt as you explore. Aim at one and use Mine to pet it. It hops
+and shows a heart. Select Grass in the building palette to lead nearby
+animals, then switch items to let them wander. They flee nearby blasts
+without taking damage. Animals are temporary and repopulate as you travel.
+The playground draws up to 14 animals in one instanced batch per view.
