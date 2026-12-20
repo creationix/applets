@@ -95,6 +95,10 @@ export function controls (canvas, scene, drag) {
   document.body.appendChild(pick)
   let swing
   const quickbar = [...tools, ...slots.map(slot => slot.button)]
+  function selectItem (index) {
+    if (index < tools.length) select(tools[index].id)
+    else selectSlot(index - tools.length)
+  }
   quickbar.forEach((button, i) => {
     button.dataset.key = i + 1
     button.setAttribute('aria-keyshortcuts', String(i + 1))
@@ -113,11 +117,7 @@ export function controls (canvas, scene, drag) {
   window.addEventListener('keydown', e => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)
-    if (digit) {
-      const index = Number(digit[1]) - 1
-      if (index < tools.length) select(tools[index].id)
-      else selectSlot(index - tools.length)
-    }
+    if (digit) selectItem(Number(digit[1]) - 1)
     if (e.code === 'KeyB') {
       const open = palette.hidden
       select('build')
@@ -177,14 +177,18 @@ export function controls (canvas, scene, drag) {
       swing = scene.blast.mining
       pick.classList.toggle('swing', !!swing)
     }
+    if (pad.step) {
+      const index = tool === 'build' ? tools.length + active : tools.findIndex(button => button.id === tool)
+      selectItem((index + pad.step + quickbar.length) % quickbar.length)
+    }
     if (pad.cycle) selectSlot((active + pad.cycle + slots.length) % slots.length)
     if (pad.swap) {
       assign(slots[active], (slots[active].material + 1) % materials.length)
       select('build')
     }
-    if (pad.build && (tool !== 'build' || !palette.hidden)) select('build')
-    if (pad.mine || pad.ignite || pad.plant || pad.build || pad.cycle || pad.swap || pad.lookX || pad.lookY) padMode = true
-    if (pad.mine || pad.ignite || pad.plant || pad.build) scene.unlockAudio()
+    if (pad.use && !palette.hidden) showPalette(false)
+    if (pad.using || pad.ignite || pad.step || pad.cycle || pad.swap || pad.lookX || pad.lookY) padMode = true
+    if (pad.use || pad.ignite) scene.unlockAudio()
     center.hidden = !padMode
     if (reset || pad.reset) {
       showPalette(false)
@@ -197,10 +201,11 @@ export function controls (canvas, scene, drag) {
     vec3.set(direction, (tap?.x ?? x) * aspect * scale, (tap?.y ?? y) * scale, -1)
     vec3.normalize(direction, direction)
     vec3.transformQuat(direction, direction, rotation)
+    const use = pad.use ? tool : tap?.action
     const action = { origin, direction,
       material: tap?.action === 'build' ? tap.material : tool === 'build' && palette.hidden ? slots[active].material : undefined,
-      build: pad.build || tap?.action === 'build', mine: pad.mine || tap?.action === 'mine' || pointer?.digging,
-      plant: pad.plant || tap?.action === 'tnt', ignite: pad.ignite || tap?.action === 'fire' }
+      build: use === 'build', mine: use === 'mine' || (pad.using && tool === 'mine') || pointer?.digging,
+      plant: use === 'tnt', ignite: pad.ignite || use === 'fire' }
     tap = null
     return action
   }

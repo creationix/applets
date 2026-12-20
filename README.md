@@ -74,8 +74,10 @@ Use Mine to remove mistakes. New wood can catch fire.
 
 - Mouse or touch — select a tool, then tap a block. Drag to look.
   Right-click places TNT. Use Rebuild or R to start over.
-- Gamepad — aim with the right stick. D-pad left/right switches slots,
-  down cycles the selected material and up places a block. RB mines, LB places TNT and X rebuilds.
+- Gamepad — aim with the right stick. LB/RB (L1/R1) cycle through all nine
+  hotbar items. Click the right stick or press D-pad up to use the selected
+  item. Hold to keep mining. D-pad left/right cycles the six build slots,
+  down changes the material, B starts a fire and X rebuilds.
 - XR — aim with the right hand. X/Y change material and left grip builds.
   Right trigger mines, left trigger places
   TNT and B rebuilds.
