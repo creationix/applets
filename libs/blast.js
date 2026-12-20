@@ -23,6 +23,8 @@ export function aim (origin, direction, solid) {
   return null
 }
 
+const blastRadius = 4
+const ignitionRadius = blastRadius + 1
 const throwScale = 2
 // Scale both launch and fall so the higher arc keeps its flight time and range.
 const heightScale = 3.5
@@ -31,18 +33,17 @@ const same = (p, q) => p[0] === q[0] && p[1] === q[1] && p[2] === q[2]
 const distance = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])
 
 // Positions use the low corner of the block, just like the renderer.
-function launch (charge, source, now, solid) {
+function launch (charge, source, gap, now, solid) {
   const { p } = charge
   const dx = p[0] - source[0], dz = p[2] - source[2]
   // A stacked crate needs a sideways kick even when directly above the blast.
   const angle = dx || dz ? Math.atan2(dz, dx) : p[0] * 2.4 + p[2]
   // Keep the arc and fuse consistent. Give adjacent crates over four
   // times the horizontal speed of crates at the four-block blast edge.
-  const speed = throwScale * (2 + (4 - distance(p, source)) * 2.2)
+  const speed = throwScale * (2 + (blastRadius - gap) * 2.2)
   charge.velocity = [Math.cos(angle) * speed, 8.5 * heightScale, Math.sin(angle) * speed]
   charge.sweep = makeSweep(solid, p, [0, 0, 0], [1, 1, 1])
   charge.time = now
-  charge.due = Math.min(charge.due, now + 1200)
 }
 
 function advance (charge, now) {
@@ -105,7 +106,7 @@ export function makeBlast (world, sound = () => {}) {
     for (let i = 0; i < removed.length; i += 5) {
       const slot = removed[i]
       const dx = removed[i + 2], dy = removed[i + 3], dz = removed[i + 4]
-      const force = 1 - Math.hypot(dx, dy, dz) / 4
+      const force = 1 - Math.hypot(dx, dy, dz) / blastRadius
       const speed = throwScale * (2 + 7 * force + Math.random())
       const angle = dx || dz ? Math.atan2(dz, dx) + (Math.random() - 0.5) * 0.45 : Math.random() * 2 * Math.PI
       fragments.push({
@@ -148,12 +149,15 @@ export function makeBlast (world, sound = () => {}) {
       const { p, due } = charges[i]
       if (due > now) continue
       charges.splice(i, 1)
-      world.edits.push([...p.map(Math.round), 4])
+      world.edits.push([...p.map(Math.round), blastRadius])
       burst(p, now, true)
       for (const other of charges) {
-        if (other.due > now && distance(p, other.p) <= 4) launch(other, p, now, world.solid)
+        const gap = distance(p, other.p)
+        if (other.due <= now || gap > ignitionRadius) continue
+        other.due = Math.min(other.due, now + 1200)
+        if (gap <= blastRadius) launch(other, p, gap, now, world.solid)
       }
-      if (game.mining && distance(p, game.mining.p) <= 4) game.mining = null
+      if (game.mining && distance(p, game.mining.p) <= blastRadius) game.mining = null
     }
     if (game.mining && now - game.mining.start >= 300) {
       const { p } = game.mining

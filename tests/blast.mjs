@@ -49,6 +49,22 @@ assert.deepEqual(world.edits[2], [...thrown.p.map(Math.round), 4])
 assert.notDeepEqual(world.edits[2], [15, 9, 16, 4])
 game.rebuild()
 
+// A five-block gap carries the fuse without moving the next crate.
+const relay = makeBlast({ ...world, edits: [] })
+relay.charges.length = 0
+const edge = { p: [5, 9, 0], due: Infinity }
+const beyond = { p: [5, 9, 1], due: Infinity }
+const lit = { p: [-5, 9, 0], due: 700 }
+relay.charges.push({ p: [0, 9, 0], due: 0 }, edge, beyond, lit)
+relay.update(0, null)
+assert.equal(edge.due, 1200)
+assert.equal(beyond.due, Infinity)
+assert.equal(lit.due, 700)
+relay.update(1199, null)
+assert.deepEqual(edge.p, [5, 9, 0])
+relay.update(1200, null)
+assert.equal(beyond.due, 2400)
+
 // Compare actual travel over a full fuse on the same flat terrain.
 const ranges = [1, 2, 3, 4].map(gap => {
   const trial = makeBlast({ ...world, edits: [] })
@@ -68,7 +84,7 @@ const previousRanges = [9.5, 7.1, 4.6, 2.2]
 ranges.forEach((range, i) => assert.ok(Math.abs(range - 2 * previousRanges[i]) < 0.2))
 console.log('Travel from gaps 1–4:', ranges.map(n => n.toFixed(1)))
 
-// A wall behind the second crate bounces it back toward the other two.
+// The center crate bounces off the wall while both outer crates light in place.
 game.charges.splice(4) // Isolate the four outdoor charges for the wall test.
 world.solid = (x, y, z) => y < 9 || z === 10
 game.update(63000, { origin: [8.5, 9.5, 20], direction: [0, 0, -1], mine: true })
@@ -80,10 +96,9 @@ const bounced = game.charges[0]
 game.update(64350, null)
 assert.ok(bounced.p[2] > 12)
 assert.ok(bounced.p[1] > 10)
+assert.deepEqual(game.charges.slice(1).map(c => c.p), [[5,9,12], [11,9,12]])
+assert.ok(game.charges.every(c => c.due === 65050))
 game.update(65050, null)
-assert.equal(world.edits.length, 2)
-assert.ok(game.charges.every(c => c.due === 66250))
-game.update(66250, null)
 assert.equal(world.edits.length, 4)
 assert.equal(game.charges.length, 0)
 game.rebuild()
