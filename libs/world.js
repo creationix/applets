@@ -1,6 +1,12 @@
 import { blocks } from './blocks.js'
 import terrain, { index } from './chunk-data.js'
 
+const wood = new Set([
+  blocks.oakLog, blocks.strippedOak, blocks.oakPlanks, blocks.leaves,
+  blocks.barrel, blocks.barrelOpen, blocks.bookshelf, blocks.craftingTable,
+  blocks.loom, blocks.musicBox
+].map(block => block.index + 1))
+
 export const radius = 5
 const key = (x, z) => x + ',' + z
 
@@ -127,7 +133,7 @@ export function createWorld (seed, mesh) {
     })
   }
 
-  return function next (eye, chaos, hunting, edits) {
+  return function next (eye, chaos, hunting, edits, playground) {
     const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
     if (x !== cx || z !== cz) center(x, z)
     if (edits) for (const edit of edits) excavate(edit)
@@ -144,8 +150,11 @@ export function createWorld (seed, mesh) {
     c.drawn = true
     // One bit per voxel, shared lifetime with the matching rendered column.
     const occupancy = new Uint32Array(256)
+    const fuel = playground ? new Uint32Array(256) : null
     for (let i = 0; i < c.data.length; i++) {
-      if (c.data[i]) occupancy[i & 255] |= 1 << (i >> 8)
+      if (!c.data[i]) continue
+      occupancy[i & 255] |= 1 << (i >> 8)
+      if (fuel && wood.has(c.data[i] >> 5)) fuel[i & 255] |= 1 << (i >> 8)
     }
     // Spawn only on exposed grass and paths, never roofs or treetops.
     let ground
@@ -159,6 +168,6 @@ export function createWorld (seed, mesh) {
     }
     const fragments = c.fragments
     c.fragments = null
-    return { x: c.x, z: c.z, occupancy, ground, fragments, meshes: [build(c, 0), build(c, 16)], more: !!(dirty.size || queue.length) }
+    return { x: c.x, z: c.z, occupancy, fuel, ground, fragments, meshes: [build(c, 0), build(c, 16)], more: !!(dirty.size || queue.length) }
   }
 }

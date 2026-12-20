@@ -67,3 +67,8 @@ No player damage. Edits last until the terrain unloads or you rebuild.
 - Gamepad — aim with the right stick. RB mines, LB places TNT and X rebuilds.
 - XR — aim with the right hand. Right trigger mines, left trigger places
   TNT and B rebuilds.
+
+The Fire tool (3, gamepad B or XR right grip) ignites wood, leaves and TNT.
+Flames spread to blocks sharing a face every 0.75 seconds. Burning wood
+lights touching TNT and burns away after about 3.5 seconds. Mining removes
+the burning block. Blasts can start new fires just outside the crater.

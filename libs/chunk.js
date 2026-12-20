@@ -128,7 +128,7 @@ export default async function makeWorld (gl, hunting, playground) {
       more = true
     }
     if (pending) {
-      const { x, z, meshes, occupancy, ground } = pending
+      const { x, z, meshes, occupancy, fuel, ground } = pending
       const id = x + ',' + z
       if (columns.has(id)) release(columns.get(id))
       const parts = meshes.map(vertices => {
@@ -138,7 +138,7 @@ export default async function makeWorld (gl, hunting, playground) {
         gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
         return { buffer, count: vertices.length / 4 }
       })
-      columns.set(id, { x, z, parts, occupancy, ground })
+      columns.set(id, { x, z, parts, occupancy, fuel, ground })
       if (pending.fragments) scatter(x, z, pending.fragments)
       pending = null
     }
@@ -159,7 +159,7 @@ export default async function makeWorld (gl, hunting, playground) {
     if (!more && !chaos && !edits.length) return
     if (chaos) lastShuffle = now
     busy = true
-    worker.postMessage({ seed, eye, chaos, hunting, edits, reset })
+    worker.postMessage({ seed, eye, chaos, hunting, edits, reset, playground })
     edits.length = 0
     reset = false
   }
@@ -204,9 +204,20 @@ export default async function makeWorld (gl, hunting, playground) {
     if (!column) return true
     return y < 32 && !!(column.occupancy[(x & 15) + (z & 15) * 16] & (1 << y))
   }
+  function flammable (x, y, z) {
+    if (y < 1 || y >= 32) return false
+    const fuel = columns.get((x >> 4) + ',' + (z >> 4))?.fuel
+    return !!(fuel && (fuel[(x & 15) + (z & 15) * 16] & (1 << y)))
+  }
+  // Prevent re-ignition while the worker is still rebuilding this column.
+  function clearFuel (x, y, z) {
+    if (y < 1 || y >= 32) return
+    const fuel = columns.get((x >> 4) + ',' + (z >> 4))?.fuel
+    if (fuel) fuel[(x & 15) + (z & 15) * 16] &= ~(1 << y)
+  }
   function rebuild () {
     reset = true
     edits.length = 0
   }
-  return { draw, update, dispose, solid, columns, edits, rebuild, loaded, blocks }
+  return { draw, update, dispose, solid, columns, edits, rebuild, loaded, blocks, flammable, clearFuel }
 }

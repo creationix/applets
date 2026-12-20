@@ -53,18 +53,19 @@ function onButtonClicked () {
 }
 
 let scene, movement
-let planting = false, resetting = false
+let planting = false, resetting = false, lighting = false
 if (new URLSearchParams(location.search).has('blast')) {
-  document.querySelector('main p').textContent = 'Aim with your right hand. Left trigger places TNT. Right trigger mines blocks or lights TNT. B rebuilds the world.'
+  document.querySelector('main p').textContent = 'Aim with your right hand. Left trigger places TNT. Right trigger mines blocks or lights TNT. Right grip starts a fire. B rebuilds the world.'
 }
 function tools (frame, position) {
-  let hand, mine = false, plant = false, reset = false
+  let hand, mine = false, plant = false, reset = false, ignite = false
   for (const source of frame.session.inputSources) {
     const buttons = source.gamepad?.buttons
     if (source.handedness === 'left') plant = !!buttons?.[0]?.pressed
     if (source.handedness !== 'right') continue
     hand = frame.getPose(source.targetRaySpace, xrRefSpace)
     mine = !!buttons?.[0]?.pressed
+    ignite = !!buttons?.[1]?.pressed
     reset = !!buttons?.[5]?.pressed
   }
   const rebuild = reset && !resetting
@@ -74,7 +75,8 @@ function tools (frame, position) {
   const m = hand.transform.matrix
   const origin = [position[0] + m[12], position[1] + m[13], position[2] + m[14]]
   const direction = [-m[8], -m[9], -m[10]]
-  const action = { origin, direction, mine, plant: plant && !planting }
+  const action = { origin, direction, mine, plant: plant && !planting, ignite: ignite && !lighting }
+  lighting = ignite
   planting = plant
   return action
 }

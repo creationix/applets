@@ -1,3 +1,4 @@
+import { fireLimit } from './fire.js'
 import { blastGravity, maxFragments } from './blast.js'
 import { blocks, blockNames } from './blocks.js'
 import { createProgram } from './gl.js'
@@ -25,6 +26,7 @@ void main() {
   if (face >= 4) v = v.yzx;
   else if (face >= 2) v = v.zxy;
   light = face >= 4 ? (side > 0.0 ? 1.15 : 0.54) : face >= 2 ? 0.75 : 1.0;
+  if (style.x < 0.0) v.y = v.y * 1.55 + 0.275;
   layer = -1;
   if (style.x >= 8.0) {
     int kind = int(style.x) - 8;
@@ -56,7 +58,17 @@ flat in highp int layer;
 out vec4 color;
 void main() {
   int kind = int(paint.x);
-  if (layer >= 0) {
+  if (kind == -1) {
+    if (face >= 4) discard;
+    vec2 cell = floor(uv * vec2(12.0, 18.0));
+    float t = paint.y;
+    float wave = sin(cell.x * 1.1 + t) + 0.6 * sin(cell.x * 2.4 - t * 1.6);
+    float heat = 0.66 + wave * 0.17 - cell.y / 18.0;
+    if (heat < 0.0) discard;
+    color = vec4(heat > 0.52 ? vec3(1,.93,.40) :
+                 heat > 0.29 ? vec3(1,.64,.05) :
+                 heat > 0.12 ? vec3(1,.29,.02) : vec3(.93,.10,.02), 1.0);
+  } else if (layer >= 0) {
     vec4 texel = texture(terrain, vec3(uv, float(layer)));
     if (texel.a < 0.5) discard;
     color = vec4(texel.rgb * light, 1.0);
@@ -117,7 +129,7 @@ export function makeBlastView (gl, game, terrain) {
   gl.uniform3iv(uniforms['tiles[0]'].location, new Int32Array(blockNames.flatMap(name => blocks[name])))
   const vao = gl.createVertexArray()
   gl.bindVertexArray(vao)
-  const data = new Float32Array((512 + maxFragments * 3) * 6)
+  const data = new Float32Array((512 + maxFragments * 3 + fireLimit * 4) * 6)
   const buffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
@@ -157,6 +169,19 @@ export function makeBlastView (gl, game, terrain) {
           const a = now / 110 + i * 3
           cube(p, 0.09, 1 + i % 2, 0, 0.13 * Math.cos(a), 0.72 + 0.17 * Math.sin(a), 0.12 * Math.sin(a))
         }
+      }
+    }
+    for (const { p, start } of game.flames.values()) {
+      const age = (now - start) / 1000
+      const phase = age * 6 + (p[0] * 3 + p[2] * 7 + p[1]) % 17
+      cube(p, 1.018, -1, phase)
+      for (let i = 0; i < 3; i++) {
+        const rise = (phase * 0.15 + i / 3 + 3) % 1
+        const angle = phase * 0.36 + i * 2.1
+        const smoke = rise > 0.72
+        cube(p, (smoke ? 0.29 : 0.36) * (1 - rise * 0.74),
+          smoke ? 4 : 1 + i % 3, 0, Math.sin(angle) * 0.33,
+          0.47 + rise * 1.15, Math.cos(angle) * 0.33)
       }
     }
     for (const d of game.debris) {

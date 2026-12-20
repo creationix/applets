@@ -1,3 +1,4 @@
+import { makeFire } from './fire.js'
 import { makeSweep } from './player.js'
 
 // Traverse the voxels crossed by a unit ray, including the empty cell on
@@ -79,9 +80,11 @@ export function makeBlast (world, sound = () => {}) {
   const charges = []
   const debris = []
   const fragments = []
-  const game = { charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
+  const fire = makeFire(world, charges, sound)
+  const game = { flames: fire.flames, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
   let lastMine = null
   function reset () {
+    fire.flames.clear()
     charges.length = debris.length = fragments.length = 0
     game.mining = game.target = null
     lastMine = null
@@ -149,7 +152,9 @@ export function makeBlast (world, sound = () => {}) {
       const { p, due } = charges[i]
       if (due > now) continue
       charges.splice(i, 1)
-      world.edits.push([...p.map(Math.round), blastRadius])
+      const center = p.map(Math.round)
+      world.edits.push([...center, blastRadius])
+      fire.blast(center, blastRadius, now)
       burst(p, now, true)
       for (const other of charges) {
         const gap = distance(p, other.p)
@@ -159,9 +164,11 @@ export function makeBlast (world, sound = () => {}) {
       }
       if (game.mining && distance(p, game.mining.p) <= blastRadius) game.mining = null
     }
+    fire.update(now)
     if (game.mining && now - game.mining.start >= 300) {
       const { p } = game.mining
       lastMine = p
+      fire.remove(...p)
       world.edits.push([...p, 0])
       burst(p, now, false)
       game.mining = null
@@ -172,7 +179,7 @@ export function makeBlast (world, sound = () => {}) {
       lastMine = null
       return
     }
-    const { origin, direction, mine, plant } = input
+    const { origin, direction, mine, plant, ignite } = input
     const hit = aim(origin, direction, occupied)
     if (hit && !world.loaded(hit.p[0], hit.p[2])) {
       game.target = null
@@ -180,7 +187,7 @@ export function makeBlast (world, sound = () => {}) {
     }
     game.target = hit?.p
     if (lastMine && !world.solid(...lastMine)) lastMine = null
-    if (!hit || game.mining || (!mine && !plant)) return
+    if (!hit || game.mining || (!mine && !plant && !ignite)) return
     const { p, near } = hit
     if (plant) {
       if (charges.length < 32 && near[1] >= 1 && near[1] < 32 && !occupied(...near)) {
@@ -195,6 +202,8 @@ export function makeBlast (world, sound = () => {}) {
         charge.due = now + 850
         sound('fuse')
       }
+    } else if (ignite) {
+      if (fire.ignite(...p, now)) sound('fuse')
     } else if ((!lastMine || !same(lastMine, p)) && p[1] > 0 && p[1] < 32) {
       game.mining = { p, start: now }
       sound('hit')

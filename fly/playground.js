@@ -5,6 +5,7 @@ export function controls (canvas, scene, drag) {
   const bar = document.getElementById('tools')
   const mine = bar.querySelector('#mine')
   const tnt = bar.querySelector('#tnt')
+  const fire = bar.querySelector('#fire')
   const hint = bar.querySelector('small')
   const center = document.getElementById('aim')
   let tool = 'mine'
@@ -14,7 +15,12 @@ export function controls (canvas, scene, drag) {
     tool = name
     mine.setAttribute('aria-pressed', String(tool === 'mine'))
     tnt.setAttribute('aria-pressed', String(tool === 'tnt'))
-    hint.textContent = name === 'mine' ? 'Tap to mine · Hold to dig' : 'Place TNT · Use Mine to light it'
+    fire.setAttribute('aria-pressed', String(tool === 'fire'))
+    hint.textContent = {
+      mine: 'Tap to mine · Hold to dig',
+      tnt: 'Place TNT · Use Mine or Fire to light it',
+      fire: 'Tap wood or TNT to light it'
+    }[name]
   }
   const pick = mine.querySelector('svg').cloneNode(true)
   pick.id = 'pick'
@@ -23,11 +29,13 @@ export function controls (canvas, scene, drag) {
   select(tool)
   mine.onclick = () => select('mine')
   tnt.onclick = () => select('tnt')
+  fire.onclick = () => select('fire')
   bar.querySelector('#rebuild').onclick = () => { reset = true }
   window.addEventListener('keydown', e => {
     if (e.repeat) return
     if (e.code === 'Digit1') select('mine')
     if (e.code === 'Digit2') select('tnt')
+    if (e.code === 'Digit3') select('fire')
     if (e.code === 'KeyR') reset = true
   })
   canvas.oncontextmenu = e => e.preventDefault()
@@ -74,8 +82,8 @@ export function controls (canvas, scene, drag) {
       swing = scene.blast.mining
       pick.classList.toggle('swing', !!swing)
     }
-    if (pad.mine || pad.plant || pad.lookX || pad.lookY) padMode = true
-    if (pad.mine || pad.plant) scene.unlockAudio()
+    if (pad.mine || pad.ignite || pad.plant || pad.lookX || pad.lookY) padMode = true
+    if (pad.mine || pad.ignite || pad.plant) scene.unlockAudio()
     center.hidden = !padMode
     if (reset || pad.reset) {
       reset = false
@@ -88,7 +96,7 @@ export function controls (canvas, scene, drag) {
     vec3.normalize(direction, direction)
     vec3.transformQuat(direction, direction, rotation)
     const action = { origin, direction, mine: pad.mine || tap === 'mine' || pointer?.digging,
-      plant: pad.plant || tap === 'tnt' }
+      plant: pad.plant || tap === 'tnt', ignite: pad.ignite || tap === 'fire' }
     tap = null
     return action
   }
