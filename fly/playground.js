@@ -133,6 +133,8 @@ export function controls (canvas, scene, drag) {
       button.setAttribute('aria-expanded', 'false')
     })
     fire.setAttribute('aria-pressed', String(tool === 'fire'))
+    const focused = document.activeElement
+    if (quickbar.includes(focused) && focused.getAttribute('aria-pressed') === 'false') focused.blur()
     touchHint = {
       build: (selected()?.name || 'Choose an item') + (selected()?.liquid
         ? ' · Tap to pour'

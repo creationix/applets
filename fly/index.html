@@ -233,6 +233,15 @@
       border-color: #ffdc65;
       color: #ffec9b;
     }
+    #tools > button[data-key][aria-pressed=true]::before {
+      background: #ffdc65;
+      color: #111e28;
+    }
+    #tools > button[data-key]:focus:not(:focus-visible) { outline: none; }
+    #tools > button[data-key]:focus-visible {
+      outline: 2px dashed #9dfaff;
+      outline-offset: 2px;
+    }
     #tools svg { width: 37px; height: 37px; }
     #swing-art {
       position: absolute;
