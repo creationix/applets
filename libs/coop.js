@@ -1,3 +1,4 @@
+import { maxCharges } from './blast.js'
 import { materials } from './materials.js'
 import { overlapsPlayer } from './player.js'
 
@@ -5,8 +6,9 @@ const validPoint = p => Array.isArray(p) && p.length === 3 && p.every(n => Numbe
 const cell = p => validPoint(p) && p.every(Number.isInteger) && p[1] > 0 && p[1] < 32
 const validBlock = (kind, rotation) => materials.some(m => m.kind === kind && !m.liquid) &&
   Number.isInteger(rotation) && rotation >= 0 && rotation <= 24
+const impactCell = p => validPoint(p) && p.every(Number.isInteger) && p[1]>0 && p[1]<=32
 function validEdit (e) {
-  return Array.isArray(e) && cell(e.slice(0, 3)) &&
+  return Array.isArray(e) && (e.length===4 && e[3]===1 ? impactCell : cell)(e.slice(0,3)) &&
     (e.length === 4 ? Number.isInteger(e[3]) && e[3] >= 0 && e[3] <= 4 : e.length === 6 && e[3] === 0 && validBlock(e[4], e[5]))
 }
 
@@ -93,7 +95,7 @@ export async function connect (code, seed) {
     if (!Array.isArray(data.charges) || !Array.isArray(data.flames)) return
     const now = game.now || 0
     game.charges.length = 0
-    for (const q of data.charges.slice(0,32)) {
+    for (const q of data.charges.slice(0,maxCharges)) {
       if (validPoint(q?.[0])) game.charges.push({ p: q[0], due: Number.isFinite(q[1]) ? now + q[1] : Infinity, sweep: !!q[2] })
     }
     game.flames.clear()
@@ -111,7 +113,7 @@ export async function connect (code, seed) {
   function command (op, p, a, b) {
     if (!online || !synced) return
     if (!hosting) return room.send(host, { op, p, a, b })
-    if (!cell(p)) return
+    if (!(op==='impact' && a===1 ? impactCell : cell)(p)) return
     const [x,y,z] = p
     if (op === 'place' || op === 'plant') {
       for (const player of [local, ...players.values()]) {
@@ -148,7 +150,7 @@ export async function connect (code, seed) {
       if (Number.isInteger(data.sync) && data.sync >= 0 && data.sync <= log.length) {
         for (let i = data.sync; i < log.length; i += 512) room.send(id, { start: i, edits: log.slice(i,i+512) })
         room.send(id, { ...state(true), ready: true, count: log.length })
-      } else if (data.op && cell(data.p)) {
+      } else if (data.op && (data.op==='impact' ? impactCell : cell)(data.p)) {
         const player = players.get(id)
         if (player && Math.hypot(...data.p.map((n,i) => n-player.eye[i])) < 27) command(data.op, data.p, data.a, data.b)
       }

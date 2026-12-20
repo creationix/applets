@@ -10,6 +10,7 @@ const world = {
   kindAt: () => kind, edits: [], rebuild () {}
 }
 const game = makeBlast(world)
+game.gear.toggleMode(0) // Creative supplies
 game.night = true
 const { gear, mobs } = game
 const { stats } = gear

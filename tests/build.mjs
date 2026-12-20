@@ -11,6 +11,7 @@ const game = makeBlast({
   place: (...p) => placed.push(p),
   edits: []
 })
+game.gear.toggleMode(0) // Creative supplies
 const eye = [16.5, 12, 18.5]
 const input = { origin: eye, direction: [0, -1, 0], material: 0 }
 const feet = [16.5, 10, 18.5]

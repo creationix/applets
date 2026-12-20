@@ -1,6 +1,6 @@
 import { rotations } from './orientation.js'
 import { fireLimit } from './fire.js'
-import { blastGravity, maxFragments } from './blast.js'
+import { blastGravity, maxFragments, maxCharges } from './blast.js'
 import { blocks, blockNames } from './blocks.js'
 import { createProgram } from './gl.js'
 
@@ -150,7 +150,7 @@ export function makeBlastView (gl, game, terrain) {
   gl.uniform3iv(uniforms['tiles[0]'].location, new Int32Array(blockNames.flatMap(name => blocks[name])))
   const vao = gl.createVertexArray()
   gl.bindVertexArray(vao)
-  const data = new Float32Array((640 + maxFragments * 3 + fireLimit * 4) * 6)
+  const data = new Float32Array((430 + maxCharges * 6 + maxFragments * 3 + fireLimit * 4) * 6)
   const buffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)

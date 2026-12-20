@@ -11,6 +11,7 @@ const world = {
   rebuild () { this.edits.length = 0 }
 }
 const game = makeBlast(world)
+game.gear.toggleMode(0) // Creative supplies
 const cottage = terrain('craft')(0, 0)
 const inside = game.charges.filter(c => c.p[2] < 11)
 assert.equal(inside.length, 8)

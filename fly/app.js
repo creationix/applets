@@ -88,7 +88,9 @@ makeScene(gl).then(scene => {
     switchView()
     camera.blur()
   }
-  let flying = !hunt
+  const survival = () => !!scene.blast?.gear?.survival
+  let flying = !hunt && !survival()
+  let groundedMode = survival()
   let replay = false
   if (hunt) document.body.classList.add('hunting')
   function jump () {
@@ -133,7 +135,7 @@ makeScene(gl).then(scene => {
     if (evt.repeat) return
     move[evt.code] = 1
     if (evt.code === 'Space') {
-      if (!hunt && evt.timeStamp - lastSpace <= 300) {
+      if (!hunt && !survival() && evt.timeStamp - lastSpace <= 300) {
         flying = !flying
         lastSpace = -Infinity
       } else {
@@ -211,8 +213,9 @@ makeScene(gl).then(scene => {
           continue
         }
         const rx = window.innerWidth - clientX
-        if (hunt && rx >= 25 && rx <= 125) {
+        if ((hunt || survival()) && rx >= 25 && rx <= 125) {
           touches[identifier] = { mode: 'jump' }
+          move.joyZ = 1
           jump()
           continue
         }
@@ -237,7 +240,7 @@ makeScene(gl).then(scene => {
       if (mode === 'joy') {
         move.joyX = 0
         move.joyY = 0
-      } else if (mode === 'fly') {
+      } else if (mode === 'fly' || mode === 'jump') {
         move.joyZ = 0
       }
     }
@@ -296,7 +299,12 @@ makeScene(gl).then(scene => {
       return
     }
     playTime += elapsed
-    if (!hunt && pad.toggle) flying = !flying
+    if (groundedMode !== survival()) {
+      groundedMode = survival()
+      flying = !groundedMode
+      lastSpace = -Infinity
+    }
+    if (!hunt && !survival() && pad.toggle) flying = !flying
     if (pad.camera) switchView()
     if (pad.jump) jump()
     gamepad.display(flying)
@@ -336,7 +344,7 @@ makeScene(gl).then(scene => {
       face = facing()
       player = spawn()
       position = player.eye
-      if (playground) flying = true
+      if (playground) flying = !survival()
       move.rotateY = playground ? 37 : 25
       move.rotateX = playground ? -21 : -12
     }

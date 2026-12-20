@@ -48,7 +48,10 @@ export function makeMovement (solid, game, blast) {
       cos = Math.cos(movement.yaw)
       sin = Math.sin(movement.yaw)
     }
-    if (!game && jump && !held) {
+    if (blast?.gear?.survival) {
+      flying = false
+      lastTap = -Infinity
+    } else if (!game && jump && !held) {
       if (time - lastTap < 300) {
         flying = !flying
         lastTap = -Infinity

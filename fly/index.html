@@ -166,8 +166,8 @@
       }
     }
 
-    .hunting #gamepad .double-jump, .hunting #fly div { display: none; }
-    .hunting #fly::after {
+    :is(.hunting,.survival) #gamepad .double-jump, :is(.hunting,.survival) #fly div { display: none; }
+    :is(.hunting,.survival) #fly::after {
       content: "Jump";
       display: grid;
       place-items: center;
@@ -264,7 +264,20 @@
       border: 2px solid transparent;
       border-radius: 10px;
     }
-    #tools > button { position: relative; }
+    #tools button { position: relative; }
+    #tools button[data-count]::after {
+      content: attr(data-count);
+      position: absolute;
+      top: 1px; right: 1px;
+      padding: 1px 4px;
+      border-radius: 5px;
+      font: bold 13px system-ui;
+      color: #a5ffca;
+      background: #071825;
+    }
+    #tools button[data-count="0"]::after { color: #ffbeac; }
+    #tools button[data-count="0"] .tile { opacity: .5; }
+    #workbench button[data-mode] { background: #234b4f; border-color: #75e4b5; }
     #tools > button[data-key]::before {
       content: attr(data-key);
       position: absolute;
@@ -305,9 +318,9 @@
     }
     #camera[aria-pressed=true] { color:#9fffd6; }
     #camera svg { display:block; }
-    .playground #camera { right:126px; }
+    .playground #camera { right:142px; }
     @media (max-width:560px) {
-      .playground #camera { right:108px; }
+      .playground #camera { right:128px; }
       .playground #sharing { top:auto; bottom:100px; }
     }
     #sharing {
@@ -459,7 +472,7 @@
   <button type="button" hidden id="sharing" title="Stop sharing"></button>
   <button type="button" id="craft" aria-keyshortcuts="C">Craft · C</button>
   <dialog id="workbench" aria-labelledby="work-title">
-    <header><h2 id="work-title">Craft gear</h2><button type="button">Close</button></header>
+    <header><h2 id="work-title">Craft &amp; mode</h2><button type="button">Close</button></header>
     <output></output>
     <section></section>
     <p role="status"></p>

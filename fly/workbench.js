@@ -1,4 +1,4 @@
-import { recipes } from '../libs/gear.js'
+import { choices } from '../libs/gear.js'
 
 export function workbench (scene, release, capture) {
   const gear = scene.blast.gear
@@ -7,7 +7,7 @@ export function workbench (scene, release, capture) {
   const stock = dialog.querySelector('output')
   const list = dialog.querySelector('section')
   const feedback = dialog.querySelector('p')
-  const buttons = recipes.map((recipe, i) => {
+  const buttons = choices.map((recipe, i) => {
     const row = document.createElement('button')
     row.type = 'button'
     row.innerHTML = '<i aria-hidden="true"></i><span><strong></strong><small></small><b></b></span><em></em>'
@@ -30,8 +30,15 @@ export function workbench (scene, release, capture) {
     const { wood, stone, gems } = gear.stats
     stock.textContent = 'Wood ' + wood + '   ·   Stone ' + stone + '   ·   Gems ' + gems
     buttons.forEach((row, i) => {
-      const recipe = recipes[i]
+      const recipe = choices[i]
       const status = gear.status(recipe)
+      if (recipe.id==='mode') {
+        row.dataset.mode = status
+        row.querySelector('strong').textContent = status+' mode'
+        row.querySelector('small').textContent = gear.survival ? 'Mine and collect blocks to build' : 'Unlimited blocks · Flight · ¼ damage'
+        row.querySelector('em').textContent = gear.survival ? 'Go Creative' : 'Go Survival'
+        return
+      }
       row.dataset.status = status
       row.querySelector('em').textContent = status
       row.querySelector('b').textContent = status === 'Equipped' ? '' :
@@ -45,7 +52,7 @@ export function workbench (scene, release, capture) {
     } else if (!gear.stats.respawn) {
       release()
       paint()
-      feedback.textContent = 'Mine wood and stone. Defeat enemies for gems.'
+      feedback.textContent = 'Collect wood and stone. Defeat enemies for gems.'
       dialog.showModal()
       buttons[gear.cursor].focus()
     }
@@ -61,7 +68,7 @@ export function workbench (scene, release, capture) {
     if (!dialog.open) return false
     if (pad.cancel) toggle()
     else if (pad.navigate) {
-      gear.cursor = (gear.cursor + Math.sign(pad.navigate) + recipes.length) % recipes.length
+      gear.cursor = (gear.cursor + Math.sign(pad.navigate) + choices.length) % choices.length
       buttons[gear.cursor].focus()
     } else if (pad.confirm) buttons[gear.cursor].click()
     return true

@@ -1,4 +1,4 @@
-import { recipes } from './gear.js'
+import { recipes, choices } from './gear.js'
 import { maxHearts } from './mobs.js'
 import { createProgram } from './gl.js'
 import { goal, lives } from './hunt.js'
@@ -249,21 +249,21 @@ function paintGear (ctx, gear) {
   ctx.fillStyle = '#91fff1'
   ctx.font = 'bold 30px system-ui'
   ctx.fillText('Wood ' + wood + '     Stone ' + stone + '     Gems ' + gems, 28, 46)
-  recipes.forEach((r, i) => {
-    const y = 68 + i * 96
+  choices.forEach((r, i) => {
+    const y = 60 + i * 69
     ctx.fillStyle = i === gear.cursor ? '#785327' : '#263c4d'
-    ctx.fillRect(20, y, 680, 90)
+    ctx.fillRect(20, y, 680, 65)
     ctx.fillStyle = '#ffffff'
     ctx.font = 'bold 26px system-ui'
-    ctx.fillText(r.name, 34, y + 34)
+    ctx.fillText(r.name, 34, y + 23)
     ctx.fillStyle = '#ffdd95'
     const cost = Object.entries(r.cost).map(([k,n]) => n + ' ' + k).join(' + ')
-    ctx.fillText(gear.status(r) === 'Equipped' ? 'Equipped' : cost, 398, y + 34)
+    ctx.fillText(gear.status(r)==='Craft' || gear.status(r)==='Need more' ? cost : gear.status(r), 398, y + 23)
     ctx.font = '23px system-ui'
-    ctx.fillText(r.effect, 34, y + 69)
+    ctx.fillText(r.effect, 34, y + 52)
   })
   ctx.fillStyle = '#fff'
-  ctx.fillText('Left trigger/grip choose  ·  Right trigger crafts  ·  Y closes', 28, 490)
+  ctx.fillText('Left trigger/grip choose  ·  Right trigger selects  ·  Y closes', 28, 490)
 }
 
 export function makeCombatView (gl, game) {
@@ -290,7 +290,7 @@ export function makeCombatView (gl, game) {
     const gems = !dead && gear.gemUntil > game.now
     const notice = gear.until > game.now && !dead && !hurt && !reward ? gear.message : ''
     const air = stats.airUntil != null && !dead ? Math.ceil(stats.air*10) : -1
-    const key = [reward?.id, gems, gear.healed, gear.equipped.size, air, dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, stats.wood, stats.stone, gear.selected].join()
+    const key = [gear.version, reward?.id, gems, gear.healed, gear.equipped.size, air, dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, stats.wood, stats.stone, gear.selected].join()
     if (key !== last) {
       last = key
       const badges = !dead && gear.equipped.size > 0 && !reward
@@ -311,8 +311,18 @@ export function makeCombatView (gl, game) {
       } else {
         ctx.font = 'bold 50px sans-serif'
         for (let i = 0; i < maxHearts; i++) {
-          ctx.fillStyle = stats.hearts > i ? '#ff5f75' : '#54667a'
+          const amount = Math.min(1,stats.hearts-i)
+          ctx.fillStyle = '#54667a'
           ctx.fillText('♥',35+48*i,38)
+          if (amount>0) {
+            ctx.save()
+            ctx.beginPath()
+            ctx.rect(13+48*i,0,44*amount,74)
+            ctx.clip()
+            ctx.fillStyle = '#ff5f75'
+            ctx.fillText('♥',35+48*i,38)
+            ctx.restore()
+          }
         }
         ctx.fillStyle = '#6cfff6'
         ctx.fillText('◆',284,35)
@@ -325,7 +335,8 @@ export function makeCombatView (gl, game) {
         ctx.fillRect(0,74,420,46)
         ctx.fillStyle = '#ffdd95'
         ctx.font = 'bold 32px system-ui'
-        ctx.fillText('‹   ' + gear.selected + '   ›', 210, 96)
+        const count = gear.survival && gear.selected!=='Fire' ? ' ×'+gear.count(gear.selected) : ''
+        ctx.fillText('‹   '+gear.selected+count+'   ›',210,96,405)
       }
       let row = gear.selected ? 120 : 74
       if (reward) {

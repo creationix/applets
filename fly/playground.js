@@ -13,6 +13,8 @@ export function controls (canvas, scene, drag) {
   const center = document.getElementById('aim')
   const rebuild = bar.querySelector('#rebuild')
   const palette = bar.querySelector('#palette')
+  const gear = scene.blast.gear
+  let shownVersion = -1
   const tools = [mine, tnt, fire]
   const slots = ['Planks', 'Log', 'Glass', 'Stone', 'Water', 'Lava'].map(name => {
     const button = document.createElement('button')
@@ -28,6 +30,7 @@ export function controls (canvas, scene, drag) {
   let active = 0
   function assign (slot, index) {
     slot.material = index
+    shownVersion = -1
     tile(slot.icon, index)
     slot.label.textContent = materials[index].name
     slot.button.title = materials[index].name + ' · Select again to change block'
@@ -206,7 +209,8 @@ export function controls (canvas, scene, drag) {
     pause.querySelector('h2').textContent = confirming ? 'Rebuild the world?' : 'Paused'
     pause.querySelector('p').textContent = confirming
       ? 'Your buildings and all other changes will be erased.'
-      : 'WASD to move · Ctrl to sprint · Shift to sneak or descend · Double-tap Space to toggle flight'
+      : gear.survival ? 'Space to jump · Mine and collect blocks · C to craft or change mode'
+        : 'WASD to move · Ctrl to sprint · Shift to sneak or descend · Double-tap Space to toggle flight'
     resume.textContent = confirming ? 'Cancel' : 'Back to game'
     restart.textContent = confirming ? 'Erase and rebuild' : 'Rebuild world'
     if (!pause.open) pause.showModal()
@@ -342,6 +346,18 @@ export function controls (canvas, scene, drag) {
   read.blocked = () => pause.open || bench.dialog.open || !palette.hidden
   return read
   function read (pad, origin, rotation, aspect, now) {
+    if (shownVersion !== gear.version) {
+      shownVersion = gear.version
+      document.body.classList.toggle('survival',gear.survival)
+      function badge (button,name) {
+        if (gear.survival) button.dataset.count = gear.count(name)
+        else delete button.dataset.count
+      }
+      badge(tnt,'TNT')
+      for (const slot of slots) badge(slot.button,materials[slot.material].name)
+      for (const [i,item] of materials.entries()) badge(palette.children[i],item.name)
+      document.getElementById('craft').textContent = gear.survival ? 'Survival · C' : 'Creative · C'
+    }
     const motion = scene.blast.mining || (scene.blast.mobs.stats.swing > scene.blast.now)
     if (motion !== swing) {
       swing = motion

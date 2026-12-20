@@ -50,6 +50,16 @@ export default async function makeScene (gl) {
     try { world.save = buildSave(localStorage, seed, !!coop, world, blast.liquids) }
     catch { saveFailed() }
   }
+  if (playground) {
+    const role = !coop ? 'solo' : coop.hosting ? 'host' : 'guest'
+    const key = 'craft.pack.1.' + JSON.stringify([coop?.seed || seed,role])
+    try {
+      blast.gear.bind(JSON.parse(localStorage.getItem(key)), data => {
+        try { localStorage.setItem(key,JSON.stringify(data)) }
+        catch { saveFailed() }
+      })
+    } catch { saveFailed() }
+  }
   coop?.attach(world, blast)
   const view = playground && makeBlastView(gl, blast, world.blocks)
   const combat = playground && makeCombatView(gl, blast)

@@ -23,7 +23,7 @@ for (const dt of [1/90,1/30,.1]) {
   assert.deepEqual(fall(0,dt,'jump'),[5,[]])
   assert.deepEqual(fall(3,dt),[5,[]])
   assert.deepEqual(fall(5,dt),[5,[]])
-  assert.deepEqual(fall(6,dt),[4,[]])
+  assert.deepEqual(fall(6,dt),[4,[[0,9,0,1]]])
   assert.deepEqual(fall(10,dt),[4,[[0,8,0,1]]])
   assert.deepEqual(fall(13,dt),[3,[[0,8,0,1]]])
   assert.deepEqual(fall(18,dt),[3,[[0,8,0,2]]])

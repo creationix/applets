@@ -19,6 +19,7 @@ const world = {
   rebuild () { stone.clear(); wood.clear() }
 }
 const game = makeBlast(world)
+game.gear.toggleMode(0) // Creative supplies
 const flow = game.liquids
 let now = 0
 function run (ticks) {

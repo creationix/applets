@@ -79,6 +79,7 @@ function advance (charge, now) {
 }
 
 export const maxFragments = 640
+export const maxCharges = 320
 
 export function makeBlast (world, sound = () => {}) {
   const drops = []
@@ -177,7 +178,7 @@ export function makeBlast (world, sound = () => {}) {
     } else if (op === 'fire') {
       if (fire.ignite(...p, game.now, a)) sound('fuse')
     } else if (!occupied(x,y,z)) {
-      if (op === 'plant' && charges.length < 32) charges.push({ p, due: Infinity })
+      if (op === 'plant' && charges.length < maxCharges) charges.push({ p, due: Infinity })
       if (op === 'pour') liquids.pour(x,y,z,a)
       if (op === 'place') {
         liquids.remove(x,y,z)
@@ -189,13 +190,13 @@ export function makeBlast (world, sound = () => {}) {
     if (game.coop) game.coop.command(...args)
     else apply(...args)
   }
-  function toss (item, origin, direction, now) {
+  function toss (item, origin, direction, now, pickup) {
     const p = Array.from(origin, n => n - 0.5)
     const velocity = Array.from(direction, n => n * 5)
     velocity[1] += 1.5
     const sweep = makeSweep(world.solid, p, [0.36,0.36,0.36], [0.64,0.64,0.64])
     if (drops.length >= 32) drops.shift()
-    drops.push({ item, p, velocity, sweep, time: now, pickupAt: now + (item === 'gem' ? 300 : 700), due: now + 30000 })
+    drops.push({ item, pickup, p, velocity, sweep, time: now, pickupAt: now + (item === 'gem' ? 300 : 700), due: now + 30000 })
   }
   function reward ([x,y,z], now, count) {
     if (count === 2) toss('cache', [x, y+.6, z], [0, 1.85, 0], now)
@@ -214,21 +215,26 @@ export function makeBlast (world, sound = () => {}) {
         mobs.hurtPlayer(now, blocks >= 25 ? 3 : blocks >= 13 ? 2 : 1)
         // Shockwaves start above the protected bottom layer. Even if a
         // shield absorbs the damage, a hard landing still blasts the ground.
-        if (blocks >= 10) {
-          const center = [p[0], Math.max(1,p[1]), p[2]]
-          command('impact', center, blocks >= 32 ? 3 : blocks >= 18 ? 2 : 1)
-        }
+        // A radius-one sphere centered at the feet clips just the top
+        // supporting voxel on flat ground. Deeper hits center in the soil.
+        const y = blocks < 10 ? p[1]+1 : Math.max(1,p[1])
+        command('impact',[p[0],y,p[2]],blocks >= 32 ? 3 : blocks >= 18 ? 2 : 1)
       }
     }
-    // Creative supplies are unlimited. Toss a small, inert copy of the item.
-    if (input?.drop) toss(input.drop, input.origin, input.direction, now)
+    if (input?.drop) {
+      const name = input.drop==='tnt' ? 'TNT' : input.drop.name
+      if (!gear.survival || (name && gear.take(name,now))) {
+        toss(input.drop,input.origin,input.direction,now,gear.survival ? name : undefined)
+      }
+    }
     for (let i = drops.length - 1; i >= 0; i--) {
       const d = drops[i]
       if (now < d.due) advance(d, now)
-      const loot = d.item === 'cache' || d.item === 'gem'
+      const loot = d.pickup || d.item === 'cache' || d.item === 'gem'
       const reach = loot && gear.equipped.has('magnet') ? 5 : 1.2
       const collected = feet && !mobs.stats.respawn && now >= d.pickupAt && now < d.due &&
-        Math.hypot(d.p[0] + 0.5 - feet[0], d.p[1] - feet[1], d.p[2] + 0.5 - feet[2]) < reach
+        Math.hypot(d.p[0] + 0.5 - feet[0], d.p[1] + (d.pickup ? .5 : 0) - feet[1], d.p[2] + 0.5 - feet[2]) < reach
+      if (collected && d.pickup) gear.collect(d.pickup,now)
       if (collected && d.item === 'gem') mobs.collect(now)
       if (collected && d.item === 'cache') gear.loot(now)
       if (now >= d.due || collected) drops.splice(i, 1)
@@ -280,11 +286,15 @@ export function makeBlast (world, sound = () => {}) {
     if (game.mining && now - game.mining.start >= game.mining.duration) {
       const { p } = game.mining
       lastMine = p
-      if (game.mining.source) command('drain', p)
-      else {
-        gear.mine(game.mining.kind, now)
-        command('mine', p)
-      }
+      const { source, kind } = game.mining
+      const item = source ? materials.find(m=>m.liquid===liquids.get(...p)?.type)
+        : materials.find(m=>m.kind!==undefined && m.kind===kind)
+      if (gear.survival && item) {
+        // Spawn the pickup inside the removed voxel. Its short delay gives
+        // the replacement collision mesh time to arrive before collection.
+        toss(item,p.map(n=>n+.5),[0,.35,0],now,item.name)
+      } else if (!source) gear.mine(kind,now)
+      command(source ? 'drain' : 'mine', p)
       burst(p, now, false)
       game.mining = null
       return
@@ -350,7 +360,8 @@ export function makeBlast (world, sound = () => {}) {
       const [x, y, z] = near
       if (y < 1 || y >= 32 || !world.loaded(x, z) || occupied(x, y, z)) return
       if (overlapsPlayer(x, y, z, feet, eye)) return
-      const { kind, liquid } = materials[input.material]
+      const { kind, liquid, name } = materials[input.material]
+      if (input.build ? !gear.take(name,now) : gear.survival && !gear.count(name)) return
       if (liquid) {
         if (input.build) {
           command('pour', near, liquid)
@@ -367,7 +378,8 @@ export function makeBlast (world, sound = () => {}) {
     }
     if (!mine && !plant && !ignite) return
     if (plant) {
-      if (charges.length < 32 && near[1] >= 1 && near[1] < 32 && !occupied(...near)) {
+      if (charges.length < maxCharges && near[1] >= 1 && near[1] < 32 && !occupied(...near)) {
+        if (!gear.take('TNT',now)) return
         command('plant', near)
         sound('hit')
       }

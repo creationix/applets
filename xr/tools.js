@@ -1,4 +1,4 @@
-import { recipes } from '../libs/gear.js'
+import { choices } from '../libs/gear.js'
 import { materials } from '../libs/materials.js'
 
 export function makeTools (gear) {
@@ -44,7 +44,7 @@ export function makeTools (gear) {
       resetStart = undefined
       blocked = mine
       if (!toggle) {
-        gear.cursor = (gear.cursor + step + recipes.length) % recipes.length
+        gear.cursor = (gear.cursor + step + choices.length) % choices.length
         if (confirm) gear.craft(gear.cursor, now)
       }
       return null

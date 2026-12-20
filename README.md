@@ -55,14 +55,14 @@ the blue carpet. Step blocks also work in your own Playground builds.
 ## Player movement
 
 Use WASD to move and Ctrl to sprint. Press Space to jump or hold Shift to
-sneak along ledges. Outside Star Hunt, double-tap Space to toggle flight.
+sneak along ledges. In Creative or free exploration, double-tap Space to toggle flight.
 In flight, hold Space to rise or Shift to descend. All movement respects solid
 blocks, including glass and foliage. Unloaded columns block movement until
 their meshes arrive.
 
 In XR, use the left thumbstick to walk relative to your view, click it to
 toggle running, flick the right stick to snap turn 30°, press A to jump
-and hold B to sneak. Outside the hunt, double-tap A to switch flight
+and hold B to sneak. In Creative or free exploration, double-tap A to switch flight
 on or off. Hold A to rise or B to descend in flight. Your gloves follow the controllers and your legs animate from travel. Physical steps
 also collide with the terrain. Gravity acts on the virtual floor, so crouching
 still changes your eye height.
@@ -73,7 +73,7 @@ Press a controller button to let the browser detect it. The on-screen guide
 shows the available actions and lights up as you use them. Use the left stick
 to move and the right stick to look. Click the left stick (L3) to toggle
 running or flight boost. A (Cross) jumps. Hold B (Circle) to sneak and
-stay on ledges. Double-tap A to toggle flight outside Star Hunt. While
+stay on ledges. Double-tap A to toggle flight in Creative or free exploration. While
 flying, hold A to ascend or B to descend.
 
 ## Star Hunt
@@ -89,25 +89,34 @@ Use `/fly/` or `/xr/` for free exploration.
 
 ## Destruction Playground
 
-Open `/fly/?blast` or `/xr/?blast`. A basic mining swing takes 0.3 seconds.
+Open `/fly/?blast` or `/xr/?blast`. New games and Rebuild start in **Survival**.
+Open the crafting menu with C, the mode button, gamepad X or XR Y.
+Select the mode row to switch. Survival disables flight. Walk over mined
+blocks and sources to collect them, then spend them from the hotbar.
+Craft one TNT with one wood and one stone. Creative has unlimited building
+supplies, flight and quarter damage. Up to 320 TNT charges can be present
+at once, including starter charges.
+
+A basic mining swing takes 0.3 seconds.
 Tap once for a single block or hold to tunnel. Place or stack unlit TNT, then use Mine on a red crate to start
 a chain reaction. Nearby crates fly outward, bounce off terrain and explode
 after 1.2 seconds. Blasts remove blocks within four blocks. TNT between
 four and five blocks away lights in place. The bottom layer stays intact.
 Flight is safe. Release climb to hover or double-tap jump to disable flight.
 Drops up to five blocks are safe. At 6, 13 and 25 blocks, landings cost
-one, two and three hearts respectively. Crater radii increase from one to
-three at 10, 18 and 32 blocks. Water cushions falls. A ready shield or
+one, two and three hearts respectively. A six-block fall punches a one-block hole.
+Deeper craters start at 10, 18 and 32 blocks. Water cushions falls. A ready shield or
 temporary immunity can save your hearts while the ground still explodes.
 The Playground saves buildings, mined blocks, craters and fluid sources
 automatically in this browser for each seed, shared between Fly and XR.
 Rebuild erases this seed's solo save. Clearing site data removes local builds.
-Fire, TNT, creatures, gear and player state are temporary.
+The mode, collected blocks, gems and equipped gear persist. Loose drops,
+lit or placed TNT, active flames, creatures and player position are temporary.
 
 Scroll the mouse wheel to cycle through all nine hotbar items.
 Keys 1–3 select Mine, TNT and Fire. Keys 4–9 select six build slots.
 Tap a selected slot again or press E on the keyboard to replace its block
-from the palette of 50 unlimited materials. Each slot keeps its choice
+from the palette of 50 materials. Each slot keeps its choice
 until you reload. Right-click or tap a face to add a block there. The outline shows
 where it will go. The bottom rests against the clicked face, so clicking
 a wall mounts a barrel sideways. Furnaces and benches turn toward the camera
@@ -117,7 +126,7 @@ Use Mine to remove mistakes. New wood can catch fire.
 - Mouse — click once to capture the mouse, then aim with the crosshair.
   Left-click mines with any item selected. Right-click uses the selected
   tool or places a block. Middle-click picks a matching block. Q drops a
-  temporary copy without depleting your creative supplies. Press E for
+  block from inventory or a free copy in Creative. Press E for
   inventory and Esc to pause. Rebuild requires confirmation in the menu.
   If the browser blocks mouse capture, drag to look and aim with the cursor.
 - Touch — select a tool and tap a block. Drag to look. Tap Rebuild and
@@ -195,7 +204,7 @@ take three. TNT blasts and lava can also defeat them.
 Walk over the floating gems to collect them. Each gem restores one missing
 heart. Hoppers drop one gem and rams drop two. After losing all five hearts,
 you return to the cottage with five seconds of protection. Your buildings
-and gem count survive. Reloading resets the player and gems.
+and gem count survive. Reloading returns you to spawn.
 
 
 Lost hearts darken the edges of the view. Taking damage or standing near
@@ -210,7 +219,7 @@ gems from defeated enemies to collect them. Rams also drop a gold chest.
 Walk into it to equip a missing upgrade, or get an extra gem if you have
 them all. Crafting uses gathered resources. Creative building stays unlimited.
 
-Open Craft with C, the on-screen Craft button or gamepad X (Square).
+Open Craft with C, the on-screen mode button or gamepad X (Square).
 Choose a recipe by clicking or tapping it. On gamepad use the D-pad and
 A (Cross) to craft, B (Circle) to close. In VR, press Y to open or close
 crafting, use left trigger/grip to choose and the right trigger to craft.
@@ -223,7 +232,7 @@ crafting, use left trigger/grip to choose and the right trigger to craft.
 | Loot magnet | 2 gems | Collect gems and chests within five blocks |
 
 Equipment activates automatically. Supplies and gear survive respawning.
-Rebuilding or reloading clears them.
+Rebuilding clears them.
 
 ## Watching and building together
 
