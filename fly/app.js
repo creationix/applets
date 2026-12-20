@@ -65,8 +65,9 @@ makeScene(gl).then(scene => {
   const move = {
     ShiftLeft: 0,
     ShiftRight: 0,
-    KeyQ: 0,
-    KeyE: 0,
+    ControlLeft: 0,
+    ControlRight: 0,
+    Space: 0,
     KeyW: 0,
     KeyA: 0,
     KeyS: 0,
@@ -76,30 +77,36 @@ makeScene(gl).then(scene => {
     joyZ: 0,
     get z() { return move.KeyW - move.KeyS + move.joyY },
     get x() { return move.KeyA - move.KeyD - move.joyX },
-    get y() { return move.KeyQ - move.KeyE - move.joyZ },
+    get y() { return Number(!!(move.ShiftLeft || move.ShiftRight)) - move.Space - move.joyZ },
     rotateY: playground ? 37 : 25,
     rotateX: playground ? -21 : -12
   }
 
+  const keys = Object.keys(move).filter(key => /^(Key|Shift|Control|Space)/.test(key))
+  let lastSpace = -Infinity
+  function releaseKeys () {
+    for (const key of keys) move[key] = 0
+    lastSpace = -Infinity
+  }
   window.onkeydown = evt => {
-    if (evt.code === 'Space') {
-      evt.preventDefault()
-      if (!evt.repeat) jump()
-      return
-    }
-    if (!hunt && evt.code === 'KeyF' && !evt.repeat) flying = !flying
+    if ((playground && playground.blocked()) || evt.altKey || evt.metaKey) return
     if (typeof move[evt.code] !== 'number') return
     evt.preventDefault()
     if (evt.repeat) return
     move[evt.code] = 1
-    // console.log(move.x, move.y, move.z)
+    if (evt.code === 'Space') {
+      if (!hunt && evt.timeStamp - lastSpace <= 300) {
+        flying = !flying
+        lastSpace = -Infinity
+      } else {
+        lastSpace = evt.timeStamp
+        jump()
+      }
+    }
   }
-
   window.onkeyup = evt => {
     if (typeof move[evt.code] !== 'number') return
-    evt.preventDefault()
     move[evt.code] = 0
-    // console.log(move.x, move.y, move.z)
   }
 
   /**
@@ -148,7 +155,7 @@ makeScene(gl).then(scene => {
       replay = true
       return
     }
-    if (playground && evt.target.closest('#tools')) return
+    if (playground && evt.target.closest('#tools, #pause')) return
     if (!touch) {
       touch = true
       document.body.classList.add('touch')
@@ -183,7 +190,7 @@ makeScene(gl).then(scene => {
   })
 
   function releaseTouches (evt) {
-    if (playground && evt.target.closest('#tools')) return
+    if (playground && evt.target.closest('#tools, #pause')) return
     evt.preventDefault()
     for (const { identifier } of evt.changedTouches) {
       if (!touches[identifier]) continue
@@ -201,7 +208,7 @@ makeScene(gl).then(scene => {
   window.addEventListener('touchcancel', releaseTouches)
 
   window.addEventListener('touchmove', evt => {
-    if (playground && evt.target.closest('#tools')) return
+    if (playground && evt.target.closest('#tools, #pause')) return
     evt.preventDefault()
     for (const { identifier, clientX, clientY } of evt.changedTouches) {
       const touch = touches[identifier]
@@ -221,10 +228,10 @@ makeScene(gl).then(scene => {
   })
 
   window.addEventListener('blur', () => {
-    for (const key of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight']) move[key] = 0
+    releaseKeys()
   })
 
-  let time = performance.now()
+  let time = performance.now(), playTime = time
 
   const spawn = () => playground ? makePlayer(scene.solid, 14.5, 13.5 - 1.62, 23.5)
     : makePlayer(scene.solid, 16.5, hunt ? 9 : 16 - 1.62, 25)
@@ -236,15 +243,22 @@ makeScene(gl).then(scene => {
   window.requestAnimationFrame(render)
   function render() {
     const now = performance.now()
-    const delta = Math.min(100, now - time)
+    const elapsed = now - time
+    const delta = Math.min(100, elapsed)
     time = now
+    if (playground && playground.blocked()) releaseKeys()
+    if (playground && playground.paused()) {
+      window.requestAnimationFrame(render)
+      return
+    }
+    playTime += elapsed
     const pad = gamepad.poll(now)
     if (!hunt && pad.toggle) flying = !flying
     if (pad.jump) jump()
     gamepad.display(flying)
     onDrag(pad.lookX * delta * 0.36, pad.lookY * delta * 0.24)
-    const fast = pad.fast || move.ShiftLeft || move.ShiftRight
-    const sneak = pad.sneak && !flying
+    const fast = pad.fast || move.ControlLeft || move.ControlRight
+    const sneak = (pad.sneak || move.ShiftLeft || move.ShiftRight) && !flying
     const dist = -delta * (sneak ? 0.0013 : fast ? 0.007 : 0.004)
     const ry = move.rotateY * Math.PI / 180
     const rx = move.rotateX * Math.PI / 180
@@ -265,7 +279,7 @@ makeScene(gl).then(scene => {
     mat4.multiply(V, P, mat4.invert(V, V))
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     const action = playground && playground(pad, player.eye, Q, width / height, now)
-    if (scene.update(player.eye, player.feet, replay, action)) {
+    if (scene.update(player.eye, player.feet, replay, action, playTime)) {
       player = spawn()
       if (playground) flying = true
       move.rotateY = playground ? 37 : 25

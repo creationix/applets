@@ -23,8 +23,9 @@ These edits disappear when their voxel data is evicted.
 
 ## Player movement
 
-In Fly, press F to switch between flight and walking. Hold Shift to run or
-fly faster. Press Space to jump while walking. All movement respects solid
+Use WASD to move and Ctrl to sprint. Press Space to jump or hold Shift to
+sneak along ledges. Outside Star Hunt, double-tap Space to toggle flight.
+In flight, hold Space to rise or Shift to descend. All movement respects solid
 blocks, including glass and foliage. Unloaded columns block movement until
 their meshes arrive.
 
@@ -65,16 +66,22 @@ Rebuild or reloading the page clears them.
 
 Scroll the mouse wheel to cycle through all nine hotbar items.
 Keys 1–3 select Mine, TNT and Fire. Keys 4–9 select six build slots.
-Tap a selected slot again or press B on the keyboard to replace its block
+Tap a selected slot again or press E on the keyboard to replace its block
 from the palette of 18 unlimited materials. Each slot keeps its choice
-until you reload. Click or tap a face to add a block there. The outline shows
+until you reload. Right-click or tap a face to add a block there. The outline shows
 where it will go. The bottom rests against the clicked face, so clicking
 a wall mounts a barrel sideways. Furnaces and benches turn toward the camera
 in quarter turns around that face. Stack walls, add glass windows, then fly up to lay a roof.
 Use Mine to remove mistakes. New wood can catch fire.
 
-- Mouse or touch — select a tool, then tap a block. Drag to look.
-  Right-click places TNT. Use Rebuild or R to start over.
+- Mouse — click once to capture the mouse, then aim with the crosshair.
+  Left-click mines with any item selected. Right-click uses the selected
+  tool or places a block. Middle-click picks a matching block. Q drops a
+  temporary copy without depleting your creative supplies. Press E for
+  inventory and Esc to pause. Rebuild requires confirmation in the menu.
+  If the browser blocks mouse capture, drag to look and aim with the cursor.
+- Touch — select a tool and tap a block. Drag to look. Tap Rebuild and
+  confirm to start over.
 - Gamepad — aim with the right stick. LB/RB (L1/R1) cycle through all nine
   hotbar items. RT (R2) mines regardless of selection. LT (L2) uses the
   selected tool or places a block. Y (Triangle) or X (Square) opens the

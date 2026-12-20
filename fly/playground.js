@@ -76,9 +76,11 @@ export function controls (canvas, scene, drag) {
     button.onclick = () => {
       assign(slots[active], i)
       select('build')
+      closePalette()
     }
     palette.appendChild(button)
   }
+  let touchHint
   let tool = 'mine'
   let pointer, tap, reset = false, padMode = false
   let x = 0, y = 0
@@ -92,7 +94,7 @@ export function controls (canvas, scene, drag) {
     mine.setAttribute('aria-pressed', String(tool === 'mine'))
     tnt.setAttribute('aria-pressed', String(tool === 'tnt'))
     fire.setAttribute('aria-pressed', String(tool === 'fire'))
-    hint.textContent = {
+    touchHint = {
       mine: 'Tap to mine · Hold to dig',
       build: materials[slots[active].material].name + (materials[slots[active].material].liquid
         ? ' · Tap to pour · Mine the source to drain'
@@ -100,6 +102,7 @@ export function controls (canvas, scene, drag) {
       tnt: 'Place TNT · Use Mine or Fire to light it',
       fire: 'Light wood or TNT · Other blocks burn for 1 second'
     }[name]
+    updateHint()
   }
   const pick = mine.querySelector('svg').cloneNode(true)
   pick.id = 'pick'
@@ -110,6 +113,12 @@ export function controls (canvas, scene, drag) {
     if (index < tools.length) select(tools[index].id)
     else selectSlot(index - tools.length)
   }
+  function pickItem (index) {
+    if (index === 'tnt') return select('tnt')
+    const match = slots.findIndex(slot => slot.material === index)
+    if (match < 0) assign(slots[active], index)
+    selectSlot(match < 0 ? active : match)
+  }
   function cycleItem (step) {
     const index = tool === 'build' ? tools.length + active : tools.findIndex(button => button.id === tool)
     selectItem((index + step + quickbar.length) % quickbar.length)
@@ -117,7 +126,7 @@ export function controls (canvas, scene, drag) {
   // Detented wheels usually send one large delta. Accumulate fine trackpad motion.
   let wheel = 0, lastWheel = -Infinity
   window.addEventListener('wheel', e => {
-    if (!palette.hidden || !e.deltaY || e.ctrlKey || e.metaKey) return
+    if (pause.open || !palette.hidden || !e.deltaY || e.ctrlKey || e.metaKey) return
     e.preventDefault()
     if (e.timeStamp - lastWheel > 180 || wheel * e.deltaY < 0) wheel = 0
     lastWheel = e.timeStamp
@@ -139,21 +148,108 @@ export function controls (canvas, scene, drag) {
       if (open) showPalette(true)
     }
   })
-  select('mine')
-  for (const button of tools) button.onclick = () => select(button.id)
-  rebuild.onclick = () => { reset = true }
+  const pause = document.getElementById('pause')
+  const resume = pause.querySelector('#resume')
+  const restart = pause.querySelector('#restart')
+  const locked = () => document.pointerLockElement === canvas
+  let desktop = matchMedia('(pointer:fine)').matches
+  let fallback = !canvas.requestPointerLock
+  let resumeLock = false, lastLocked = false, mining = false, drop = false
+  let repeatAt = Infinity
+  function clearInput () {
+    pointer = tap = null
+    mining = drop = false
+    repeatAt = Infinity
+  }
+  function updateHint () {
+    if (desktop && !padMode) {
+      hint.textContent = locked()
+        ? 'Left click to mine · Right click to use · E inventory · Esc pause'
+        : fallback ? 'Drag to look · Left click to mine · Right click to use' : 'Click to play · E inventory · Esc pause'
+    } else if (padMode) {
+      hint.textContent = tool === 'build' ? materials[slots[active].material].name : tool
+    } else hint.textContent = touchHint
+  }
+  function lockFailed () {
+    fallback = true
+    updateHint()
+  }
+  function capture () {
+    if (fallback || locked() || !desktop || padMode) return
+    try { canvas.requestPointerLock()?.catch(lockFailed) } catch { lockFailed() }
+  }
+  function release () {
+    clearInput()
+    resumeLock = locked()
+    if (resumeLock) document.exitPointerLock()
+  }
+  function openPause (confirming = false) {
+    showPalette(false)
+    release()
+    pause.classList.toggle('confirming', confirming)
+    pause.querySelector('h2').textContent = confirming ? 'Rebuild the world?' : 'Paused'
+    pause.querySelector('p').textContent = confirming
+      ? 'Your buildings and all other changes will be erased.'
+      : 'WASD to move · Ctrl to sprint · Shift to sneak or descend · Double-tap Space to toggle flight'
+    resume.textContent = confirming ? 'Cancel' : 'Back to game'
+    restart.textContent = confirming ? 'Erase and rebuild' : 'Rebuild world'
+    if (!pause.open) pause.showModal()
+    resume.focus()
+  }
+  function closePause () {
+    pause.close()
+    if (desktop && !padMode) capture()
+  }
+  resume.onclick = closePause
+  pause.oncancel = e => { e.preventDefault(); closePause() }
+  restart.onclick = () => {
+    if (!pause.classList.contains('confirming')) return openPause(true)
+    reset = true
+    closePause()
+  }
+  rebuild.onclick = () => openPause(true)
+  document.addEventListener('pointerlockerror', lockFailed)
+  document.addEventListener('pointerlockchange', () => {
+    if (lastLocked && !locked()) {
+      clearInput()
+      if (palette.hidden && !pause.open) openPause()
+    }
+    lastLocked = locked()
+    updateHint()
+  })
+  document.addEventListener('mousemove', e => {
+    if (!locked() || pause.open || !palette.hidden) return
+    padMode = false
+    drag(e.movementX * 0.375, e.movementY * 0.3)
+  })
+  function closePalette () {
+    showPalette(false)
+    if (resumeLock) capture()
+    resumeLock = false
+  }
   window.addEventListener('keydown', e => {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    if (pause.open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.code === 'Escape') {
+      if (!palette.hidden) closePalette()
+      else if (!locked()) openPause()
+      else document.exitPointerLock()
+      return
+    }
+    if (e.code === 'KeyE') {
+      if (palette.hidden) {
+        release()
+        selectSlot(active)
+        showPalette(true)
+      } else closePalette()
+      return
+    }
+    if (!palette.hidden) return
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)
     if (digit) selectItem(Number(digit[1]) - 1)
-    if (e.code === 'KeyB') {
-      const open = palette.hidden
-      select('build')
-      showPalette(open)
-    }
-    if (e.code === 'Escape') showPalette(false)
-    if (e.code === 'KeyR') reset = true
+    if (e.code === 'KeyQ') drop = true
   })
+  select('mine')
+  for (const button of tools) button.onclick = () => select(button.id)
   canvas.oncontextmenu = e => e.preventDefault()
   function point (e) {
     x = e.clientX * 2 / canvas.clientWidth - 1
@@ -161,9 +257,26 @@ export function controls (canvas, scene, drag) {
     padMode = false
   }
   canvas.onpointerdown = e => {
-    if (pointer) return
+    if (pause.open || pointer) return
     if (!palette.hidden) {
-      showPalette(false)
+      closePalette()
+      return
+    }
+    desktop = e.pointerType === 'mouse'
+    padMode = false
+    updateHint()
+    if (desktop && !fallback) {
+      scene.unlockAudio()
+      if (!locked()) {
+        capture()
+        return
+      }
+      if (e.button === 1) tap = { action: 'pick', x: 0, y: 0 }
+      if (e.button === 0) mining = true
+      if (e.button === 2 && tool === 'build' && !materials[slots[active].material].liquid) repeatAt = performance.now() + 350
+      if (e.button === 0 || (e.button === 2 && tool !== 'mine')) {
+        tap = { action: e.button === 0 ? 'mine' : tool, x: 0, y: 0, material: slots[active].material }
+      }
       return
     }
     if (e.pointerType === 'touch' && e.clientY >= innerHeight - 175 && e.clientY <= innerHeight - 25 &&
@@ -172,9 +285,10 @@ export function controls (canvas, scene, drag) {
     canvas.setPointerCapture(e.pointerId)
     point(e)
     pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, start: performance.now(),
-      action: e.button === 2 ? 'tnt' : tool, drag: false, digging: false }
+      action: desktop && e.button === 0 ? 'mine' : e.button === 1 ? 'pick' : tool, drag: false, digging: false }
   }
   canvas.onpointermove = e => {
+    if (locked()) return
     if (!pointer) {
       if (e.pointerType === 'mouse') point(e)
       return
@@ -189,6 +303,8 @@ export function controls (canvas, scene, drag) {
     point(e)
   }
   canvas.onpointerup = e => {
+    if (e.button === 0) mining = false
+    if (e.button === 2) repeatAt = Infinity
     if (pointer?.id !== e.pointerId) return
     if (!pointer.drag && !pointer.digging) {
       // A mouse move or slot switch can arrive before the next frame.
@@ -196,19 +312,26 @@ export function controls (canvas, scene, drag) {
     }
     pointer = null
   }
-  canvas.onpointercancel = e => { if (pointer?.id === e.pointerId) pointer = null }
-  window.addEventListener('blur', () => { pointer = tap = null })
+  canvas.onpointercancel = clearInput
+  window.addEventListener('blur', clearInput)
 
   const direction = vec3.create()
-  return function read (pad, origin, rotation, aspect, now) {
+  read.paused = () => pause.open
+  read.blocked = () => pause.open || !palette.hidden
+  return read
+  function read (pad, origin, rotation, aspect, now) {
     if (scene.blast.mining !== swing) {
       swing = scene.blast.mining
       pick.classList.toggle('swing', !!swing)
     }
+    if (!padMode && (pad.mine || pad.use || pad.step || pad.inventory || pad.lookX || pad.lookY)) {
+      padMode = true
+      updateHint()
+    }
     if (pad.step) cycleItem(pad.step)
-    if (pad.mine || pad.use || pad.step || pad.inventory || pad.lookX || pad.lookY) padMode = true
     if (pad.inventory) {
       const open = palette.hidden
+      if (open) release()
       selectSlot(active)
       showPalette(open)
     }
@@ -218,23 +341,29 @@ export function controls (canvas, scene, drag) {
       if (pad.cancel) showPalette(false)
     }
     if (pad.use || pad.mine) scene.unlockAudio()
-    center.hidden = !padMode
+    center.hidden = (!padMode && !locked()) || !palette.hidden
     if (reset || pad.reset) {
       showPalette(false)
       reset = false
       pointer = tap = null
       return { reset: true }
     }
+    if (!palette.hidden) return null
     if (pointer && !pointer.drag && pointer.action === 'mine' && now - pointer.start > 110) pointer.digging = true
-    const scale = padMode && !tap ? 0 : Math.tan(Math.PI / 6)
+    const scale = locked() || (padMode && !tap) ? 0 : Math.tan(Math.PI / 6)
     vec3.set(direction, (tap?.x ?? x) * aspect * scale, (tap?.y ?? y) * scale, -1)
     vec3.normalize(direction, direction)
     vec3.transformQuat(direction, direction, rotation)
+    const repeating = now >= repeatAt && tool === 'build' && !materials[slots[active].material].liquid
+    if (repeating) repeatAt = now + 250
     const use = pad.use && !pad.mine ? tool : tap?.action
     const action = { origin, direction,
       material: tap?.action === 'build' ? tap.material : tool === 'build' && palette.hidden ? slots[active].material : undefined,
-      build: use === 'build', mine: pad.mine || use === 'mine' || pointer?.digging,
+      build: repeating || use === 'build', mine: mining || pad.mine || use === 'mine' || pointer?.digging,
       plant: use === 'tnt', ignite: use === 'fire' }
+    if (use === 'pick') action.pick = pickItem
+    if (drop) action.drop = tool === 'build' ? materials[slots[active].material] : tool
+    drop = false
     tap = null
     return action
   }

@@ -150,7 +150,7 @@ export function makeBlastView (gl, game, terrain) {
   gl.uniform3iv(uniforms['tiles[0]'].location, new Int32Array(blockNames.flatMap(name => blocks[name])))
   const vao = gl.createVertexArray()
   gl.bindVertexArray(vao)
-  const data = new Float32Array((512 + maxFragments * 3 + fireLimit * 4) * 6)
+  const data = new Float32Array((640 + maxFragments * 3 + fireLimit * 4) * 6)
   const buffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
@@ -179,6 +179,16 @@ export function makeBlastView (gl, game, terrain) {
       data[n++] = progress
     }
     const { now, target, mining } = game
+    for (const { p, item } of game.drops) {
+      const rise = 0.07 + 0.045 * Math.sin(now / 210)
+      if (item === 'mine') {
+        for (let i = 0; i < 3; i++) cube(p, 0.09, 5, 0, i * 0.06, rise + i * 0.06)
+        cube(p, 0.15, 6, 0, 0.12, rise + 0.15)
+      } else if (item === 'tnt') cube(p, 0.28, 0, 0, 0, rise)
+      else if (item === 'fire') cube(p, 0.21, -1, now / 150, 0, rise)
+      else if (item.liquid) cube(p, 0.26, item.liquid === 'water' ? -2 : -3, 0, 0, rise)
+      else cube(p, 0.25, 8 + item.kind, now / 850, 0, rise)
+    }
     for (const { p, due } of game.charges) {
       if (!game.loaded(Math.floor(p[0] + 0.5), Math.floor(p[2] + 0.5))) continue
       if (Math.abs(p[0] - eyePos[0]) > 56 || Math.abs(p[2] - eyePos[2]) > 56) continue

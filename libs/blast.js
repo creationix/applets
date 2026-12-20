@@ -80,6 +80,7 @@ function advance (charge, now) {
 export const maxFragments = 640
 
 export function makeBlast (world, sound = () => {}) {
+  const drops = []
   const charges = []
   const debris = []
   const fragments = []
@@ -87,14 +88,14 @@ export function makeBlast (world, sound = () => {}) {
   const fire = makeFire(world, charges, sound, liquids)
   function columnReady (x,z,now) {
     liquids.columnReady(x,z)
-    fire.columnReady(x,z,now)
+    fire.columnReady(x,z,game.now ?? now)
   }
-  const game = { columnReady, liquids, flames: fire.flames, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
+  const game = { columnReady, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
   let lastMine = null
   function reset () {
     fire.reset()
     liquids.reset()
-    charges.length = debris.length = fragments.length = 0
+    drops.length = charges.length = debris.length = fragments.length = 0
     game.mining = game.target = game.preview = null
     lastMine = null
     // The approach, then two stacks on each side of the cottage aisle.
@@ -154,6 +155,22 @@ export function makeBlast (world, sound = () => {}) {
   function update (now, input, feet, eye) {
     game.preview = null
     game.now = now
+    // Creative supplies are unlimited. Toss a small, inert copy of the item.
+    if (input?.drop) {
+      const p = Array.from(input.origin, n => n - 0.5)
+      const velocity = Array.from(input.direction, n => n * 5)
+      velocity[1] += 1.5
+      const sweep = makeSweep(world.solid, p, [0.36,0.36,0.36], [0.64,0.64,0.64])
+      if (drops.length >= 32) drops.shift()
+      drops.push({ item: input.drop, p, velocity, sweep, time: now, pickupAt: now + 700, due: now + 30000 })
+    }
+    for (let i = drops.length - 1; i >= 0; i--) {
+      const d = drops[i]
+      if (now < d.due) advance(d, now)
+      const collected = feet && now >= d.pickupAt &&
+        Math.hypot(d.p[0] + 0.5 - feet[0], d.p[1] - feet[1], d.p[2] + 0.5 - feet[2]) < 1.2
+      if (now >= d.due || collected) drops.splice(i, 1)
+    }
     while (fragments.length && now - fragments[0].born > 1400) fragments.shift()
     while (debris.length && now - debris[0].born > 1100) debris.shift()
     // Advance all crates before testing blast distances, regardless of list order.
@@ -194,7 +211,7 @@ export function makeBlast (world, sound = () => {}) {
       return
     }
     const { origin, direction, mine, plant, ignite } = input
-    const targetSources = mine || (!plant && !ignite && input.material === undefined)
+    const targetSources = input.pick || mine || (!plant && !ignite && input.material === undefined)
     const hit = aim(origin, direction, targetSources && liquids.cells.size
       ? (x,y,z) => liquids.source(x,y,z) || occupied(x,y,z)
       : occupied)
@@ -206,6 +223,16 @@ export function makeBlast (world, sound = () => {}) {
     if (lastMine && !world.solid(...lastMine)) lastMine = null
     if (!hit || game.mining) return
     const { p, near } = hit
+    if (input.pick) {
+      if (chargeAt(p)) input.pick('tnt')
+      else {
+        const liquid = liquids.get(...p)?.type
+        const kind = liquid ? undefined : world.kindAt(...p)
+        const index = materials.findIndex(m => liquid ? m.liquid === liquid : m.kind === kind)
+        if (index >= 0) input.pick(index)
+      }
+      return
+    }
     if (input.material !== undefined && !mine && !plant && !ignite) {
       const [x, y, z] = near
       if (y < 1 || y >= 32 || !world.loaded(x, z) || occupied(x, y, z)) return

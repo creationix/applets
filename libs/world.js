@@ -167,10 +167,12 @@ export function createWorld (seed, mesh) {
     c.drawn = true
     // One bit per voxel, shared lifetime with the matching rendered column.
     const occupancy = new Uint32Array(256)
+    const kinds = playground ? new Uint8Array(c.data.length) : null
     const fuel = playground ? new Uint32Array(256) : null
     for (let i = 0; i < c.data.length; i++) {
       if (!c.data[i]) continue
       occupancy[i & 255] |= 1 << (i >> 8)
+      if (kinds) kinds[i] = c.data[i] >> 5
       if (fuel && wood.has(c.data[i] >> 5)) fuel[i & 255] |= 1 << (i >> 8)
     }
     // Spawn only on exposed grass and paths, never roofs or treetops.
@@ -185,6 +187,6 @@ export function createWorld (seed, mesh) {
     }
     const fragments = c.fragments
     c.fragments = null
-    return { x: c.x, z: c.z, occupancy, fuel, ground, fragments, meshes: [build(c, 0), build(c, 16)], more: !!(dirty.size || queue.length) }
+    return { x: c.x, z: c.z, occupancy, kinds, fuel, ground, fragments, meshes: [build(c, 0), build(c, 16)], more: !!(dirty.size || queue.length) }
   }
 }

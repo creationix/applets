@@ -298,18 +298,44 @@
       75% { transform: rotate(-12deg); opacity: 1; }
       100% { transform: rotate(10deg); opacity: 0; }
     }
+    #pause {
+      border: 2px solid #9ab3be;
+      border-radius: 16px;
+      padding: 22px;
+      width: min(370px, 92vw);
+      color: white;
+      text-align: center;
+      font: 15px/1.5 system-ui;
+      background: #162028f7;
+    }
+    #pause::backdrop { background: #07131b80; }
+    #pause h2 { margin: 0; }
+    #pause button {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: 8px;
+      border: 2px solid #ffffff50;
+      background: #344957;
+      color: white;
+      cursor: pointer;
+      font: bold 16px system-ui;
+    }
+    #pause #resume { background: #326d4c; }
+    #pause.confirming #restart { background: #98391d; }
     #aim {
       pointer-events: none;
       position: absolute;
       z-index: 90;
       left: 50%;
       top: 50%;
-      width: 8px;
-      height: 8px;
+      width: 17px;
+      height: 17px;
       transform: translate(-50%, -50%);
-      border-radius: 50%;
-      background: white;
-      box-shadow: 0 0 0 2px #0009;
+      background: linear-gradient(white,white) center / 3px 100% no-repeat,
+                  linear-gradient(white,white) center / 100% 3px no-repeat;
+      filter: drop-shadow(0 1px 1px #000);
     }
     @media (max-width: 1180px), (max-height: 420px) {
       .playground.touch #tools { top: max(8px, env(safe-area-inset-top)); bottom: auto; }
@@ -346,6 +372,12 @@
 
 <body>
   <script type="module" src="app.js"></script>
+  <dialog id="pause" aria-labelledby="pause-title">
+    <h2 id="pause-title">Paused</h2>
+    <p></p>
+    <button id="resume" type="button" autofocus>Back to game</button>
+    <button id="restart" type="button">Rebuild world</button>
+  </dialog>
   <div id="aim" hidden></div>
   <div id="tools">
     <small></small>

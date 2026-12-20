@@ -19,12 +19,12 @@ export default async function makeScene (gl) {
   const hunt = game && makeHuntView(gl, game)
   return {
     game, blast, unlockAudio: audio?.unlock,
-    update (eye, feet, replay, action) {
+    update (eye, feet, replay, action, now = performance.now()) {
       if (blast && action?.reset) {
         blast.rebuild()
         return true
       }
-      if (blast) blast.update(performance.now(), action, feet, eye)
+      if (blast) blast.update(now, action, feet, eye)
       world.update(eye, blast?.scatter, blast?.columnReady, blast?.liquids?.columnGone)
       if (!game) return false
       const reset = game.update(world.columns, feet, performance.now(), replay)

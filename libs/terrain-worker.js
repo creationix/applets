@@ -6,5 +6,7 @@ self.onmessage = async ({ data }) => {
   if (!mesh) mesh = await loadMesher()
   if (!world || data.reset) world = createWorld(data.seed, mesh)
   const result = world(data.eye, data.chaos, data.hunting, data.edits, data.playground)
-  self.postMessage(result, result ? [result.occupancy.buffer, ...result.meshes.map(m => m.buffer)] : [])
+  const buffers = result ? [result.occupancy.buffer, ...result.meshes.map(m => m.buffer)] : []
+  if (result?.kinds) buffers.push(result.kinds.buffer, result.fuel.buffer)
+  self.postMessage(result, buffers)
 }
