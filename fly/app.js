@@ -2,6 +2,7 @@ import { mouseLook } from './mouse.js'
 import { followCamera, facing } from './camera.js'
 import { share } from '../libs/share.js'
 import { controls } from './playground.js'
+import { touchControls } from './touch.js'
 import { makeGamepad } from './gamepad.js'
 import { makePlayer } from '../libs/player.js'
 import makeScene from '../libs/scene.js'
@@ -141,12 +142,9 @@ makeScene(gl).then(scene => {
     KeyA: 0,
     KeyS: 0,
     KeyD: 0,
-    joyX: 0,
-    joyY: 0,
-    joyZ: 0,
-    get z() { return move.KeyW - move.KeyS + move.joyY },
-    get x() { return move.KeyA - move.KeyD - move.joyX },
-    get y() { return Number(!!(move.ShiftLeft || move.ShiftRight)) - move.Space - move.joyZ },
+    get z() { return move.KeyW - move.KeyS },
+    get x() { return move.KeyA - move.KeyD },
+    get y() { return Number(!!(move.ShiftLeft || move.ShiftRight)) - move.Space },
     rotateY: resume?.desktop?.yaw ?? (playground ? 37 : 25),
     rotateX: resume?.desktop?.pitch ?? (playground ? -21 : -12)
   }
@@ -225,15 +223,6 @@ makeScene(gl).then(scene => {
     move.rotateX = Math.max(-90, Math.min(90, move.rotateX - my * 0.5))
   }
 
-  function onJoy(x, y) {
-    move.joyX = Math.min(1, Math.max(-1, (x - 100) / 75))
-    move.joyY = Math.min(1, Math.max(-1, (y - 100) / 75))
-  }
-
-  function onFly(y) {
-    move.joyZ = Math.min(1, Math.max(-1, (y - 100) / 75))
-  }
-
   if (!playground) {
     const mouse = mouseLook(canvas)
     mouse.display()
@@ -250,86 +239,7 @@ makeScene(gl).then(scene => {
 
   const gamepad = makeGamepad(document.getElementById('gamepad'))
 
-  /** @type {{[id:number]:{clientX:number,clientY:number,isRotate:boolean}}} */
-  const touches = {}
-  let touch = false
-  window.addEventListener('touchstart', evt => {
-    if (hunt?.phase === 'won') {
-      replay = true
-      return
-    }
-    if (evt.target.closest('#mouse-mode, #camera, #players, #sharing, #tools, #pause, #craft, #workbench')) return
-    if (!touch) {
-      touch = true
-      document.body.classList.add('touch')
-      document.getElementById('arrows').style.display = 'block'
-      document.getElementById('fly').style.display = 'block'
-    }
-    evt.preventDefault()
-    for (const { identifier, clientX, clientY } of evt.changedTouches) {
-      const y = window.innerHeight - clientY
-      const x = clientX
-      if (y >= 25 && y <= 175) {
-        if (x >= 25 && x <= 175) {
-          touches[identifier] = { mode: 'joy' }
-          onJoy(x, y)
-          continue
-        }
-        const rx = window.innerWidth - clientX
-        if ((hunt || survival()) && rx >= 25 && rx <= 125) {
-          touches[identifier] = { mode: 'jump' }
-          move.joyZ = 1
-          jump()
-          continue
-        }
-        if (rx >= 25 && rx <= 75) {
-          touches[identifier] = { mode: 'fly' }
-          onFly(y)
-          continue
-        }
-      }
-      if (playground) continue
-      touches[identifier] = { clientX, clientY, mode: 'drag' }
-    }
-  })
-
-  function releaseTouches (evt) {
-    if (evt.target.closest('#mouse-mode, #camera, #players, #sharing, #tools, #pause, #craft, #workbench')) return
-    evt.preventDefault()
-    for (const { identifier } of evt.changedTouches) {
-      if (!touches[identifier]) continue
-      const { mode } = touches[identifier]
-      delete touches[identifier]
-      if (mode === 'joy') {
-        move.joyX = 0
-        move.joyY = 0
-      } else if (mode === 'fly' || mode === 'jump') {
-        move.joyZ = 0
-      }
-    }
-  }
-  window.addEventListener('touchend', releaseTouches)
-  window.addEventListener('touchcancel', releaseTouches)
-
-  window.addEventListener('touchmove', evt => {
-    if (evt.target.closest('#mouse-mode, #camera, #players, #sharing, #tools, #pause, #craft, #workbench')) return
-    evt.preventDefault()
-    for (const { identifier, clientX, clientY } of evt.changedTouches) {
-      const touch = touches[identifier]
-      if (!touch) continue
-      if (touch.mode === 'drag') {
-        const mx = clientX - touch.clientX
-        const my = clientY - touch.clientY
-        touch.clientX = clientX
-        touch.clientY = clientY
-        onDrag(mx, my)
-      } else if (touch.mode === 'joy') {
-        onJoy(clientX, window.innerHeight - clientY)
-      } else if (touch.mode === 'fly') {
-        onFly(window.innerHeight - clientY)
-      }
-    }
-  })
+  const touch = touchControls(canvas,playground,scene)
 
   window.addEventListener('blur', () => {
     releaseKeys()
@@ -358,10 +268,11 @@ makeScene(gl).then(scene => {
     time = now
     if (playground && playground.blocked()) releaseKeys()
     if (playground && playground.paused()) {
+      touch.clear()
       window.requestAnimationFrame(render)
       return
     }
-    const pad = gamepad.poll(now)
+    const pad = touch(gamepad.poll(now),now,flying)
     if (playground && playground.workbench(pad)) {
       window.requestAnimationFrame(render)
       return
@@ -392,7 +303,7 @@ makeScene(gl).then(scene => {
     if (l > 1) vec3.scale(T, T, 1 / l)
     vec3.rotateY(T, T, [0, 0, 0], ry)
     const stats = scene.blast?.mobs?.stats
-    const swimUp = !!stats?.swimming && !!(move.Space || pad.lift > 0 || move.joyZ > .1)
+    const swimUp = !!stats?.swimming && !!(move.Space || pad.lift > 0)
     let landing
     if (!hunt || hunt.phase === 'play') {
       landing = player.move(delta / 1000, T[0] * dist, T[2] * dist, swimUp, flying ? T[1] * dist : null,

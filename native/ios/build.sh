@@ -28,7 +28,7 @@ ent={'application-identifier':d['ApplicationIdentifierPrefix'][0]+'.'+bundle,
      'com.apple.developer.team-identifier':d['TeamIdentifier'][0], 'get-task-allow':True}
 (tmp/'entitlements.plist').write_bytes(plistlib.dumps(ent))
 info=dict(CFBundleIdentifier=bundle,CFBundleExecutable='Craft',CFBundleName='Craft',CFBundleDisplayName='Craft',
- CFBundleInfoDictionaryVersion='6.0', CFBundlePackageType='APPL',CFBundleShortVersionString='0.1',CFBundleVersion='1',
+ CFBundleInfoDictionaryVersion='6.0', CFBundlePackageType='APPL',CFBundleShortVersionString='0.2',CFBundleVersion='2',
  CFBundleSupportedPlatforms=['iPhoneOS'],MinimumOSVersion='16.0',UIDeviceFamily=[2],LSRequiresIPhoneOS=True,
  UILaunchScreen={},UIRequiresFullScreen=True,UIStatusBarHidden=True,
  UISupportedInterfaceOrientations=['UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight'],

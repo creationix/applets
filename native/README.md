@@ -17,5 +17,5 @@ Use xcrun devicectl to install Craft.app on provisioned iPads.
 
 TV starts directly in Playground. Use a gamepad to play, Start or remote
 Back to pause and the D-pad and A to select. On iPad, choose a mode from
-the main menu and tap Menu while playing to return. Offline saves belong
+the main menu and tap Pause while playing to return. Offline saves belong
 to the local WebView. The online lobby opens the website in a browser.

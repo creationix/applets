@@ -248,7 +248,9 @@ export function controls (canvas, scene, drag) {
     pause.querySelector('h2').textContent = confirming ? 'Rebuild the world?' : 'Paused'
     pause.querySelector('p').textContent = confirming
       ? 'Your buildings and all other changes will be erased.'
-      : gear.survival ? 'Space to jump · Mine and collect blocks · C to craft or change mode'
+      : document.body.classList.contains('touch') ? 'Left thumb to move · Push past the ring to sprint · Right thumb to aim · Hold Mine or tap Use' +
+          (gear.survival ? '' : ' · Double-tap Jump or Rise to toggle flight')
+        : gear.survival ? 'Space to jump · Mine and collect blocks · C to craft or change mode'
         : 'WASD to move · Ctrl to sprint · Shift to sneak or descend · Double-tap Space to toggle flight'
     resume.textContent = confirming ? 'Cancel' : 'Back to game'
     restart.textContent = confirming ? 'Erase and rebuild' : 'Rebuild world'
@@ -348,6 +350,7 @@ export function controls (canvas, scene, drag) {
       closePalette()
       return
     }
+    if (e.pointerType === 'touch') return
     desktop = e.pointerType === 'mouse'
     padMode = false
     updateHint()
@@ -365,8 +368,6 @@ export function controls (canvas, scene, drag) {
       }
       return
     }
-    if (e.pointerType === 'touch' && e.clientY >= innerHeight - 175 && e.clientY <= innerHeight - 25 &&
-        ((e.clientX >= 25 && e.clientX <= 175) || (innerWidth - e.clientX >= 25 && innerWidth - e.clientX <= 75))) return
     scene.unlockAudio()
     canvas.setPointerCapture(e.pointerId)
     point(e)
@@ -402,6 +403,7 @@ export function controls (canvas, scene, drag) {
   window.addEventListener('blur', clearInput)
 
   const direction = vec3.create()
+  read.pause = () => openPause()
   read.paused = () => pause.open
   read.workbench = bench.handle
   read.blocked = () => pause.open || bench.dialog.open || !palette.hidden
@@ -449,7 +451,7 @@ export function controls (canvas, scene, drag) {
       if (pad.cancel) closePalette()
     }
     if (pad.use || pad.mine) scene.unlockAudio()
-    center.hidden = (!padMode && !locked()) || !palette.hidden
+    center.hidden = (!pad.touch && !padMode && !locked()) || !palette.hidden
     if (reset || pad.reset) {
       showPalette(false)
       reset = false
@@ -458,12 +460,12 @@ export function controls (canvas, scene, drag) {
     }
     if (!palette.hidden) return null
     if (pointer && !pointer.drag && pointer.action === 'mine' && now - pointer.start > 110) pointer.digging = true
-    const scale = locked() || (padMode && !tap) ? 0 : Math.tan(Math.PI / 6)
+    const scale = pad.touch || locked() || (padMode && !tap) ? 0 : Math.tan(Math.PI / 6)
     vec3.set(direction, (tap?.x ?? x) * aspect * scale, (tap?.y ?? y) * scale, -1)
     vec3.normalize(direction, direction)
     vec3.transformQuat(direction, direction, rotation)
-    const repeating = now >= repeatAt && tool === 'build' && selected()?.kind!==undefined
-    if (repeating) repeatAt = now + 250
+    const repeating = (now >= repeatAt || pad.repeatUse) && tool === 'build' && selected()?.kind!==undefined
+    if (repeating && !pad.repeatUse) repeatAt = now + 250
     const use = pad.use && !pad.mine ? tool : tap?.action
     const action = { origin, direction,
       material: tap?.action === 'build' ? tap.material : tool === 'build' && palette.hidden ? slots[active].material : undefined,

@@ -43,60 +43,6 @@
       touch-action: none;
     }
 
-    #arrows,
-    #fly {
-      display: none;
-      z-index: 100;
-      position: absolute;
-      bottom: max(25px, env(safe-area-inset-bottom));
-      height: 150px;
-    }
-
-    #arrows {
-      left: max(25px, env(safe-area-inset-left));
-      width: 150px;
-    }
-
-    #fly {
-      right: max(25px, env(safe-area-inset-right));
-      width: 100px;
-    }
-
-    #fly div,
-    #arrows div {
-      display: block;
-      line-height: 46px;
-      text-align: center;
-      color: #fff;
-      font-size: 40px;
-      width: 50px;
-      height: 50px;
-      border: 2px solid #fff;
-      background-color: rgba(0, 0, 0, .5);
-      position: absolute;
-      border-radius: 10px;
-    }
-
-    #up {
-      top: 0;
-      left: 50px;
-    }
-
-    #down {
-      bottom: 0;
-      left: 50px;
-    }
-
-    #left {
-      left: 0;
-      bottom: 50px;
-    }
-
-    #right {
-      right: 0;
-      bottom: 50px;
-    }
-
     #gamepad {
       position: absolute;
       z-index: 110;
@@ -120,11 +66,6 @@
       flex-wrap: wrap;
       justify-content: center;
       gap: 8px 17px;
-    }
-
-    .touch #gamepad {
-      top: max(12px, env(safe-area-inset-top));
-      bottom: auto;
     }
 
     #gamepad span {
@@ -166,19 +107,7 @@
       }
     }
 
-    :is(.hunting,.survival) #gamepad .double-jump, :is(.hunting,.survival) #fly div { display: none; }
-    :is(.hunting,.survival) #fly::after {
-      content: "Jump";
-      display: grid;
-      place-items: center;
-      border-radius: 50%;
-      background: #10182bcc;
-      border: 2px solid white;
-      height: 96px;
-      color: white;
-      font: bold 22px system-ui;
-    }
-
+    :is(.hunting,.survival) #gamepad .double-jump { display:none }
     #tools, #gamepad .blast-action { display: none; }
     .playground #gamepad .blast-action { display: inline-flex; }
     .playground #gamepad { top: max(56px, env(safe-area-inset-top)); bottom: auto; }
@@ -442,11 +371,6 @@
                   linear-gradient(white,white) center / 100% 3px no-repeat;
       filter: drop-shadow(0 1px 1px #000);
     }
-    @media (max-width: 1180px), (max-height: 420px) {
-      .playground.touch #tools { top: max(51px, env(safe-area-inset-top)); bottom: auto; }
-      .playground.touch #tools small { display: none; }
-      .playground.touch #tools #palette { top: calc(100% + 6px); bottom: auto; max-height: calc(100dvh - 158px); }
-    }
     @media (max-width: 810px), (max-height: 420px) {
       .playground #tools { gap: 3px; padding: 4px; }
       #tools .tile { width: 26px; height: 26px; }
@@ -459,6 +383,63 @@
       #tools > button { width: min(18vw, 68px); }
       #palette:not([hidden]) { max-height: calc(100dvh - 160px); }
       #tools small { font-size: 10px; }
+    }
+
+    #touch-controls { display:none }
+    .touch #touch-controls { display:block; pointer-events:none; position:fixed; inset:0; z-index:115; --radius:clamp(38px,6.5vmin,58px) }
+    .touch #mouse-mode,.touch #gamepad,.touch #rebuild,.touch #tools small,.touch #tools>button[data-key]::before { display:none!important }
+    .stick {
+      position:absolute; display:grid; place-items:center; border-radius:50%;
+      width:calc(2 * var(--radius)); aspect-ratio:1; background:#0b1a2b40;
+      border:2px solid #ffffff80; box-shadow:0 2px 5px #0004;
+      transform:translate(-50%,-50%); top:72%; left:14%;
+    }
+    #look-stick { left:80% }
+    .stick::before { content:''; position:absolute; inset:-26%; border:1px dashed #fff9; border-radius:50% }
+    #look-stick::before { display:none }
+    .stick.fast::before { border:3px solid #ffdb67; background:#ffc83f26 }
+    .stick i {
+      display:grid; place-items:center; width:78%; aspect-ratio:1; border-radius:50%;
+      background:#112131aa; border:2px solid #fffc; color:white; font:bold 13px system-ui;
+    }
+    .stick.held { opacity:.68 }
+    .stick.held i { color:transparent; background:#c7edf0a6 }
+    .stick.fast i { background:#ffcd62cf }
+    #touch-actions { position:absolute; right:max(2vw,env(safe-area-inset-right)); bottom:17%; display:grid; gap:12px }
+    #touch-controls button {
+      pointer-events:auto; font:bold clamp(12px,1.9vmin,16px) system-ui; color:white;
+      background:#112233aa; border:2px solid #ffffffaa; box-shadow:0 2px 4px #0004;
+      width:clamp(50px,9vmin,78px); aspect-ratio:1; border-radius:50%; padding:0;
+    }
+    #touch-controls button.held { color:#112233; background:#bfffdcdd }
+    body:not(.playground) :is(#touch-mine,#touch-use) { display:none }
+    #touch-controls #touch-pause { position:absolute; top:max(10px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); border-radius:10px; width:46px; height:42px; font-size:22px }
+    .touch #sharing { top:62px; bottom:auto }
+    .touch #camera,.touch #craft { min-height:44px }
+    .touch #craft { font-size:0 }
+    .touch #craft::after { content:'Craft'; font-size:16px }
+    .touch.playground #camera { right:100px }
+    .touch.playground #tools {
+      top:auto; bottom:max(10px,env(safe-area-inset-bottom)); display:flex;
+      padding:5px; gap:4px; font-size:12px; max-width:98vw;
+    }
+    .touch #tools>button { width:clamp(44px,6vw,68px); min-width:0; padding:4px 1px; font-size:clamp(10px,1.3vw,13px); overflow:hidden }
+    .touch #tools>button>span:last-child { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+    .touch #tools>button svg,.touch #tools>button .tile { width:clamp(24px,4vw,36px); height:clamp(24px,4vw,36px) }
+    .touch #tools #palette { bottom:calc(100% + 8px); top:auto; max-height:calc(100dvh - 155px) }
+    @media(max-height:510px), (max-width:700px) {
+      #touch-actions { gap:6px; bottom:22% }
+      .stick { top:64% }
+      .touch #tools>button { width:8vw; font-size:0; padding:3px 0 }
+      .touch #tools>button .empty-slot { line-height:24px; font-size:20px }
+      .touch #tools>button[data-count]::after { font-size:10px }
+    }
+    @media(max-width:600px) {
+      #look-stick { left:68% }
+      #move-stick { left:18% }
+      #touch-controls #touch-pause { top:62px; left:auto; right:10px; transform:none }
+      .touch.playground #tools { gap:2px; padding:3px }
+      .touch #tools>button { width:9.6vw }
     }
 
     #update {
@@ -551,15 +532,16 @@
     <span><kbd>R3</kbd> Camera</span>
     <span class="double-jump">Double-tap jump to toggle flight</span>
   </aside>
-  <div id="arrows">
-    <div id="up">⥣</div>
-    <div id="down">⥥</div>
-    <div id="left">⥢</div>
-    <div id="right">⥤</div>
-  </div>
-  <div id="fly">
-    <div id="up">⯭</div>
-    <div id="down">⯯</div>
+  <div id="touch-controls">
+    <button type="button" id="touch-pause" aria-label="Pause or return to menu">Ⅱ</button>
+    <div id="move-stick" class="stick"><i>Move</i></div>
+    <div id="look-stick" class="stick"><i>Aim</i></div>
+    <div id="touch-actions">
+      <button type="button" id="touch-mine">Mine</button>
+      <button type="button" id="touch-use">Use</button>
+      <button type="button" id="touch-jump">Jump</button>
+      <button type="button" id="touch-sneak">Sneak</button>
+    </div>
   </div>
 </body>
 

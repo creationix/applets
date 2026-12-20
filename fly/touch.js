@@ -1,0 +1,152 @@
+// Starwright's floating stick geometry. Move the origin along on long
+// drags and use a wider release threshold so sprint doesn't flicker.
+export function pushStick (stick, x, y, radius, aim) {
+  const dx = x-stick.cx, dy = y-stick.cy
+  const length = Math.hypot(dx,dy)
+  const reach = length/radius
+  if (reach>1.85) {
+    stick.cx += dx*(1-1.85/reach)
+    stick.cy += dy*(1-1.85/reach)
+  }
+  const dead = aim ? .25 : .14
+  const size = Math.max(0,Math.min(1,(reach-dead)/(1-dead)))
+  const scale = size/(length || 1)
+  stick.x = dx*scale
+  stick.y = dy*scale
+  stick.fast = !aim && reach >= (stick.fast ? 1.25 : 1.5)
+}
+
+export function touchControls (canvas, playground, scene) {
+  const get = id => document.getElementById(id)
+  const body = document.body
+  const held = new Map()
+  const move = {el:get('move-stick')}, aim = {el:get('look-stick')}
+  const jump = get('touch-jump'), sneak = get('touch-sneak')
+  const mine = get('touch-mine'), use = get('touch-use')
+  let lastJump = -Infinity, jumped = false, toggle = false, mined = false, used = false
+  let repeat = Infinity, flying
+  let active = matchMedia('(pointer:coarse)').matches && !body.classList.contains('tv')
+  body.classList.toggle('touch',active)
+  function stop (stick) {
+    stick.id = null
+    stick.x = stick.y = 0
+    stick.fast = false
+    stick.el.classList.remove('held','fast')
+    stick.el.style.removeProperty('left')
+    stick.el.style.removeProperty('top')
+    stick.el.firstElementChild.style.transform = ''
+  }
+  function clear () {
+    stop(move)
+    stop(aim)
+    for (const button of held.keys()) button.classList.remove('held')
+    held.clear()
+    lastJump = -Infinity
+    jumped = mined = used = toggle = false
+    repeat = Infinity
+  }
+  clear()
+  function mode (enabled) {
+    if (enabled===active) return
+    clear()
+    active=enabled
+    body.classList.toggle('touch',active)
+  }
+  function start (stick,e) {
+    if (stick.id!==null) return
+    stick.id=e.pointerId
+    stick.cx=e.clientX
+    stick.cy=e.clientY
+    stick.radius=stick.el.offsetWidth/2
+    stick.el.classList.add('held')
+    moveStick(stick,e)
+  }
+  function moveStick (stick,e) {
+    pushStick(stick,e.clientX,e.clientY,stick.radius,stick===aim)
+    const el=stick.el
+    el.style.left=stick.cx+'px'
+    el.style.top=stick.cy+'px'
+    el.firstElementChild.style.transform='translate('+stick.x*stick.radius+'px,'+stick.y*stick.radius+'px)'
+    el.classList.toggle('fast',stick.fast)
+  }
+  window.addEventListener('pointerdown', e=>{
+    if (e.pointerType==='mouse') return mode(false)
+    if (e.pointerType!=='touch') return
+    mode(true)
+    const el=e.target.closest('#touch-actions button') || e.target
+    if (el!==canvas && ![jump,sneak,mine,use].includes(el)) return
+    if (playground?.blocked()) return
+    scene.unlockAudio?.()
+    e.preventDefault()
+    el.setPointerCapture(e.pointerId)
+    if (el===canvas) {
+      if (scene.game?.phase==='won') jumped=true
+      else start(e.clientX<innerWidth/2 ? move : aim,e)
+      return
+    }
+    if (held.has(el)) return
+    held.set(el,e.pointerId)
+    el.classList.add('held')
+    if (el===jump) {
+      toggle=e.timeStamp-lastJump<=300 && !scene.game && !scene.blast?.gear.survival
+      lastJump=toggle ? -Infinity : e.timeStamp
+      jumped=!toggle
+    }
+    if (el===mine || el===use) {
+      if (el===mine) mined=true
+      else { used=true; repeat=performance.now()+400 }
+      // Drag from an action button to keep aiming with the same thumb.
+      start(aim,e)
+    }
+  },true)
+  window.addEventListener('pointermove',e=>{
+    if (move.id===e.pointerId) moveStick(move,e)
+    if (aim.id===e.pointerId) moveStick(aim,e)
+  })
+  function end (e) {
+    for (const stick of [move,aim]) if (stick.id===e.pointerId) stop(stick)
+    for (const [button,id] of held) if (id===e.pointerId) {
+      held.delete(button)
+      button.classList.remove('held')
+      if (button===use) repeat=Infinity
+    }
+  }
+  for (const event of ['pointerup','pointercancel','lostpointercapture']) window.addEventListener(event,end)
+  window.addEventListener('blur',clear)
+  window.addEventListener('resize',clear)
+  document.addEventListener('visibilitychange',clear)
+  get('touch-pause').onclick=()=>{
+    if (playground) playground.pause()
+    else location.href=location.protocol==='file:'?'index.html':'/app/'
+  }
+  const input={}
+  read.clear=clear
+  return read
+  function read (pad,now,flight) {
+    if (active && (pad.x || pad.z || pad.lookX || pad.lookY || pad.mine || pad.use || pad.jump || pad.inventory || pad.craft)) mode(false)
+    if (!active) return pad
+    if (playground?.blocked()) clear()
+    if (flight!==flying) {
+      flying=flight
+      jump.textContent=flight?'Rise':'Jump'
+      sneak.textContent=flight?'Lower':'Sneak'
+    }
+    Object.assign(input,pad)
+    input.touch=true
+    input.x=move.x
+    input.z=-move.y
+    input.fast=move.fast
+    input.lookX=aim.x*Math.abs(aim.x)
+    input.lookY=aim.y*Math.abs(aim.y)
+    input.lift=Number(held.has(jump))-Number(held.has(sneak))
+    input.sneak=held.has(sneak)
+    input.mine=mined || held.has(mine)
+    input.use=used
+    input.repeatUse=now>=repeat
+    if (input.repeatUse) repeat=now+250
+    input.jump=jumped
+    input.toggle=toggle
+    jumped=mined=used=toggle=false
+    return input
+  }
+}

@@ -14,7 +14,7 @@ back to screen controls if unavailable. Direct game links still work.
 View in a browser with touch or keyboard+mouse or gamepad controls at `/fly/`.
 
 The screen camera orbits independently with the mouse, right stick or
-touch drag. Your character turns toward travel or tool use. The camera
+the right touch stick. Your character turns toward travel or tool use. The camera
 softens jumps and follows directly behind the player. Press V or F5, click
 the right stick (R3), or tap the camera icon to switch to first person.
 Add the first query flag (for example /fly/?blast&first) to start there.
@@ -161,8 +161,12 @@ Use Mine to remove mistakes. New wood can catch fire.
   block from inventory or a free copy in Creative. Press E for
   inventory and Esc to pause. Rebuild requires confirmation in the menu.
   If the browser blocks mouse capture, drag to look and aim with the cursor.
-- Touch — select a tool and tap a block. Drag to look. Tap Rebuild and
-  confirm to start over.
+- Touch — use the left half to move and the right half to aim. The sticks
+  appear under your thumbs. Push past the outer ring to sprint. Hold Mine
+  to dig or attack. Tap Use to place, or hold it to build repeatedly.
+  Drag from either action to aim while using it. Hold Sneak to crouch.
+  Double-tap Jump or Rise in Creative to change flight. Tap Pause for
+  the lobby or to rebuild.
 - Gamepad — aim with the right stick. LB/RB (L1/R1) cycle through all nine
   hotbar items. RT (R2) mines regardless of selection. LT (L2) uses the
   selected tool or places a block. Y (Triangle) opens the

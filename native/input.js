@@ -2,7 +2,7 @@ window.craftOptions = location.search.slice(1) || 'blast'
 const tv = /CraftTV/.test(navigator.userAgent)
 if (tv) window.craftOptions += '&view=5&shadows=off'
 const style = document.createElement('style')
-style.textContent = '#share,#fullscreen,#mouse-mode{display:none!important}#pause a{display:block;padding:12px}#native-menu{position:fixed;bottom:8px;left:8px;color:white;background:#142332;border:1px solid #ffffff80;font:600 16px system-ui;border-radius:8px;padding:10px 16px;z-index:125}#pause :focus{outline:3px solid gold}'
+style.textContent = '#share,#fullscreen,#mouse-mode{display:none!important}#pause a{display:block;padding:12px}#pause :focus{outline:3px solid gold}'
 document.head.append(style)
 const pause = document.querySelector('#pause')
 const bench = document.querySelector('#workbench')
@@ -11,14 +11,6 @@ function back () {
     location.href='index.html'
   } else if (pause.open) document.querySelector('#resume').click()
   else window.dispatchEvent(new KeyboardEvent('keydown',{code:bench.open?'KeyC':'Escape'}))
-}
-if (!tv) {
-  const menu=document.createElement('button')
-  menu.id='native-menu'
-  menu.textContent='Menu'
-  menu.onclick=back
-  menu.addEventListener('touchstart',e=>e.stopPropagation())
-  document.body.append(menu)
 }
 if (tv) {
   document.body.classList.add('tv')
