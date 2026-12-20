@@ -14,6 +14,7 @@ const world = {
   rebuild () {}
 }
 const game = makeBlast(world)
+game.night = true
 const { stats, animals } = game.mobs
 const eye = [14.5,10.62,23.5], feet = [14.5,9,23.5]
 const tick = (now, input = null) => game.update(now, input, feet, eye)

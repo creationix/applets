@@ -27,12 +27,32 @@ export default function terrain (seed) {
       4 * Math.max(0, simplex2(x / 32, z / 32)) ** 2
   }
 
+  // Doors face the meadow. Generate the lots in world coordinates so
+  // a roof or porch can span two columns regardless of streaming order.
+  const lots = [
+    [8,8,0], [-6,8,1], [-6,22,1], [28,7,3], [30,20,3],
+    [29,33,2], [15,34,2], [1,34,2], [7,-6,0], [21,-6,0]
+  ].map(([x,z,turn], i) => ({
+    x, z, turn, y: 8, type: 0, village: true,
+    variant: i ? 1 + Math.floor(random(x,z,92)*3) : 0
+  }))
+
   // Keep clearings away from district edges. Adjacent columns can reconstruct
   // the same landmark and clip it to their bounds in any generation order.
   function landmark (x, z) {
     const i = Math.round((x - 8) / 64)
     const j = Math.round((z - 8) / 64)
-    if (!i && !j) return { x: 8, z: 8, y: 8, type: 0 }
+    if (x >= -22 && x <= 46 && z >= -22 && z <= 50) {
+      let closest, best = Infinity
+      for (const lot of lots) {
+        const d = (lot.x-x)**2 + (lot.z-z)**2
+        if (d < best) {
+          best = d
+          closest = lot
+        }
+      }
+      if (best <= 16*16 || (!i && !j)) return closest
+    }
     const cx = 8 + i * 64 + Math.floor(random(i, j, 1) * 25) - 12
     const cz = 8 + j * 64 + Math.floor(random(i, j, 2) * 25) - 12
     return { x: cx, z: cz, y: Math.round(ridge(cx, cz)), type: Math.floor(random(i, j, 3) * 3) }
@@ -41,8 +61,9 @@ export default function terrain (seed) {
   function height (x, z, site) {
     // Extend the starting meadow toward the Fly camera, even on steep seeds.
     let distance = Math.hypot(x - site.x, z - site.z)
-    if (site.x === 8 && site.z === 8) {
-      distance = Math.min(distance, Math.hypot(x - 15, z - 22) + 1)
+    if (site.village) {
+      distance = Math.min(distance, Math.hypot(x - 15, z - 19)*.5)
+      if (distance <= 7) return 8
     }
     const t = Math.max(0, Math.min(1, (distance - 7) / 12))
     return Math.round(site.y + (ridge(x, z) - site.y) * t * t * (3 - 2 * t))
@@ -61,15 +82,19 @@ export default function terrain (seed) {
       for (let x = left; x < left + 16; x++) {
         const site = landmark(x, z)
         const h = height(x, z, site)
-        const u = x - site.x
-        const v = z - site.z
-        const path = site.type === 0 && v >= 3 && v < 14 && Math.abs(u - Math.round(Math.sin((v - 3) / 3))) <= 1
+        const a = x - site.x, b = z - site.z
+        const u = site.turn === 1 ? -b : site.turn === 2 ? -a : site.turn === 3 ? b : a
+        const v = site.turn === 1 ? a : site.turn === 2 ? -b : site.turn === 3 ? -a : b
+        const lane = site.village && ((Math.abs(z-15) <= 1 && x >= -2 && x <= 25) ||
+          (Math.abs(x-16) <= 1 && z >= 0 && z <= 30) ||
+          (Math.abs(z-27) <= 1 && x >= 1 && x <= 29))
+        const path = lane || (site.type === 0 && v >= 3 && v < 14 && Math.abs(u - Math.round(Math.sin((v - 3) / 3))) <= 1)
         for (let y = 0; y <= h; y++) {
           data[index(x, y, z)] = y < h - 2 ? stone : y < h || path ? dirt : grass
         }
         if (Math.abs(u) <= 6 && Math.abs(v) <= 6) {
           const stack = (y, value) => put(x, site.y + y, z, value)
-          if (site.type === 0) cottage(u, v, stack)
+          if (site.type === 0) cottage(u, v, stack, site.variant)
           else if (site.type === 1) tower(u, v, stack)
           else arch(u, v, stack)
         }
@@ -101,7 +126,9 @@ export default function terrain (seed) {
   }
 }
 
-function cottage (u, v, stack) {
+function cottage (u, v, stack, variant = 0) {
+  const wall = variant === 2 ? tile.strippedOak : oakPlanks
+  const roof = variant === 1 ? oakLog : variant === 3 ? oakPlanks : tile.strippedOak
   const a = Math.abs(u)
   const b = Math.abs(v)
   if (a <= 4 && b <= 3) {
@@ -110,12 +137,21 @@ function cottage (u, v, stack) {
       for (let y = 1; y <= (b === 3 ? 8 - a : 4); y++) {
         if (v === 3 && !u && y <= 2) continue
         const window = (y === 2 || y === 3) && (a === 4 ? b <= 1 : a === 2)
-        stack(y, a === 4 && b === 3 ? oakLog : window ? glass : oakPlanks)
+        stack(y, a === 4 && b === 3 ? oakLog : window ? glass : wall)
       }
     }
     if (v === -2 && a <= 3) stack(1, [tile.craftingTable, tile.furnaceOn, tile.bookshelf, tile.barrel][a])
   }
-  if (a <= 5 && b <= 4) stack(9 - a, tile.strippedOak)
+  if (a <= 5 && b <= 4) {
+    stack(9 - a, roof)
+    // Join adjacent steps face-to-face so flames travel up the rafters.
+    if (a < 5) stack(8 - a, roof)
+  }
+  if (variant && v >= 4 && v <= 5 && a <= 2) {
+    stack(0, oakPlanks)
+    stack(4, roof)
+    if (a === 2 && v === 5) for (let y = 1; y <= 3; y++) stack(y, oakLog)
+  }
   if (u === 3 && v === -2) for (let y = 2; y <= 9; y++) stack(y, cobblestone)
   if (u === -4 && v === 5 || u === -3 && v === 4) stack(1, pumpkin)
 }

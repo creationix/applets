@@ -5,6 +5,8 @@ import { mobLimit } from './mobs.js'
 // One instanced batch for every animal, including feet, faces and hearts.
 const vertex = `#version 300 es
 uniform mat4 vp;
+uniform vec3 tint;
+uniform vec3 haze;
 in vec3 center;
 in vec3 size;
 in vec3 paint;
@@ -21,7 +23,7 @@ void main() {
   v.yz = mat2(heading.z,heading.w,-heading.w,heading.z) * v.yz;
   v.xz = mat2(heading.x,-heading.y,heading.y,heading.x) * v.xz;
   float light = face >= 4 ? (side * heading.z > 0. ? 1. : .53) : face >= 2 ? .74 : .91;
-  rgb = mix(paint * light, vec3(.74,.84,.92), smoothstep(28.,46.,length(center.xz)));
+  rgb = mix(paint * light * mix(tint,vec3(1.),.45), haze, smoothstep(28.,46.,length(center.xz)));
   gl_Position = vp * vec4(center + v,1.);
 }`
 const fragment = `#version 300 es
@@ -129,7 +131,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
     }
   }
   const strides = new Map()
-  function draw (vp, { eyePos, avatar }) {
+  function draw (vp, { eyePos, avatar }, sky) {
     n = 0
     const now = performance.now()
     function player (id, body, first) {
@@ -270,6 +272,8 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
     gl.bindVertexArray(vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n)
+    gl.uniform3fv(uniforms.tint.location, sky.tint)
+    gl.uniform3fv(uniforms.haze.location, sky.fog)
     gl.uniformMatrix4fv(uniforms.vp.location, false, vp)
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, n / 13)
     gl.bindVertexArray(null)

@@ -244,7 +244,7 @@ export function makeBlast (world, sound = () => {}) {
     }
     if (feet && eye && !mobs.stats.respawn &&
         liquids.contact(mobs.stats, feet, .28, eye[1]-feet[1]+.16, now)) mobs.hurtPlayer(now)
-    if (!game.coop && world.columns && eye) mobs.update(now, eye, materials[input?.material]?.name === 'Grass', feet)
+    if (!game.coop && world.columns && eye) mobs.update(now, eye, materials[input?.material]?.name === 'Grass', feet, game.night)
     if (mobs.stats.respawn) {
       game.mining = game.target = null
       return

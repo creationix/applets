@@ -42,6 +42,8 @@ const frag = `#version 300 es
   precision mediump float;
 
   uniform highp sampler2DArray blocks;
+  uniform vec3 tint;
+  uniform vec3 haze;
   uniform vec3 light1Pos;
   uniform vec3 light2Pos;
 
@@ -73,7 +75,9 @@ const frag = `#version 300 es
     float light2 = max(dot(normal, normalize(light2Pos - position)), 0.0) * 0.50;
     vec3 color = (ambient + light1 + light2) * ao * textureColor.rgb;
     float fog = smoothstep(36.0, 68.0, length(position.xz));
-    outColor = vec4(mix(color, vec3(0.74, 0.84, 0.92), fog), 1.0);
+    float nearby = 1. - smoothstep(1., 7., length(position));
+    color *= mix(tint,vec3(1.,.89,.73),nearby * (1.-tint.g)*.67);
+    outColor = vec4(mix(color, haze, fog), 1.0);
   }
 `
 
@@ -173,14 +177,14 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     reset = false
   }
 
-  function draw (viewProjection, positions) {
+  function draw (viewProjection, positions, { tint, fog }) {
     const { eyePos } = positions
     for (let i = 0; i < 3; i++) {
       light1Pos[i] = positions.light1Pos[i] - eyePos[i]
       light2Pos[i] = positions.light2Pos[i] - eyePos[i]
     }
     gl.useProgram(program)
-    setUniforms(gl, uniforms, { viewProjection, blocks, light1Pos, light2Pos })
+    setUniforms(gl, uniforms, { viewProjection, blocks, light1Pos, light2Pos, tint, haze: fog })
     const location = attributes.data.location
     gl.enableVertexAttribArray(location)
     for (const { x, z, parts } of columns.values()) {

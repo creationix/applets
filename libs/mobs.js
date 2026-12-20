@@ -11,7 +11,7 @@ export const maxHearts = 5
 
 export function makeMobs (world, liquids, solid = world.solid, reward = () => {}, sound = () => {}) {
   const animals = []
-  let last, nextSpawn = 0
+  let last, night = false, nextSpawn = 0
   const defeated = new Map()
   const stats = { hearts: maxHearts, gems: 0, immune: 0, respawn: 0, hit: 0, pickup: 0, swing: 0 }
 
@@ -138,8 +138,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
 
   function populate (eye, now) {
     for (const [id, until] of defeated) if (now >= until) defeated.delete(id)
-    for (const [x, z, type] of enemies) spawn(x, z, type, type, eye, now)
-    for (const [x, z, type] of meadow) spawn(x, z, type, type, eye, now)
+    for (const [x, z, type] of (night ? enemies : meadow)) spawn(x, z, type, type, eye, now)
     // Visit nearer columns first. Stable home IDs survive remeshing and border crossings.
     const cx = Math.floor(eye[0] / 16), cz = Math.floor(eye[2] / 16)
     for (let ring = 0; ring <= 2 && animals.length < mobLimit; ring++) {
@@ -151,7 +150,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
           let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263)
           h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0
           const a = x * 16 + 3 + h % 10, b = z * 16 + 3 + (h >>> 8) % 10
-          spawn(a, b, species[(h >>> 16) % species.length], x + ',' + z, eye, now)
+          spawn(a, b, species[night ? 3 + ((h >>> 16) % 2) : (h >>> 16) % 3], x + ',' + z, eye, now)
         }
       }
     }
@@ -174,7 +173,12 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     }
   }
 
-  function update (now, eye, lure, feet) {
+  function update (now, eye, lure, feet, isNight = false) {
+    if (isNight !== night) {
+      night = isNight
+      animals.length = 0
+      nextSpawn = 0
+    }
     const dt = Math.min(0.1, (now - (last ?? now)) / 1000)
     last = now
     if (now >= nextSpawn) {

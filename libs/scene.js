@@ -1,3 +1,4 @@
+import { makeDay } from './day.js'
 import { makeFeedback } from './feedback.js'
 import { maxHearts } from './mobs.js'
 import { makeMobView } from './mob-view.js'
@@ -15,6 +16,8 @@ export default async function makeScene (gl) {
   const game = new URLSearchParams(location.search).has('hunt') ? makeHunt() : null
   const playground = !game && new URLSearchParams(location.search).has('blast')
   const params = new URLSearchParams(location.search)
+  const hour = Number(params.get('hour') ?? 8)
+  const day = makeDay(hour >= 0 && hour < 24 ? hour : 8)
   const seed = params.get('seed') || 'craft'
   let coop
   if (playground && params.has('coop')) {
@@ -40,7 +43,9 @@ export default async function makeScene (gl) {
   return {
     game, blast, coop, feedback, unlockAudio: audio?.unlock,
     update (eye, feet, replay, action, now = performance.now(), yaw = 0, hands) {
-      coop?.update(eye, feet, yaw, hands, !!(action?.mine || action?.build))
+      day.update(now, coop?.hostHour)
+      coop?.update(eye, feet, yaw, hands, !!(action?.mine || action?.build), day.hour)
+      if (blast) blast.night = day.night
       if (coop && action?.reset) action = null
       if (blast && action?.reset) {
         blast.rebuild()
@@ -64,9 +69,9 @@ export default async function makeScene (gl) {
     },
     solid: world.solid,
     draw (viewProjection, positions) {
-      world.draw(viewProjection, positions)
-      sky.draw(viewProjection)
-      mobs.draw(viewProjection, positions)
+      world.draw(viewProjection, positions, day)
+      sky.draw(viewProjection, day)
+      mobs.draw(viewProjection, positions, day)
       if (view) {
         view.draw(viewProjection, positions)
         liquids.draw(viewProjection, positions)

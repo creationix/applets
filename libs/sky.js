@@ -27,10 +27,32 @@ const frag = `#version 300 es
   in vec3 texCoord;
   out vec4 fragColor;
   uniform samplerCube cubemap;
+  uniform vec3 sun;
+  uniform vec3 fog;
 
   void main (void) {
-    float horizon = smoothstep(0.0, 0.38, normalize(texCoord).y);
-    fragColor = mix(vec4(0.74, 0.84, 0.92, 1.0), texture(cubemap, texCoord), horizon);
+    vec3 d = normalize(texCoord);
+    float horizon = smoothstep(0., .48, d.y);
+    float daylight = smoothstep(-.26,.26,sun.y);
+    vec3 clouds = texture(cubemap, d).rgb;
+    vec3 night = vec3(.009,.014,.064) + clouds * vec3(.04,.055,.12);
+    vec3 sky = mix(night, clouds, daylight);
+    // Stable points on the celestial sphere, with no star geometry.
+    if (daylight < 1. && d.y > .04) {
+      vec3 p = d*95.;
+      vec3 cell = fract(floor(p)*vec3(.1031,.11369,.13787));
+      cell += dot(cell,cell.yzx+19.19);
+      float star = fract((cell.x+cell.y)*cell.z);
+      sky += step(.965,star)*(1.-smoothstep(.08,.26,length(fract(p)-.5)))*(1.-daylight);
+    }
+    sky = mix(fog,sky,horizon);
+    vec3 body = sun.y >= 0. ? sun : -sun;
+    float alignment = max(0., dot(body,d));
+    vec3 glow = sun.y >= 0. ? vec3(1.,.72,.25) : vec3(.32,.53,.95);
+    sky += glow*.33*pow(alignment,55.);
+    sky = mix(sky, sun.y >= 0. ? vec3(1.,.99,.78) : vec3(.85,.95,1.),
+      smoothstep(.9977,.9981,alignment)*smoothstep(-.04,.03,d.y));
+    fragColor = vec4(sky,1.);
   }
 `
 
@@ -82,9 +104,9 @@ export default async function makeSky (gl, url) {
    * Draw the skybox
    * @param {Float32Array} viewProjection
    */
-  function drawSky (viewProjection) {
+  function drawSky (viewProjection, { sun, fog }) {
     gl.useProgram(programInfo.program)
-    setUniforms(gl, programInfo.uniforms, { viewProjection, cubemap })
+    setUniforms(gl, programInfo.uniforms, { viewProjection, cubemap, sun, fog })
     setBuffersAndAttributes(gl, bufferInfo)
     gl.drawElements(gl.TRIANGLES, bufferInfo.numElements, gl.UNSIGNED_BYTE, 0)
   }

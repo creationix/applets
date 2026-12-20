@@ -10,6 +10,7 @@ const world = {
   kindAt: () => kind, edits: [], rebuild () {}
 }
 const game = makeBlast(world)
+game.night = true
 const { gear, mobs } = game
 const { stats } = gear
 const eye = [30, 11, 30], feet = [30,9,30]

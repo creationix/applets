@@ -126,6 +126,16 @@ The simulation processes a bounded queue per liquid and caps active liquid
 at 3,072 cells. Unloaded terrain keeps only its sources until it streams back.
 
 
+### Village and clock
+
+Ten wooden cottages surround the starter meadow. A day lasts 12 real
+minutes (two game minutes per second of play), starting at 08:00. Use
+/fly/?blast&hour=17.9 for a sunset in three seconds or /xr/?blast&hour=21
+for immediate night. Shared worlds follow the host's clock.
+
+In solo Playground the population switches to animals at 06:00 and to
+hostile creatures at 18:00. Co-op remains peaceful.
+
 ### Animals
 
 Pigs, sheep and chickens wander near the cottage and spawn on exposed

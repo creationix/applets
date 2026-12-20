@@ -25,7 +25,7 @@ export async function connect (code, seed) {
   const host = room.info.host
   const seat = hosting ? 0 : Math.max(1, room.members.size - 1)
   let online = true, synced = hosting, closed = false, next = 0, version = -1
-  let world, game, local, lastState, offset = 0
+  let world, game, local, lastState, hostHour, offset = 0
   const players = new Map(), log = []
   const badge = document.querySelector('#players')
   function status (text) {
@@ -128,6 +128,7 @@ export async function connect (code, seed) {
   room.on('message', (id, data) => {
     if (!game || !online || !data) return
     if (data.feet && validPoint(data.feet) && validPoint(data.eye) && Number.isFinite(data.yaw)) {
+      if (id === host && Number.isFinite(data.hour)) hostHour = data.hour
       const old = players.get(id)
       const hands = Array.isArray(data.hands) ? data.hands.slice(0,2).map(h =>
         Array.isArray(h) && h.length === 6 && h.every(Number.isFinite) &&
@@ -160,12 +161,12 @@ export async function connect (code, seed) {
       if (synced) receiveState(data)
     }
   })
-  function update (eye, feet, yaw, hands, using) {
+  function update (eye, feet, yaw, hands, using, hour) {
     local = { eye, feet }
     const now = performance.now()
     if (!online || now < next || !synced) return
     next = now + 100
-    room.broadcast({ eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now })
+    room.broadcast({ hour, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now })
     if (hosting && players.size) {
       const data = state(false)
       const key = JSON.stringify([data.charges,data.flames])
@@ -182,5 +183,6 @@ export async function connect (code, seed) {
     sync()
   }
   return { seed: room.info.seed, attach, update, close, hosting,
+    get hostHour () { return hostHour },
     get label () { return badge.textContent } }
 }
