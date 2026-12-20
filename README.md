@@ -127,7 +127,9 @@ four and five blocks away lights in place. The bottom layer stays intact.
 Flight is safe. Release climb to hover or double-tap jump to disable flight.
 In Survival, drops up to three blocks are safe. Four blocks cost half a
 heart, five cost one, thirteen cost two and twenty-five cost three. A six-block fall punches a one-block hole.
-Deeper craters start at 10, 18 and 32 blocks. Water cushions falls. A ready shield or
+Deeper craters start at 10, 18 and 32 blocks. Free fall keeps accelerating.
+Beyond 32 blocks, radius grows with the cube root of the fall distance,
+so doubling the height roughly doubles the volume. Water cushions falls. A ready shield or
 temporary immunity can save your hearts while the ground still explodes.
 The Playground saves buildings, mined blocks, craters and fluid sources
 automatically in this browser for each seed, shared between Fly and XR.

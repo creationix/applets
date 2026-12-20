@@ -48,12 +48,12 @@ export function buildSave (storage, seed, shared, world, liquids) {
     sources.length = 0
     for (; pending<world.edits.length; pending++) {
       const [x,y,z,r,kind,rotation=24] = world.edits[pending]
-      for (let a=-r; a<=r; a++) for (let b=-r; b<=r; b++) for (let c=-r; c<=r; c++) {
-        if (a*a+b*b+c*c > r*r || y+b < 1 || y+b >= 32) continue
+      for (let a=-r; a<=r; a++) for (let b=Math.max(-r,1-y); b<=Math.min(r,31-y); b++) for (let c=-r; c<=r; c++) {
+        if (a*a+b*b+c*c > r*r) continue
         const data = patch(key(x+a,z+c))
         const slot = index(x+a,y+b,z+c)
         const entry = data[slot] ??= []
-        entry[0] = kind === undefined ? '' : blockNames[kind]
+        entry[0] = typeof kind === 'number' ? blockNames[kind] : ''
         entry[1] = rotation
       }
     }

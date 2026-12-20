@@ -7,7 +7,7 @@ export function checkpoint (storage, key, game, failed) {
   const saved = JSON.parse(storage.getItem(key))
   const valid = Array.isArray(saved?.feet) && saved.feet.length===3 &&
     saved.feet.every(n=>Number.isFinite(n) && Math.abs(n)<1e7) && saved.feet[1]>=0 &&
-    Number.isFinite(saved.velocity) && saved.velocity>=-72 && saved.velocity<=10 &&
+    Number.isFinite(saved.velocity) && saved.velocity<=10 &&
     Number.isFinite(saved.hearts) && saved.hearts>=0 && saved.hearts<=maxHearts
   const resume = valid ? saved : null
   if (resume?.hearts) stats.hearts = resume.hearts

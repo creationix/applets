@@ -6,6 +6,14 @@ import { materials } from './materials.js'
 import { makeFire } from './fire.js'
 import { makeSweep, overlapsPlayer } from './player.js'
 
+// Beyond the starter craters, excavated volume scales with impact energy.
+export function craterRadius (blocks) {
+  if (blocks < 6) return 0
+  if (blocks < 18) return 1
+  if (blocks < 32) return 2
+  return Math.floor(3 * Math.cbrt(blocks / 32))
+}
+
 // Traverse the voxels crossed by a unit ray, including the empty cell on
 // the near side of the selected face for placing charges.
 export function aim (origin, direction, solid) {
@@ -171,7 +179,7 @@ export function makeBlast (world, sound = () => {}) {
   function apply (op, p, a, b) {
     const [x,y,z] = p
     if (op === 'impact') {
-      world.edits.push([...p,a])
+      world.edits.push([...p,a,'impact'])
       burst(p, game.now, true)
     } else if (op === 'mine') {
       fire.remove(x,y,z)
@@ -230,7 +238,7 @@ export function makeBlast (world, sound = () => {}) {
         // supporting voxel on flat ground. Deeper hits center in the soil.
         if (blocks >= 6) {
           const y = blocks < 10 ? p[1]+1 : Math.max(1,p[1])
-          command('impact',[p[0],y,p[2]],blocks >= 32 ? 3 : blocks >= 18 ? 2 : 1)
+          command('impact',[p[0],y,p[2]],craterRadius(blocks))
         }
       }
     }

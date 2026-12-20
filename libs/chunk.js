@@ -196,7 +196,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
       })
       // A worker reply may predate placements queued during its mesh job.
       for (const [bx, by, bz, , kind] of edits) {
-        if (kind !== undefined && (bx >> 4) === x && (bz >> 4) === z) {
+        if (typeof kind === 'number' && (bx >> 4) === x && (bz >> 4) === z) {
           kinds[(bx & 15) + (bz & 15) * 16 + by * 256] = kind + 1
           occupancy[(bx & 15) + (bz & 15) * 16] |= 1 << by
         }

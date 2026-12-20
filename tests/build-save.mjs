@@ -42,3 +42,11 @@ const player = makePlayer((x,y) => y>=10 && y<=16, 8.5,9,20.5)
 player.move(.1,0,0,false)
 assert.equal(player.feet[1],17)
 console.log('Build saves, rotation, crater, fluid, seed isolation, spawn and rebuild passed')
+
+const crater = load('dive')
+crater.world.edits.push([15,8,15,12,'impact'])
+crater.save.flush()
+const after = load('dive').world.saved
+assert.equal(after.get('1,0').get(index(27,8,15)),0)
+assert.equal(after.get('1,0').get(index(28,8,15)),undefined)
+assert.equal(after.get('0,0').get(index(15,0,15)),undefined)

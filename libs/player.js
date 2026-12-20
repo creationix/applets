@@ -110,7 +110,8 @@ export function makePlayer (solid, x, y, z, initialVelocity = 0) {
       const previous = velocity
       if (flight === null) {
         if (swimming && jump) velocity = Math.max(velocity - gravity*dt, 4.8)
-        else velocity = Math.max(swimming ? -2.4 : -72, velocity - gravity * dt)
+        else if (swimming) velocity = Math.max(-2.4, velocity - gravity * dt)
+        else velocity -= gravity * dt
       }
       const requested = (flight === null ? (previous + velocity) * 0.5 * dt : flight / steps) +
         (current?.[1] || 0) * dt

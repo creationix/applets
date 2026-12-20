@@ -1,16 +1,21 @@
 import { advertise, appearance } from './profile.js'
 import { roomCode } from './room-code.js'
-import { maxCharges } from './blast.js'
+import { maxCharges, craterRadius } from './blast.js'
 import { materials } from './materials.js'
 import { overlapsPlayer } from './player.js'
 
-const validPoint = p => Array.isArray(p) && p.length === 3 && p.every(n => Number.isFinite(n) && Math.abs(n) < 1e7)
+// Validate incoming work against the same coordinate domain as player poses.
+const coordinateLimit = 1e7
+const validImpact = r => Number.isInteger(r) && r > 0 && r <= craterRadius(coordinateLimit)
+const validPoint = p => Array.isArray(p) && p.length === 3 && p.every(n => Number.isFinite(n) && Math.abs(n) < coordinateLimit)
 const cell = p => validPoint(p) && p.every(Number.isInteger) && p[1] > 0 && p[1] < 32
 const validBlock = (kind, rotation) => materials.some(m => m.kind === kind && !m.liquid) &&
   Number.isInteger(rotation) && rotation >= 0 && rotation <= 24
 const impactCell = p => validPoint(p) && p.every(Number.isInteger) && p[1]>0 && p[1]<=32
 function validEdit (e) {
-  return Array.isArray(e) && (e.length===4 && e[3]===1 ? impactCell : cell)(e.slice(0,3)) &&
+  if (!Array.isArray(e)) return false
+  if (e.length===5 && e[4]==='impact') return validImpact(e[3]) && impactCell(e.slice(0,3))
+  return cell(e.slice(0,3)) &&
     (e.length === 4 ? Number.isInteger(e[3]) && e[3] >= 0 && e[3] <= 4 : e.length === 6 && e[3] === 0 && validBlock(e[4], e[5]))
 }
 
@@ -166,13 +171,12 @@ export async function connect (code, seed) {
         if (player && overlapsPlayer(x,y,z,player.feet,player.eye)) return
       }
     }
-    if (op === 'impact' && (!Number.isInteger(a) || a < 1 || a > 3)) return
     if (op === 'place' && !validBlock(a,b)) return
     if (op === 'pour' && a !== 'water' && a !== 'lava') return
     if (op === 'fire' && (!validPoint(a) || !a.every(Number.isInteger) ||
       Math.abs(a[0]-x)+Math.abs(a[1]-y)+Math.abs(a[2]-z) !== 1)) return
     if (!world.loaded(x,z)) {
-      if (op === 'impact') world.edits.push([...p,a])
+      if (op === 'impact') world.edits.push([...p,a,'impact'])
       if (op === 'mine') world.edits.push([...p,0])
       if (op === 'place') world.edits.push([...p,0,a,b])
       return
@@ -200,6 +204,7 @@ export async function connect (code, seed) {
         for (let i = data.sync; i < log.length; i += 512) room.send(id, { start: i, edits: log.slice(i,i+512) })
         room.send(id, { ...state(true), ready: true, count: log.length })
       } else if (data.op && (data.op==='impact' ? impactCell : cell)(data.p)) {
+        if (data.op === 'impact' && !validImpact(data.a)) return
         const player = players.get(id)
         if (player && Math.hypot(...data.p.map((n,i) => n-player.eye[i])) < 27) command(data.op, data.p, data.a, data.b)
       }
@@ -207,7 +212,7 @@ export async function connect (code, seed) {
       if (Array.isArray(data.edits) && data.start === offset && data.edits.every(validEdit)) {
         for (const e of data.edits) {
           world.edits.push(e)
-          if (synced && e[3] === 4) game.detonate(e.slice(0,3), game.now)
+          if (synced && e.length === 4 && e[3] === 4) game.detonate(e.slice(0,3), game.now)
           else if (synced && e[3]) game.burst(e.slice(0,3), game.now, true)
         }
         offset += data.edits.length
