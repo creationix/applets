@@ -92,6 +92,7 @@ export function makeLiquids (world) {
   function remove (x, y, z) {
     const old = get(x, y, z)
     if (!old) return
+    if (old.source) world.sourceChanged?.(x,y,z,'dry')
     if (old.natural) drained.add(key(x,y,z))
     cells.delete(key(x, y, z))
     version++
@@ -114,6 +115,7 @@ export function makeLiquids (world) {
       if (cells.size >= liquidLimit) return
     }
     const cell = { x, y, z, type, level, source: isSource }
+    if (isSource) world.sourceChanged?.(x,y,z,type)
     cells.set(key(x, y, z), cell)
     version++
     wake(cell)
@@ -129,6 +131,13 @@ export function makeLiquids (world) {
       remove(x, y, z)
       world.place(x, y, z, blocks.stone.index)
     } else put(x, y, z, type, type === 'water' ? water.range : lava.range, true)
+  }
+  function restore (x,y,z,type) {
+    drained.add(key(x,y,z))
+    if (type !== 'water' && type !== 'lava') return
+    const id = (x>>4) + ',' + (z>>4)
+    if (!sleeping.has(id)) sleeping.set(id, [])
+    sleeping.get(id).push({ x,y,z,type })
   }
   function columnGone (cx, cz) {
     const sources = []
@@ -238,7 +247,7 @@ export function makeLiquids (world) {
     water.next = lava.next = 0
     version++
   }
-  return { cells, underwater, drained, replace, get, height, contact, source, pour, remove, columnReady, columnGone, update, reset,
+  return { restore, cells, underwater, drained, replace, get, height, contact, source, pour, remove, columnReady, columnGone, update, reset,
     get version () { return version },
     wet: (x, y, z) => touches(x, y, z, 'water'),
     hot: (x, y, z) => touches(x, y, z, 'lava') || get(x, y, z)?.type === 'lava' }

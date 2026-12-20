@@ -188,7 +188,9 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     if (chaos) lastShuffle = now
     busy = true
     api.record?.(edits)
-    worker.postMessage({ seed, eye, chaos, hunting, edits, reset, playground })
+    worker.postMessage({ seed, eye, chaos, hunting, edits, reset, playground, saved: api.saved })
+    api.saved = undefined
+    api.save?.sent()
     edits.length = 0
     reset = false
   }
@@ -259,6 +261,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     if (fuel) fuel[(x & 15) + (z & 15) * 16] &= ~(1 << y)
   }
   function rebuild () {
+    api.saved = undefined
     reset = true
     edits.length = 0
   }

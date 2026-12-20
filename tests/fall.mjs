@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { makeBlast } from '../libs/blast.js'
-import { makePlayer } from '../libs/player.js'
+import { makePlayer, makeDive } from '../libs/player.js'
 
 function fall (height, dt, mode) {
   const world = { solid: (x,y,z) => y <= 8, loaded: () => true, edits: [] }
@@ -14,6 +14,16 @@ function fall (height, dt, mode) {
   assert.equal(player.feet[1],9)
   return [game.mobs.stats.hearts,world.edits]
 }
+const dive = makeDive()
+dive(10,1)
+assert.equal(dive(13,0),false)
+dive(13,1)
+assert.equal(dive(20,0),true)
+assert.equal(dive(20,0),false)
+const high = makePlayer((x,y) => y<9,0,89,0)
+let impact
+for (let i=0; i<40 && !impact; i++) impact = high.move(.1,0,0,false)
+assert.ok(impact.speed > 70)
 for (const dt of [1/90,1/30,.1]) {
   assert.deepEqual(fall(0,dt,'jump'),[5,[]])
   assert.deepEqual(fall(3,dt),[5,[]])

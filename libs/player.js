@@ -37,6 +37,21 @@ export function makeSweep (solid, position, low, high) {
   }
 }
 
+// Count actual climb so a low ceiling or a short positioning tap can't
+// trigger a dive. Descending cancels a charged climb without dropping.
+export function makeDive () {
+  let start
+  return (height, lift) => {
+    if (lift > .1) {
+      start ??= height
+      return false
+    }
+    const drop = lift === 0 && height-start >= 5.5
+    start = undefined
+    return drop
+  }
+}
+
 export function makePlayer (solid, x, y, z) {
   const feet = [x, y, z]
   const eye = new Float64Array([x, y + 1.62, z])
@@ -47,6 +62,7 @@ export function makePlayer (solid, x, y, z) {
   let grace = 0
   let buffered = 0
   let jumpHeld = false
+  let spawning = true
 
   function queueJump () {
     buffered = 0.1
@@ -62,6 +78,14 @@ export function makePlayer (solid, x, y, z) {
       velocity = grace = buffered = 0
     } else if (jump && !jumpHeld) queueJump()
     jumpHeld = jump
+    // A saved build can cover the starting point. Wait for the real
+    // column (unloaded space is solid), then find headroom above it.
+    if (spawning && !solid(Math.floor(x),32,Math.floor(z))) {
+      spawning = false
+      for (let j=Math.floor(y); j<feet[1]+high[1] && j<32; j++) {
+        if (solid(Math.floor(x),j,Math.floor(z))) feet[1] = j+1
+      }
+    }
     if (solid(Math.floor(feet[0]), Math.floor(feet[1]), Math.floor(feet[2]))) {
       buffered = 0
       return
@@ -89,7 +113,7 @@ export function makePlayer (solid, x, y, z) {
       const previous = velocity
       if (flight === null) {
         if (swimming && jump) velocity = Math.max(velocity - gravity*dt, 4.8)
-        else velocity = Math.max(swimming ? -2.4 : -32, velocity - gravity * dt)
+        else velocity = Math.max(swimming ? -2.4 : -72, velocity - gravity * dt)
       }
       const requested = (flight === null ? (previous + velocity) * 0.5 * dt : flight / steps) +
         (current?.[1] || 0) * dt

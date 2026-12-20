@@ -10,12 +10,10 @@ const wood = new Set([
 export const radius = 5
 const key = (x, z) => x + ',' + z
 
-export function createWorld (seed, mesh) {
+export function createWorld (seed, mesh, changes = new Map()) {
   const generate = terrain(seed)
   const columns = new Map()
   const dirty = new Set()
-  // Sparse playground edits survive streaming until Rebuild or page reload.
-  const changes = new Map()
   let cx, cz, queue, withWater
 
   function column (x, z) {

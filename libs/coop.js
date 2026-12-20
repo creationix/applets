@@ -185,7 +185,19 @@ export async function connect (code, seed) {
     world = terrain
     game = blast
     game.coop = { hosting, players, command, seat }
-    if (hosting) world.record = record
+    if (hosting) {
+      world.record = record
+      // Joining peers start with pristine terrain. Clear before replacing
+      // so blocks placed in a previously mined space survive the replay.
+      for (const [id, slots] of world.saved || []) {
+        const [cx,cz] = id.split(',').map(Number)
+        for (const [slot,block] of slots) {
+          const p = [cx*16+(slot&15),slot>>8,cz*16+((slot>>4)&15)]
+          log.push([...p,0])
+          if (block) log.push([...p,0,(block>>5)-1,block&31])
+        }
+      }
+    }
     sync()
   }
   return { seed: room.info.seed, attach, update, close, hosting,

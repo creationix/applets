@@ -86,8 +86,14 @@ Tap once for a single block or hold to tunnel. Place or stack unlit TNT, then us
 a chain reaction. Nearby crates fly outward, bounce off terrain and explode
 after 1.2 seconds. Blasts remove blocks within four blocks. TNT between
 four and five blocks away lights in place. The bottom layer stays intact.
-Only hostile creatures damage the player. Buildings and terrain edits survive trips out of view.
-Rebuild or reloading the page clears them.
+While flying in Playground, hold climb for about two seconds (at least
+5½ blocks), then release to dive. Shorter climbs leave you hovering.
+Falls up to three blocks are safe. Faster landings cost up to three
+hearts and carve craters up to three blocks in radius. Water cushions falls.
+The Playground saves buildings, mined blocks, craters and fluid sources
+automatically in this browser for each seed, shared between Fly and XR.
+Rebuild erases this seed's solo save. Clearing site data removes local builds.
+Fire, TNT, creatures, gear and player state are temporary.
 
 Scroll the mouse wheel to cycle through all nine hotbar items.
 Keys 1–3 select Mine, TNT and Fire. Keys 4–9 select six build slots.
@@ -180,7 +186,7 @@ take three. TNT blasts and lava can also defeat them.
 Walk over the floating gems to collect them. Each gem restores one missing
 heart. Hoppers drop one gem and rams drop two. After losing all five hearts,
 you return to the cottage with five seconds of protection. Your buildings
-and gem count survive. Rebuild or reloading the page resets the world.
+and gem count survive. Reloading resets the player and gems.
 
 
 Lost hearts darken the edges of the view. Taking damage or standing near
@@ -226,4 +232,5 @@ Anyone with that code can build and destroy. The host orders terrain edits
 and runs the simulation. Stay near the host for fire, fluids and TNT.
 This peaceful mode leaves out mobs, combat and world resets. Gear is
 personal. Pausing the host pauses simulation. Closing the host ends the
-world. Rooms have no permanent save.
+room. Hosting again in the same browser with the same seed restores
+the shared build under a new code, separate from the host’s solo save.

@@ -2,7 +2,7 @@ import { followCamera, facing } from './camera.js'
 import { share } from '../libs/share.js'
 import { controls } from './playground.js'
 import { makeGamepad } from './gamepad.js'
-import { makePlayer } from '../libs/player.js'
+import { makePlayer, makeDive } from '../libs/player.js'
 import makeScene from '../libs/scene.js'
 import * as mat4 from '../vendor/gl-matrix-3.3.0/mat4.js'
 import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
@@ -88,6 +88,7 @@ makeScene(gl).then(scene => {
     switchView()
     camera.blur()
   }
+  const dive = makeDive()
   let flying = !hunt
   let replay = false
   if (hunt) document.body.classList.add('hunting')
@@ -118,6 +119,7 @@ makeScene(gl).then(scene => {
   const keys = Object.keys(move).filter(key => /^(Key|Shift|Control|Space)/.test(key))
   let lastSpace = -Infinity
   function releaseKeys () {
+    dive(0,-1)
     for (const key of keys) move[key] = 0
     lastSpace = -Infinity
   }
@@ -299,6 +301,7 @@ makeScene(gl).then(scene => {
     if (!hunt && pad.toggle) flying = !flying
     if (pad.camera) switchView()
     if (pad.jump) jump()
+    if (playground && dive(player.feet[1], flying ? pad.lift - move.y : -1)) flying = false
     gamepad.display(flying)
     onDrag(pad.lookX * delta * 0.36, pad.lookY * delta * 0.24)
     const fast = pad.fast || move.ControlLeft || move.ControlRight

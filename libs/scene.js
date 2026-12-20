@@ -1,3 +1,4 @@
+import { buildSave } from './build-save.js'
 import { makeDay } from './day.js'
 import { makeFeedback } from './feedback.js'
 import { maxHearts } from './mobs.js'
@@ -33,6 +34,17 @@ export default async function makeScene (gl) {
   const world = await makeWorld(gl, !!game, playground, coop?.seed || seed)
   const audio = playground ? effects() : null
   const blast = playground && makeBlast(world, audio.play)
+  function saveFailed () {
+    world.save = world.sourceChanged = null
+    const warning = document.createElement('div')
+    warning.style.cssText = 'position:fixed;top:0;left:0;z-index:150;background:#712;color:white;padding:8px'
+    warning.textContent = 'Build saving unavailable. Check browser storage before leaving.'
+    document.body.append(warning)
+  }
+  if (playground && (!params.has('coop') || coop?.hosting)) {
+    try { world.save = buildSave(localStorage, seed, !!coop, world, blast.liquids) }
+    catch { saveFailed() }
+  }
   coop?.attach(world, blast)
   const view = playground && makeBlastView(gl, blast, world.blocks)
   const combat = playground && makeCombatView(gl, blast)
@@ -48,10 +60,12 @@ export default async function makeScene (gl) {
       if (blast) blast.night = day.night
       if (coop && action?.reset) action = null
       if (blast && action?.reset) {
+        try { world.save?.reset() } catch { saveFailed() }
         blast.rebuild()
         return true
       }
       if (blast) blast.update(now, action, feet, eye, landing)
+      try { world.save?.flush() } catch { saveFailed() }
       world.update(eye, blast?.scatter, blast?.columnReady, blast?.liquids?.columnGone)
       if (blast) {
         const stats = blast.mobs.stats
