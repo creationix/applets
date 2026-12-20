@@ -23,6 +23,7 @@ export function aim (origin, direction, solid) {
   return null
 }
 
+const throwScale = 2
 const same = (p, q) => p[0] === q[0] && p[1] === q[1] && p[2] === q[2]
 const distance = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])
 
@@ -34,7 +35,7 @@ function launch (charge, source, now, solid) {
   const angle = dx || dz ? Math.atan2(dz, dx) : p[0] * 2.4 + p[2]
   // Keep the arc and fuse consistent. Give adjacent crates over four
   // times the horizontal speed of crates at the four-block blast edge.
-  const speed = 2 + (4 - distance(p, source)) * 2.2
+  const speed = throwScale * (2 + (4 - distance(p, source)) * 2.2)
   charge.velocity = [Math.cos(angle) * speed, 8.5, Math.sin(angle) * speed]
   charge.sweep = makeSweep(solid, p, [0, 0, 0], [1, 1, 1])
   charge.time = now
@@ -97,7 +98,7 @@ export function makeBlast (world, sound = () => {}) {
       const slot = removed[i]
       const dx = removed[i + 2], dy = removed[i + 3], dz = removed[i + 4]
       const force = 1 - Math.hypot(dx, dy, dz) / 4
-      const speed = 2 + 7 * force + Math.random()
+      const speed = throwScale * (2 + 7 * force + Math.random())
       const angle = dx || dz ? Math.atan2(dz, dx) + (Math.random() - 0.5) * 0.45 : Math.random() * 2 * Math.PI
       fragments.push({
         p: [cx * 16 + (slot & 15), slot >> 8, cz * 16 + ((slot >> 4) & 15)],
@@ -114,7 +115,7 @@ export function makeBlast (world, sound = () => {}) {
     const count = boom ? 24 : 10
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * 2 * Math.PI
-      const speed = (0.25 + Math.random()) * (boom ? 6 : 2)
+      const speed = (0.25 + Math.random()) * (boom ? 6 * throwScale : 2)
       debris.push({ p, born: now, vx: Math.cos(angle) * speed,
         vy: Math.random() * (boom ? 9 : 3) + 1, vz: Math.sin(angle) * speed,
         size: (0.1 + Math.random() * 0.25) * (boom ? 1 : 0.55),

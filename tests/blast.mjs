@@ -52,10 +52,12 @@ const ranges = [1, 2, 3, 4].map(gap => {
 })
 assert.ok(ranges.every((range, i) => range > 0 && (!i || range < ranges[i - 1])))
 assert.ok(ranges[0] > 4 * ranges[3])
+const previousRanges = [9.5, 7.1, 4.6, 2.2]
+ranges.forEach((range, i) => assert.ok(Math.abs(range - 2 * previousRanges[i]) < 0.2))
 console.log('Travel from gaps 1–4:', ranges.map(n => n.toFixed(1)))
 
 // A wall behind the second crate bounces it back toward the other two.
-world.solid = (x, y, z) => y < 9 || z === 11
+world.solid = (x, y, z) => y < 9 || z === 10
 game.update(63000, { origin: [8.5, 9.5, 20], direction: [0, 0, -1], mine: true })
 game.update(63849, null)
 assert.equal(world.edits.length, 0)
@@ -110,6 +112,10 @@ const samples = blockNames.flatMap((_, i) => [0, i, 1, 0, 0])
 game.scatter(-1, -2, samples)
 assert.deepEqual(game.fragments.map(d => d.kind), blockNames.map((_, i) => i))
 assert.deepEqual(game.fragments[0].p, [-16, 0, -32])
+for (const d of game.fragments) {
+  const speed = Math.hypot(d.vx, d.vz)
+  assert.ok(speed >= 14.5 && speed < 16.5)
+}
 for (let i = 0; i < 40; i++) game.scatter(0, 0, samples)
 assert.equal(game.fragments.length, maxFragments)
 game.rebuild()
