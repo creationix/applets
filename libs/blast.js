@@ -207,12 +207,17 @@ export function makeBlast (world, sound = () => {}) {
     game.preview = null
     if (!input?.mine) interacting = false
     game.now = now
-    if (landing && !mobs.stats.respawn && !liquids.underwater(feet)) {
-      const { speed, p } = landing
+    if (landing && !mobs.stats.respawn && !liquids.underwater(landing.wetCheck)) {
+      const { p } = landing
+      const blocks = Math.round(landing.fall)
       if (world.loaded(p[0],p[2])) {
-        mobs.hurtPlayer(now, speed >= 29 ? 3 : speed >= 22 ? 2 : 1)
-        // Kinetic shock throws debris without setting the landing site on fire.
-        if (p[1] > 0 && speed >= 19) command('impact', p, speed >= 31 ? 3 : speed >= 25 ? 2 : 1)
+        mobs.hurtPlayer(now, blocks >= 25 ? 3 : blocks >= 13 ? 2 : 1)
+        // Shockwaves start above the protected bottom layer. Even if a
+        // shield absorbs the damage, a hard landing still blasts the ground.
+        if (blocks >= 10) {
+          const center = [p[0], Math.max(1,p[1]), p[2]]
+          command('impact', center, blocks >= 32 ? 3 : blocks >= 18 ? 2 : 1)
+        }
       }
     }
     // Creative supplies are unlimited. Toss a small, inert copy of the item.

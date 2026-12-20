@@ -92,8 +92,10 @@ a chain reaction. Nearby crates fly outward, bounce off terrain and explode
 after 1.2 seconds. Blasts remove blocks within four blocks. TNT between
 four and five blocks away lights in place. The bottom layer stays intact.
 Flight is safe. Release climb to hover or double-tap jump to disable flight.
-Falls up to three blocks are safe. Faster landings cost up to three
-hearts and carve craters up to three blocks in radius. Water cushions falls.
+Drops up to five blocks are safe. At 6, 13 and 25 blocks, landings cost
+one, two and three hearts respectively. Crater radii increase from one to
+three at 10, 18 and 32 blocks. Water cushions falls. A ready shield or
+temporary immunity can save your hearts while the ground still explodes.
 The Playground saves buildings, mined blocks, craters and fluid sources
 automatically in this browser for each seed, shared between Fly and XR.
 Rebuild erases this seed's solo save. Clearing site data removes local builds.

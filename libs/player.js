@@ -27,9 +27,9 @@ export function makeSweep (solid, position, low, high) {
       for (cell[a] = Math.floor(position[a] + low[a] + epsilon); cell[a] < position[a] + high[a] - epsilon; cell[a]++) {
         for (cell[b] = Math.floor(position[b] + low[b] + epsilon); cell[b] < position[b] + high[b] - epsilon; cell[b]++) {
           if (solid(cell[0], cell[1], cell[2])) {
-          sweep.hit = cell
-          return plane - edge
-        }
+            sweep.hit = cell
+            return plane - edge
+          }
         }
       }
     }
@@ -118,8 +118,13 @@ export function makePlayer (solid, x, y, z) {
       feet[1] += dy
       if (flight === null && dy !== requested && requested < 0) {
         grace = 0.07
-        // Capture the supporting voxel before another substep reuses it.
-        if (!swimming && velocity <= -15) landing = { speed: -velocity, p: sweep.hit.slice() }
+        // Use speed at contact, not at the end of the time step. Express
+        // it as equivalent free-fall distance so thresholds are in blocks.
+        const speed2 = Math.min(velocity*velocity, previous*previous - 2*gravity*dy)
+        const fall = speed2 / (2*gravity)
+        if (!swimming && fall >= 5.5) {
+          landing = { fall, p: sweep.hit.slice(), wetCheck: feet.slice() }
+        }
       }
       if (dy !== requested) velocity = 0
     }

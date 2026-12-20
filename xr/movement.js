@@ -26,7 +26,7 @@ export function makeMovement (solid, game, blast) {
 
   function movement (time, pose, sources) {
     const m = pose.transform.matrix
-    const dt = Math.min(0.1, (time - (lastTime ?? time)) / 1000)
+    const dt = blast?.gear?.open ? 0 : Math.min(0.1, (time - (lastTime ?? time)) / 1000)
     let x = 0, z = 0, stick = false, jump = false, sneak = false, turn = 0
     for (const source of sources) {
       const pad = source.gamepad
@@ -68,6 +68,7 @@ export function makeMovement (solid, game, blast) {
     movement.replay = jump && !held
     held = jump
     const flight = flying ? (Number(jump) - Number(sneak)) * dt * 3 : null
+    movement.landing = undefined
     if (!game || game.phase === 'play') {
       movement.landing = player.move(dt, cos * dx + sin * dz, -sin * dx + cos * dz, jump, flight,
         m[13] - (sneak && !flying ? 0.25 : 0), sneak && !flying, blast?.mobs?.stats.current, blast?.mobs?.stats.swimming)

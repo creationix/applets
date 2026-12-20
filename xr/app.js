@@ -180,7 +180,7 @@ function onXRFrame (time, frame) {
     const yaw = movement.yaw + Math.atan2(-pose.transform.matrix[2], pose.transform.matrix[0]) + Math.PI
     const avatar = { xr: true, seat: scene.blast?.coop?.seat || 0, eye: Array.from(eyePos), feet: movement.feet, yaw, hands }
     const action = scene.blast && tools(frame, xrRefSpace, movement, playTime)
-    if (!(scene.blast && scene.blast.gear.open) &&
+    if ((movement.landing || !scene.blast?.gear?.open) &&
         scene.update(eyePos, movement.feet, movement.replay, action, playTime, yaw, hands, movement.landing)) {
       movement = makeMovement(scene.solid, scene.game, scene.blast)
       return
