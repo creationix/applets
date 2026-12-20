@@ -68,13 +68,16 @@ function advance (charge, now) {
   }
 }
 
+export const maxFragments = 640
+
 export function makeBlast (world, sound = () => {}) {
   const charges = []
   const debris = []
-  const game = { charges, debris, loaded: world.loaded, target: null, mining: null, update, rebuild }
+  const fragments = []
+  const game = { charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
   let lastMine = null
   function reset () {
-    charges.length = debris.length = 0
+    charges.length = debris.length = fragments.length = 0
     game.mining = game.target = null
     lastMine = null
     for (const p of [[8,9,15], [8,9,12], [5,9,12], [11,9,12]]) {
@@ -87,8 +90,28 @@ export function makeBlast (world, sound = () => {}) {
     world.rebuild()
   }
 
+  // Launch intact blocks, then split them on the way down. These are
+  // visual only and never participate in collision checks or light TNT.
+  function scatter (cx, cz, removed) {
+    for (let i = 0; i < removed.length; i += 5) {
+      const slot = removed[i]
+      const dx = removed[i + 2], dy = removed[i + 3], dz = removed[i + 4]
+      const force = 1 - Math.hypot(dx, dy, dz) / 4
+      const speed = 2 + 7 * force + Math.random()
+      const angle = dx || dz ? Math.atan2(dz, dx) + (Math.random() - 0.5) * 0.45 : Math.random() * 2 * Math.PI
+      fragments.push({
+        p: [cx * 16 + (slot & 15), slot >> 8, cz * 16 + ((slot >> 4) & 15)],
+        kind: removed[i + 1], born: game.now, split: 0.52 + Math.random() * 0.34,
+        vx: speed * Math.cos(angle), vz: speed * Math.sin(angle),
+        vy: 5 + 4 * force + Math.random() * 2 + Math.max(0, -dy) * 0.8,
+        spin: (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 5)
+      })
+    }
+    if (fragments.length > maxFragments) fragments.splice(0, fragments.length - maxFragments)
+  }
+
   function burst (p, now, boom) {
-    const count = boom ? 60 : 10
+    const count = boom ? 24 : 10
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * 2 * Math.PI
       const speed = (0.25 + Math.random()) * (boom ? 6 : 2)
@@ -107,6 +130,7 @@ export function makeBlast (world, sound = () => {}) {
   }
   function update (now, input) {
     game.now = now
+    while (fragments.length && now - fragments[0].born > 1400) fragments.shift()
     while (debris.length && now - debris[0].born > 1100) debris.shift()
     // Advance all crates before testing blast distances, regardless of list order.
     for (const charge of charges) advance(charge, now)

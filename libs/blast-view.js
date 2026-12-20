@@ -1,3 +1,5 @@
+import { maxFragments } from './blast.js'
+import { blocks, blockNames } from './blocks.js'
 import { createProgram } from './gl.js'
 
 // One instanced draw for charges, the targeting outline and flying chips.
@@ -5,6 +7,11 @@ const vertex = `#version 300 es
 in vec4 cube;
 in vec2 style;
 uniform mat4 vp;
+uniform ivec3 tiles[${blockNames.length * 2}];
+flat out int layer;
+mat2 rotation(float a) {
+  return mat2(cos(a), sin(a), -sin(a), cos(a));
+}
 out vec2 uv;
 out float light;
 flat out vec2 paint;
@@ -18,6 +25,22 @@ void main() {
   if (face >= 4) v = v.yzx;
   else if (face >= 2) v = v.zxy;
   light = face >= 4 ? (side > 0.0 ? 1.15 : 0.54) : face >= 2 ? 0.75 : 1.0;
+  layer = -1;
+  if (style.x >= 8.0) {
+    int kind = int(style.x) - 8;
+    int sideIndex = (face + 4) % 6;
+    layer = tiles[kind * 2 + sideIndex / 3][sideIndex % 3];
+    if (face >= 4) uv = vec2(v.x, v.z) + 0.5;
+    else uv.y = 1.0 - uv.y;
+    vec3 normal = face >= 4 ? vec3(0,side,0) : face >= 2 ? vec3(side,0,0) : vec3(0,0,side);
+    mat2 pitch = rotation(style.y);
+    mat2 yaw = rotation(style.y * 0.71);
+    v.yz = pitch * v.yz;
+    v.xz = yaw * v.xz;
+    normal.yz = pitch * normal.yz;
+    normal.xz = yaw * normal.xz;
+    light = 0.84 + dot(normal, vec3(0.12, 0.29, 0.10));
+  }
   gl_Position = vp * vec4(cube.xyz + v * cube.w, 1.0);
   paint = style;
 }`
@@ -28,10 +51,16 @@ in float light;
 flat in vec2 paint;
 flat in highp int face;
 uniform sampler2D label;
+uniform highp sampler2DArray terrain;
+flat in highp int layer;
 out vec4 color;
 void main() {
   int kind = int(paint.x);
-  if (kind == 0) {
+  if (layer >= 0) {
+    vec4 texel = texture(terrain, vec3(uv, float(layer)));
+    if (texel.a < 0.5) discard;
+    color = vec4(texel.rgb * light, 1.0);
+  } else if (kind == 0) {
     vec3 c = texture(label, vec2((uv.x + (face >= 4 ? 1.0 : 0.0)) * 0.5, 1.0 - uv.y)).rgb;
     color = vec4(mix(c * light, vec3(1.0,0.88,0.4), paint.y),1.0);
   } else if (kind == 7) {
@@ -81,11 +110,14 @@ function makeLabel () {
   return canvas
 }
 
-export function makeBlastView (gl, game) {
+export function makeBlastView (gl, game, terrain) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
+  gl.useProgram(program)
+  gl.uniform1i(uniforms.terrain.location, 1)
+  gl.uniform3iv(uniforms['tiles[0]'].location, new Int32Array(blockNames.flatMap(name => blocks[name])))
   const vao = gl.createVertexArray()
   gl.bindVertexArray(vao)
-  const data = new Float32Array(512 * 6)
+  const data = new Float32Array((512 + maxFragments * 3) * 6)
   const buffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
@@ -131,11 +163,30 @@ export function makeBlastView (gl, game) {
       const t = (now - d.born) / 1000
       cube(d.p, d.size * Math.max(0, 1 - t), d.color, 0, d.vx * t, d.vy * t - 9 * t * t, d.vz * t)
     }
+    for (const d of game.fragments) {
+      const t = (now - d.born) / 1000
+      const age = t - d.split
+      if (age >= 0.5) continue
+      const x = d.vx * t, y = d.vy * t - 9 * t * t, z = d.vz * t
+      const spin = d.spin * t
+      if (age < 0) {
+        cube(d.p, 0.9 - 0.46 * t, 8 + d.kind, spin, x, y, z)
+      } else {
+        const size = 0.3 * (1 - age * 2)
+        const spread = age * 1.7
+        cube(d.p, size, 8 + d.kind, spin, x + spread, y, z)
+        cube(d.p, size, 8 + d.kind, -spin, x - spread, y + spread, z + spread)
+        cube(d.p, size, 8 + d.kind, spin * 2, x, y - spread, z - spread)
+      }
+    }
     if (mining) cube(mining.p, 1.009, 7, (now - mining.start) / 300)
     else if (target) cube(target, 1.009, 7)
     if (!n) return
     gl.useProgram(program)
     gl.bindVertexArray(vao)
+    gl.activeTexture(gl.TEXTURE1)
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, terrain)
+    gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D, label)
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n)

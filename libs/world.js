@@ -28,6 +28,7 @@ export function createWorld (seed, mesh) {
       const d = Math.hypot(c.x - cx, c.z - cz)
       if (d > radius + 1) {
         c.drawn = false
+        c.fragments = null
         dirty.delete(c)
       }
       if (d > radius + 2) columns.delete(id)
@@ -62,7 +63,17 @@ export function createWorld (seed, mesh) {
         for (let dx = -radius; dx <= radius; dx++) {
           if (dx * dx + dy * dy + dz * dz > radius * radius) continue
           const a = x + dx, b = y + dy, c = z + dz
-          if (column(a >> 4, c >> 4).data[index(a, b, c)]) change(a, b, c, 0)
+          const owner = column(a >> 4, c >> 4)
+          const slot = index(a, b, c)
+          const block = owner.data[slot]
+          if (!block) continue
+          // Send each removed block with its replacement mesh. Overlapping
+          // blasts see the cleared voxel, so each block flies only once.
+          if (radius && owner.drawn) {
+            owner.fragments ??= []
+            owner.fragments.push(slot, (block >> 5) - 1, dx, dy, dz)
+          }
+          change(a, b, c, 0)
         }
       }
     }
@@ -146,6 +157,8 @@ export function createWorld (seed, mesh) {
         if (kind === blocks.grass.index || kind === blocks.dirt.index) ground[i] = top + 1
       }
     }
-    return { x: c.x, z: c.z, occupancy, ground, meshes: [build(c, 0), build(c, 16)], more: !!(dirty.size || queue.length) }
+    const fragments = c.fragments
+    c.fragments = null
+    return { x: c.x, z: c.z, occupancy, ground, fragments, meshes: [build(c, 0), build(c, 16)], more: !!(dirty.size || queue.length) }
   }
 }

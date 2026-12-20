@@ -119,7 +119,7 @@ export default async function makeWorld (gl, hunting, playground) {
   }
 
   // One request in flight and at most one column uploaded per frame, even in VR.
-  function update (eye) {
+  function update (eye, scatter) {
     if (busy) return
     if (reset) {
       for (const column of columns.values()) release(column)
@@ -139,6 +139,7 @@ export default async function makeWorld (gl, hunting, playground) {
         return { buffer, count: vertices.length / 4 }
       })
       columns.set(id, { x, z, parts, occupancy, ground })
+      if (pending.fragments) scatter(x, z, pending.fragments)
       pending = null
     }
     const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
@@ -207,5 +208,5 @@ export default async function makeWorld (gl, hunting, playground) {
     reset = true
     edits.length = 0
   }
-  return { draw, update, dispose, solid, columns, edits, rebuild, loaded }
+  return { draw, update, dispose, solid, columns, edits, rebuild, loaded, blocks }
 }

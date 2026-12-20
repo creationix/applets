@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { aim, makeBlast } from '../libs/blast.js'
+import { blocks, blockNames } from '../libs/blocks.js'
+import { aim, makeBlast, maxFragments } from '../libs/blast.js'
 import { createWorld } from '../libs/world.js'
 
 const world = {
@@ -82,6 +83,7 @@ function drain (edits) {
   do {
     result = next(eye, false, false, edits)
     edits = null
+    if (result.fragments) game.scatter(result.x, result.z, result.fragments)
     columns.set(result.x + ',' + result.z, result.occupancy)
   } while (result.more && columns.size < 13)
 }
@@ -93,7 +95,25 @@ drain([[15, 8, 16, 0]])
 assert.ok(!solid(15, 8, 16))
 assert.ok(solid(16, 8, 16))
 columns.clear()
-drain([[15, 3, 16, 4]])
+assert.equal(game.fragments.length, 0)
+drain([[15, 3, 16, 4], [15, 3, 16, 4]])
+const removed = new Set(game.fragments.map(d => d.p.join(',')))
+assert.equal(removed.size, game.fragments.length)
+assert.ok(removed.has('15,3,16') && removed.has('16,3,15'))
+assert.ok(game.fragments.some(d => d.kind === blocks.stone.index))
+assert.ok(game.fragments.some(d => d.kind === blocks.dirt.index))
+assert.ok(game.fragments.every(d => d.p[1] > 0))
+game.update(68000, null)
+assert.equal(game.fragments.length, 0)
+assert.equal(world.edits.length, 0)
+const samples = blockNames.flatMap((_, i) => [0, i, 1, 0, 0])
+game.scatter(-1, -2, samples)
+assert.deepEqual(game.fragments.map(d => d.kind), blockNames.map((_, i) => i))
+assert.deepEqual(game.fragments[0].p, [-16, 0, -32])
+for (let i = 0; i < 40; i++) game.scatter(0, 0, samples)
+assert.equal(game.fragments.length, maxFragments)
+game.rebuild()
+assert.equal(game.fragments.length, 0)
 for (const x of [15, 16]) for (const z of [15, 16]) {
   assert.ok(!solid(x, 3, z))
   assert.ok(solid(x, 0, z))

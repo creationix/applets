@@ -13,7 +13,7 @@ export default async function makeScene (gl) {
   const world = await makeWorld(gl, !!game, playground)
   const audio = playground ? effects() : null
   const blast = playground && makeBlast(world, audio.play)
-  const view = playground && makeBlastView(gl, blast)
+  const view = playground && makeBlastView(gl, blast, world.blocks)
   const hunt = game && makeHuntView(gl, game)
   return {
     game, blast, unlockAudio: audio?.unlock,
@@ -23,7 +23,7 @@ export default async function makeScene (gl) {
         return true
       }
       if (blast) blast.update(performance.now(), action)
-      world.update(eye)
+      world.update(eye, blast?.scatter)
       if (!game) return false
       const reset = game.update(world.columns, feet, performance.now(), replay)
       hunt.update()
