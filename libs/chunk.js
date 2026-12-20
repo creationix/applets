@@ -139,7 +139,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
   const { program, attributes, uniforms } = createProgram(gl, vert, source)
   const blocks = createArrayTexture(gl, 16, 16, 32, await img)
   const worker = new Worker(new URL('./terrain-worker.js', import.meta.url), { type: 'module' })
-  const range = viewDistance(new URLSearchParams(location.search).get('view'),
+  const range = viewDistance(document.body.classList.contains('tv') ? '5' : new URLSearchParams(location.search).get('view'),
     location.pathname.startsWith('/xr/'), navigator.hardwareConcurrency, navigator.deviceMemory)
   let radius = 5
   const columns = new Map()

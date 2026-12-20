@@ -10,6 +10,7 @@ export JAVA_TOOL_OPTIONS="-Xmx112m -XX:ActiveProcessorCount=1 -XX:+UseSerialGC"
 cd "$(mktemp -d)"
 mkdir -p res/drawable-nodpi classes
 cp "$root/../../icons/192.png" res/drawable-nodpi/craft.png
+cp "$root/home.html" "$out/web/tv.html"
 cp "$root/banner.xml" res/drawable-nodpi/
 "$bt/aapt2" compile --dir res -o res.zip
 "$bt/aapt2" link -o raw.apk -I "$platform" --manifest "$root/AndroidManifest.xml" -A "$out/web" res.zip

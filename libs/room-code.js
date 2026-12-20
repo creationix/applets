@@ -56,4 +56,8 @@ export function showJoinError (error, code) {
   if (hosting) form.remove()
   else if (!watch) form.elements.coop.value = code
   document.body.append(panel)
+  if (document.body.classList.contains('tv')) {
+    panel.querySelector('a').focus()
+    import('../fly/menu-pad.js')
+  }
 }

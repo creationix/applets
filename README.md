@@ -304,17 +304,29 @@ from [Impact Sounds](https://kenney.nl/assets/impact-sounds),
 
 ## Profiles and live games
 
-Sign in with the same Revision account on each device. Under Switch player,
+Sign in with Revision on a phone or laptop. Choose **Create login code**.
+On another device open the lobby (Family Games on TV), choose **Sign in
+with code**, enter the 12 characters and optionally name the device.
+Each code works once for five minutes. Creating a new one replaces it.
+
+Devices lists Full and Guest devices. Full logins can rename devices and
+revoke one or all guest logins. Guests can view the list, choose profiles,
+host, play and watch for 30 days or until revoked. Account management,
+profile edits and friend pairing require a full login. Revocation removes
+account access and game listings. An already open room or a shared room
+code continues to work until the host closes that room.
+
+On a fully signed-in device, under Switch player,
 choose Add player to create a profile or select an existing player. Each
 tab remembers who is playing. On a new device, accounts with several
 players open the picker. New tabs start with the device’s last choice.
 Choose Edit avatar to change a nickname, jacket, trim, headwear or backpack.
 
 For a family game, start a Playground on one device. On the others, select
-different players and choose Play beside the host under Live games.
+different players and choose Play or Watch beside the host under Family & friends.
 Names and outfits follow the account. Each player’s inventory, position,
 mode and hotbar stay separate on that device. The host provides the shared
-world. Guest profiles stay in their browser.
+world. Offline-only games stay local. Online family discovery works across networks.
 
 Open Friends and create a single-use code. A second signed-in player
 enters it within ten minutes to pair both accounts, including all their
@@ -322,11 +334,11 @@ profiles. Either player can
 remove the friendship. This stops discovery. Previously shared room
 codes remain usable until that session ends.
 
-Live games lists your own sessions and paired friends’ sessions. Each
+Family & friends lists your own sessions and paired friends’ sessions. Each
 hosted Playground offers Play, VR and Watch. Other game modes and a
 guest’s own perspective offer Watch only. The game list refreshes every
-ten seconds and entries expire after a minute without a heartbeat.
-Revision stores profiles, friendships, temporary invitations and active
+five seconds and entries expire after a minute without a heartbeat.
+Revision stores device registrations, profiles, friendships, temporary invitations and active
 room listings. Builds and inventories remain in browser storage.
 Preview and production have separate sign-ins and databases.
 

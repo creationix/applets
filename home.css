@@ -81,3 +81,16 @@ output { color:#97f1c6; font:bold 20px monospace; display:block; margin:12px 0 }
 #instructions p { margin:16px 0 }
 #sharing { margin-top:12px }
 #sharing input { vertical-align:middle; min-height:0; width:20px; height:20px }
+.accounts { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px }
+#login-code { display:block; color:#ffdc82; font:bold clamp(20px,5vw,36px) monospace; text-align:center; margin:24px 0 }
+#issue-code button { margin-top:12px }
+dialog.pad-keys.code-keys { width:min(86vw,420px); max-height:95vh; padding:2vh }
+dialog.pad-keys.code-keys section { grid-template-columns:repeat(4,1fr) }
+dialog.code-keys button { padding:1vh; min-height:6vh; font-size:clamp(16px,3vh,24px) }
+dialog.code-keys button:nth-last-child(-n+2) { grid-column:span 2 }
+dialog.code-keys output { text-align:center; font:bold 4vh monospace; letter-spacing:.1em }
+#redeem label { display:block; margin:14px 0 }
+#registered .row { flex-wrap:wrap; overflow-wrap:anywhere }
+#registered .row b { flex:1 1 12rem }
+#revoke { margin-top:18px }
+@media (max-width:540px) { header { flex-wrap:wrap } .accounts {justify-content:flex-start} }

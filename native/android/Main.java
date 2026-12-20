@@ -2,7 +2,7 @@ package studio.roama.craft;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.content.Intent;
+import android.net.Uri;
 import android.view.*;
 import android.webkit.*;
 import android.util.Log;
@@ -12,7 +12,22 @@ import static android.view.MotionEvent.*;
 public final class Main extends Activity {
   private WebView view;
   private static final String ROOT = "file:///android_asset/";
-  private boolean menu;
+  private static final String HOME = ROOT + "tv.html";
+  private static final String SITE = "https://craft.revision.site";
+  private boolean menu, controls;
+
+  private boolean craftPage(String url) {
+    return url.startsWith(ROOT) || url.startsWith(SITE + "/app/") ||
+      url.startsWith(SITE + "/watch/") || url.startsWith(SITE + "/fly/");
+  }
+  private void home() {
+    view.stopLoading();
+    view.loadUrl(HOME);
+  }
+  private void unavailable() {
+    android.widget.Toast.makeText(this,"Could not connect. Try again or choose Play Solo.",1).show();
+    home();
+  }
 
   public void onCreate(Bundle state) {
     super.onCreate(state);
@@ -23,44 +38,69 @@ public final class Main extends Activity {
     settings.setMediaPlaybackRequiresUserGesture(false);
     settings.setAllowFileAccess(false);
     settings.setAllowContentAccess(false);
-    settings.setBlockNetworkLoads(true);
+    settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
     settings.setUserAgentString(settings.getUserAgentString() + " CraftTV");
     view.setSoundEffectsEnabled(false);
     view.setSystemUiVisibility(5894);
     view.setWebViewClient(new WebViewClient() {
       public boolean shouldOverrideUrlLoading(WebView web, WebResourceRequest r) {
-        String url = r.getUrl().toString();
-        if (url.startsWith(ROOT)) return false;
-        if (url.equals("https://craft.revision.site/app/")) {
-          Intent browser = new Intent(Intent.ACTION_VIEW,r.getUrl());
-          try { startActivity(browser); }
-          catch (android.content.ActivityNotFoundException e) {
-            android.widget.Toast.makeText(Main.this,"Open craft.revision.site on a browser to play online",1).show();
-          }
+        if (!r.isForMainFrame()) return false;
+        Uri uri = r.getUrl();
+        String url = uri.toString();
+        if (url.equals(SITE + "/tv-menu")) {
+          home();
+          return true;
         }
+        if (url.startsWith(ROOT)) return web.getUrl()==null || !web.getUrl().startsWith(ROOT);
+        if (!"https".equals(uri.getScheme()) || uri.getPort()!=-1) return true;
+        String host = uri.getHost();
+        if ("craft.revision.site".equals(host)) return false;
+        android.widget.Toast.makeText(Main.this,"This link is unavailable on TV",0).show();
         return true;
       }
+      public void onPageStarted(WebView web, String url, android.graphics.Bitmap icon) {
+        menu=false;
+        controls=false;
+        hat=0;
+      }
+      public void onReceivedError(WebView web, WebResourceRequest r, WebResourceError e) {
+        if (r.isForMainFrame() && "https".equals(r.getUrl().getScheme()) && e.getErrorCode()!=ERROR_UNSUPPORTED_SCHEME) unavailable();
+      }
+      public void onReceivedHttpError(WebView web, WebResourceRequest r, WebResourceResponse response) {
+        if (r.isForMainFrame() && response.getStatusCode()>=400) unavailable();
+      }
       public void onPageFinished(WebView web, String url) {
-        menu = url.endsWith("index.html");
-        Log.i("CraftTV", "Opened " + url);
+        if (!url.equals(web.getUrl())) return;
+        menu = url.equals(HOME);
+        controls = craftPage(url);
+        if (menu) web.clearHistory();
+        Log.i("CraftTV",menu ? "Home" : controls ? "Craft page" : "Account page");
       }
     });
-    view.setWebChromeClient(new WebChromeClient(){
-      public boolean onConsoleMessage(ConsoleMessage msg){
-        Log.i("CraftTV",msg.lineNumber()+" "+msg.message()); return true;
-      }
-    });
+    view.setWebChromeClient(new WebChromeClient());
     setContentView(view);
     view.requestFocus();
-    view.loadUrl(ROOT + "game.html?blast");
+    home();
   }
 
-  private void send(String js) { view.evaluateJavascript("window."+js, null); }
+  private void send(String js) { if (controls) view.evaluateJavascript("window."+js, null); }
   public void onBackPressed() {
-    if (menu) finish();
-    else send("tvButton?.(16,true)");
+    if (!controls) { home(); return; }
+    view.evaluateJavascript("typeof window.tvBack === 'function' && window.tvBack()",result->{
+      if (!"true".equals(result)) {
+        if (menu) finish();
+        else home();
+      }
+    });
   }
   public boolean dispatchKeyEvent(KeyEvent e) {
+    if (!controls) {
+      if (e.getKeyCode()==KEYCODE_BUTTON_B) {
+        if (e.getAction()==KeyEvent.ACTION_UP) onBackPressed();
+        return true;
+      }
+      return super.dispatchKeyEvent(e);
+    }
     int i;
     switch(e.getKeyCode()) {
       case KEYCODE_BUTTON_A: case KEYCODE_DPAD_CENTER: case KEYCODE_ENTER: i=0; break;
@@ -100,7 +140,7 @@ public final class Main extends Activity {
   private boolean pending;
   private final float[] axes = new float[6];
   public boolean dispatchGenericMotionEvent(MotionEvent e) {
-    if (!e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.getDevice()==null) return super.dispatchGenericMotionEvent(e);
+    if (!controls || !e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.getDevice()==null) return super.dispatchGenericMotionEvent(e);
     float x=e.getAxisValue(AXIS_HAT_X), y=e.getAxisValue(AXIS_HAT_Y);
     updateHat((y<-.5?1:y>.5?2:0) | (x<-.5?4:x>.5?8:0));
     axes[0]=e.getAxisValue(AXIS_X); axes[1]=e.getAxisValue(AXIS_Y);

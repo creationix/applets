@@ -36,6 +36,8 @@ export async function followHost (canvas, room, status, end) {
     if (!p) return
     const dt = Math.min(100,now-(last ?? now-16))
     last = now
+    if (Math.abs(canvas.orbitX) > .18) orbit -= canvas.orbitX * dt * .0025
+    if (Math.abs(canvas.orbitY) > .18) pitch = Math.min(.6,Math.max(-1.42,pitch-canvas.orbitY*dt*.002))
     const width = canvas.clientWidth, height = canvas.clientHeight
     if (!height || !width) return
     if (canvas.width!==width || canvas.height!==height) {

@@ -33,12 +33,14 @@ async function bundle (entry) {
 }
 worker = await bundle('./libs/terrain-worker.js')
 const game = await bundle('./fly/app.js')
+const tvScript = '<script>'+read('fly/tv.js')+'</script>'
 const html = read('fly/index.html')
+  .replace('<script src="/fly/tv.js"></script>',()=>tvScript)
   .replace(/<link [^>]*>/g,'')
   .replaceAll('../imgs/minecraft-block-textures.webp',tiles)
   .replace(/<script type="module" src="[^"]+"><\/script>/g,'')
   .replace('href="/app/">← Game lobby','href="index.html">← Game menu')
-  .replace('</body>',()=>'<script>'+read('native/input.js')+'\n'+game.replaceAll(/<\/script/gi,'<\\/script')+'</script></body>')
+  .replace('</body>',()=>'<script>'+read('native/input.js')+';\n'+game.replaceAll(/<\/script/gi,'<\\/script')+'</script></body>')
 mkdirSync('dist',{recursive:true})
 writeFileSync('dist/game.html',html)
 writeFileSync('dist/index.html',read('native/index.html').replace('</html>',()=>'<script>'+read('fly/menu-pad.js')+'</script></html>'))

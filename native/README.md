@@ -15,7 +15,14 @@ Keep signed packages and provisioning files out of git and the public site.
 Use adb to install Craft.apk and launch studio.roama.craft/.Main on TV.
 Use xcrun devicectl to install Craft.app on provisioned iPads.
 
-TV starts directly in Playground. Use a gamepad to play, Start or remote
-Back to pause and the D-pad and A to select. On iPad, choose a mode from
-the main menu and tap Pause while playing to return. Offline saves belong
-to the local WebView. The online lobby opens the website in a browser.
+TV starts in a bundled menu. Play Solo, Star Hunt and Free Flight work
+offline. Host Game, Join Game, Watch Game, Watch Nearby and Family
+Games use the live Craft site in the same WebView. The TV package and
+hosted pages share fly/tv.js. Deploy the web pages before installing the APK.
+Online saves and accounts belong to the hosted origin. Offline saves stay
+in the local WebView. Use the D-pad and A to select. Start submits a code
+or pauses gameplay. Back exits watching or closes a menu. Right stick orbits
+the host while watching in 3D, and R3 resets the camera.
+
+On iPad, choose a mode from the main menu and tap Pause while playing to
+return. The iPad online lobby opens in a browser.

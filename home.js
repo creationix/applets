@@ -6,6 +6,7 @@ updateWhenIdle()
 showVersion()
 const $ = selector => document.querySelector(selector)
 const account = $('#account'), editor = $('#editor'), panel = $('#friend-panel')
+let linked = false
 let owner, active, creating, saved, draft, turn = .38, render = () => {}
 function report (error) {
   const target = $('dialog[open] [role=status]') || $('#notice')
@@ -150,7 +151,7 @@ function row (name, detail) {
   return line
 }
 function gameRow (game) {
-  const title = game.id===owner ? game.name+(game.slot===active ? ' · You' : ' · Family') : game.name
+  const title = game.id===owner ? game.name+' · '+(game.label || 'Family') : game.name
   const line = row(title,game.kind+' · '+(game.xr ? 'VR' : 'Screen')+' · '+game.code)
   function link (name,url) {
     const a=document.createElement('a')
@@ -174,7 +175,7 @@ async function refresh () {
     if (!rows.some(p=>p.id===owner)) { location.reload(); return }
     const current = rows.find(p=>p.id===owner && p.slot===active)
     if (current && !editor.open && JSON.stringify(appearance(current))!==JSON.stringify(saved)) usePlayer(current)
-    const signature = JSON.stringify(rows.map(p=>[p.id,p.slot,p.name,p.kind,p.xr,p.code]))
+    const signature = JSON.stringify(rows.map(p=>[p.id,p.slot,p.name,p.kind,p.xr,p.code,p.label]))
     if (previous===signature) return
     previous=signature
     const friends = new Map(), games = []
@@ -183,6 +184,7 @@ async function refresh () {
       if (p.code) games.push(gameRow(p))
     }
     $('#games').replaceChildren(...games)
+    if (!games.length) $('#games').textContent='No live games yet. Choose Play now to start a shared Playground.'
     $('#friends').textContent='Friends · '+friends.size
     $('#people').replaceChildren()
     for (const [friend,name] of friends) {
@@ -193,7 +195,7 @@ async function refresh () {
         if (!confirm('Remove '+name+' from your friends? They can still use a code they already know until the host leaves.')) return
         try { await action('remove-friend',{friend}); await refresh() } catch (error) { report(error) }
       }
-      line.append(button)
+      if (!linked) line.append(button)
       $('#people').append(line)
     }
   } catch (error) {
@@ -223,10 +225,128 @@ $('#pair').onsubmit=async e=>{
     await refresh()
   } catch (error) { report(error) }
 }
+const devices = $('#devices'), linkDevice = $('#link-device')
+const deviceStatus = $('#devices [role=status]'), codeOutput = $('#login-code')
+let codeTimeout
+const deviceList = $('#device-list')
+async function showDevices () {
+  try {
+    const rows = await action('devices')
+    if (!rows.length) return location.reload()
+    const items = rows.map(d=>{
+      const seen = new Date(d.seen*1000).toLocaleString()
+      const end = d.guest ? ' · Expires '+new Date(d.expires*1000).toLocaleDateString() : ''
+      const line = row(d.label+(d.current ? ' · This device' : ''),(d.guest?'Guest':'Full')+' · Last seen '+seen+end)
+      if (!linked) {
+        const rename = document.createElement('button')
+        rename.textContent = 'Rename'
+        rename.onclick = async () => {
+          const label = prompt('Device name (up to 32 characters)',d.label)?.trim()
+          if (!label) return
+          try { await action('rename-device',{device:d.device,label}); await showDevices() } catch (error) { report(error) }
+        }
+        line.append(rename)
+        if (d.guest) {
+          const revoke = document.createElement('button')
+          revoke.textContent = 'Revoke'
+          revoke.onclick = async () => {
+            if (!confirm('Sign '+d.label+' out of Craft? Current game codes will still work.')) return
+            try { await action('revoke-device',{device:d.device}); await showDevices() } catch (error) { report(error) }
+          }
+          line.append(revoke)
+        }
+      }
+      return line
+    })
+    $('#registered').replaceChildren(...items)
+  } catch (error) { report(error) }
+}
+$('#manage-devices').onclick = () => {
+  deviceStatus.textContent = ''
+  $('#device-title').textContent='Devices'
+  $('#issue-code').hidden=$('#redeem').hidden=true
+  $('#permissions').textContent=linked ? 'Guest access · Manage devices from a full login.' : 'Full logins can rename devices and revoke guest access.'
+  $('#revoke').hidden=!!linked
+  deviceList.hidden=false
+  devices.showModal()
+  showDevices()
+}
+async function createLoginCode () {
+  clearTimeout(codeTimeout)
+  deviceStatus.textContent = ''
+  codeOutput.textContent = '…'
+  $('#renew-code').disabled = true
+  try {
+    const [{code}] = await action('create-login-code')
+    if (!devices.open) return
+    codeOutput.textContent = code.match(/.{4}/g).join(' ')
+    codeTimeout = setTimeout(()=>{ codeOutput.textContent='Expired' },300000)
+  } catch (error) { report(error) }
+  finally { $('#renew-code').disabled = false }
+}
+devices.onclose = () => {
+  clearTimeout(codeTimeout)
+  codeOutput.textContent = ''
+  $('#device-code').value = ''
+  $('#device-label').value = ''
+}
+linkDevice.onclick = () => {
+  deviceStatus.textContent = ''
+  $('#device-title').textContent = owner ? 'Link another device' : 'Sign in with code'
+  deviceList.hidden = true
+  $('#issue-code').hidden = !owner
+  $('#redeem').hidden = !!owner
+  devices.showModal()
+  if (owner) createLoginCode()
+  else $('#device-code').focus()
+}
+$('#renew-code').onclick = createLoginCode
+$('#revoke').onclick = async () => {
+  if (!confirm('Sign out all devices linked by code and cancel the current code?')) return
+  try {
+    await action('revoke-devices')
+    clearTimeout(codeTimeout)
+    codeOutput.textContent = ''
+    await showDevices()
+    deviceStatus.textContent = 'All linked devices signed out. Existing game codes can still be used.'
+  } catch (error) { report(error) }
+}
+$('#redeem').onsubmit = async event => {
+  event.preventDefault()
+  const code = $('#device-code').value.toUpperCase().replace(/[\s–-]/g,'')
+  if (!/^[0-9A-F]{12}$/.test(code)) {
+    deviceStatus.textContent = 'Enter all 12 characters from Create login code.'
+    return
+  }
+  const submit = $('#redeem button')
+  if (submit.disabled) return
+  submit.disabled = true
+  try {
+    const label = $('#device-label').value.trim() || (document.body.classList.contains('tv') ? 'Android TV' : 'Guest device')
+    await action('link-device',{code,label})
+    location.reload()
+  } catch (error) { report(error); submit.disabled = false }
+}
 async function init () {
   $('#customize').disabled=true
   const me = await identity()
   owner=me.owner
+  linked=me.linked
+  linkDevice.hidden=!!(linked || me.offline)
+  $('#manage-devices').hidden=!owner
+  if (owner) linkDevice.textContent='Create login code'
+  if (linked) {
+    $('#customize').hidden=$('#add-player').hidden=true
+    $('#friend-panel p').textContent='Manage friends on your original signed-in device.'
+    $('#generate').hidden=$('#pair').hidden=true
+  }
+  if (!owner && document.body.classList.contains('tv')) {
+    account.hidden=true
+    if (!me.offline) {
+      $('#account-note').textContent='On a signed-in phone or laptop choose Create login code. You can also join or watch by game code below.'
+      if (document.activeElement===document.body) linkDevice.focus()
+    }
+  }
   usePlayer({...me.look,slot:me.slot})
   $('#switch').hidden = !owner
   $('#customize').disabled=false
@@ -243,19 +363,20 @@ async function init () {
     try {
       const {signIn,signOut}=await import('/_revision/user.js')
       if (!owner) return signIn()
-      await signOut()
+      await action('unlink-device')
+      if (!linked) await signOut()
       localStorage.removeItem('craft.offline-owner')
       location.reload()
     } catch (error) { report(error) }
   }
   if (owner) {
     account.textContent='Sign out'
-    $('#identity').textContent='Signed in with Revision'
-    $('#account-note').textContent='Your players and outfits sync with Revision. Solo worlds, gear and progress stay on this device.'
+    $('#identity').textContent=linked ? 'Guest device' : 'Signed in with Revision'
+    $('#account-note').textContent=linked ? 'Guest access · Choose a player to play or watch. Manage profiles and friends from a full login.' : 'Your players and outfits sync with Revision. Solo worlds, gear and progress stay on this device.'
     if (me.choices) showPlayers(me.choices)
     $('#live').hidden=false
     refresh()
-    setInterval(refresh,10000)
+    setInterval(refresh,5000)
     document.addEventListener('visibilitychange',refresh)
   }
   preview().catch(report)

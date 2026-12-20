@@ -63,7 +63,7 @@ export async function identity () {
         if (!previousPlayer && profiles.length===1) localStorage.setItem(key,String(row.slot))
       } catch {}
       rememberPlayer(owner,row.slot,row)
-      return { owner, slot:row.slot, look:appearance(row),
+      return { owner, linked:!!row.linked, slot:row.slot, look:appearance(row),
         choices:!previousPlayer && profiles.length>1 ? profiles : null }
     }
     try { localStorage.removeItem('craft.offline-owner') } catch {}

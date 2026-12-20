@@ -14,6 +14,7 @@ precision mediump float;
 void main() {}`
 
 export function makeShadows (gl) {
+  if (document.body.classList.contains('tv')) return
   const setting = new URLSearchParams(location.search).get('shadows')
   const xr = location.pathname.startsWith('/xr/')
   const low = navigator.hardwareConcurrency<=4 || navigator.deviceMemory<=4
