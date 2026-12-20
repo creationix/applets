@@ -129,7 +129,7 @@ export function controls (canvas, scene, drag) {
   // can't skip ahead, and accumulate small trackpad movements proportionally.
   let wheel = 0, lastWheel = -Infinity
   window.addEventListener('wheel', e => {
-    if (pause.open || bench.dialog.open || !palette.hidden || !e.deltaY || e.ctrlKey || e.metaKey) return
+    if (pause.open || bench.dialog.open || !palette.hidden || !e.deltaY || e.metaKey) return
     e.preventDefault()
     if (e.timeStamp - lastWheel > 600 || wheel * e.deltaY < 0) wheel = 0
     lastWheel = e.timeStamp

@@ -12,6 +12,11 @@ import makeWorld from './chunk.js'
 import { makeHunt } from './hunt.js'
 import { makeHuntView, makeCombatView } from './hunt-view.js'
 
+// Ctrl is sprint. Keep modified wheel input in the game on both pages.
+window.addEventListener('wheel', event => {
+  if (event.ctrlKey || event.metaKey) event.preventDefault()
+}, { passive: false, capture: true })
+
 export default async function makeScene (gl) {
   const sky = await makeSky(gl, '../imgs/blue-sky.webp')
   const game = new URLSearchParams(location.search).has('hunt') ? makeHunt() : null
