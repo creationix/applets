@@ -314,6 +314,12 @@
       75% { transform: rotate(-12deg); opacity: 1; }
       100% { transform: rotate(10deg); opacity: 0; }
     }
+    #mouse-mode {
+      position:absolute; z-index:121; top:max(54px,calc(env(safe-area-inset-top) + 46px));
+      right:12px; padding:6px 10px; border-radius:8px; border:1px solid #9fbacb;
+      background:#142332ed; color:white; cursor:pointer; font:700 13px system-ui;
+    }
+    #mouse-mode[aria-pressed=true] { color:#9fffd6; border-color:#7dcba8; }
     #camera {
       position:absolute; right:max(12px,env(safe-area-inset-right)); top:max(9px,env(safe-area-inset-top));
       z-index:121; background:#142332ed; color:white; cursor:pointer;
@@ -469,6 +475,7 @@
 <body>
   <a id="players" href="/" hidden style="position:fixed;z-index:125;right:10px;bottom:8px;background:#142332;color:#afffce;padding:6px 10px;border-radius:8px;font:bold 15px system-ui;text-decoration:none" title="Leave world">Joining…</a>
   <script type="module" src="app.js"></script>
+  <button type="button" hidden id="mouse-mode" aria-keyshortcuts="M">Capture mouse · M</button>
   <button id="camera" aria-label="Third-person camera" title="Switch camera · V or F5" aria-keyshortcuts="V F5">
     <svg width="23" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2">
       <path d="M2 6h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="12" r="4"/>

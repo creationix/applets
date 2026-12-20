@@ -140,7 +140,10 @@ a wall mounts a barrel sideways. Furnaces and benches turn toward the camera
 in quarter turns around that face. Stack walls, add glass windows, then fly up to lay a roof.
 Use Mine to remove mistakes. New wood can catch fire.
 
-- Mouse — click once to capture the mouse, then aim with the crosshair.
+- Mouse — click once to capture or press M. Press M again to release the
+  cursor without pausing. In free cursor mode drag to look and click to
+  aim at a block. The mouse button below the camera shows the current
+  state. Inventory, crafting and pause restore your previous mode.
   Left-click mines with any item selected. Right-click uses the selected
   tool or places a block. Middle-click picks a matching block. Q drops a
   block from inventory or a free copy in Creative. Press E for

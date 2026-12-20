@@ -1,3 +1,4 @@
+import { mouseLook } from './mouse.js'
 import { tileIcon } from '../libs/tiles.js'
 import { workbench } from './workbench.js'
 import { materials as blocks } from '../libs/materials.js'
@@ -63,6 +64,12 @@ export function controls (canvas, scene, drag) {
     button.scrollIntoView({ block: 'nearest' })
   }
   function showPalette (show) {
+    if (!show && !palette.hidden) {
+      // Clicking a hotbar slot can also close the pack or open another menu.
+      queueMicrotask(() => {
+        if (palette.hidden && !pause.open && !bench.dialog.open) mouse.resume(!padMode)
+      })
+    }
     palette.hidden = !show
     slots[active].button.setAttribute('aria-expanded', String(show))
     if (show) {
@@ -198,10 +205,7 @@ export function controls (canvas, scene, drag) {
   const bench = workbench(scene, () => {
     release()
     showPalette(false)
-  }, () => {
-    if (resumeLock) capture()
-    resumeLock = false
-  })
+  }, () => mouse.resume(!padMode))
   const resume = pause.querySelector('#resume')
   const restart = pause.querySelector('#restart')
   const hosted = !!scene.coop
@@ -210,10 +214,13 @@ export function controls (canvas, scene, drag) {
     if (restart.style.display !== display) restart.style.display = rebuild.style.display = display
   }
   updateReset()
-  const locked = () => document.pointerLockElement === canvas
-  let desktop = matchMedia('(pointer:fine)').matches
-  let fallback = !canvas.requestPointerLock
-  let resumeLock = false, lastLocked = false, mining = false, drop = false
+  let desktop = matchMedia('(any-pointer:fine)').matches
+  const mouse = mouseLook(canvas, {
+    change:updateHint, lost:openPause, clear:clearInput,
+    blocked:()=>pause.open || bench.dialog.open || !palette.hidden
+  })
+  const {locked, suspend:release} = mouse
+  let mining = false, drop = false
   let repeatAt = Infinity
   function clearInput () {
     pointer = tap = null
@@ -228,23 +235,11 @@ export function controls (canvas, scene, drag) {
     } else if (desktop && !padMode) {
       hint.textContent = locked()
         ? 'Left click to mine, fight or pet · Right click to use · E inventory · Esc pause'
-        : fallback ? 'Drag to look · Left click to mine · Right click to use' : 'Click to play · E inventory · Esc pause'
+        : mouse.free ? 'Drag to look · Left click to mine · Right click to use · Esc pause'
+          : 'Click to capture mouse · E inventory · Esc pause'
     } else if (padMode) {
       hint.textContent = tool === 'build' ? selected()?.name : tool
     } else hint.textContent = touchHint
-  }
-  function lockFailed () {
-    fallback = true
-    updateHint()
-  }
-  function capture () {
-    if (fallback || locked() || !desktop || padMode) return
-    try { canvas.requestPointerLock()?.catch(lockFailed) } catch { lockFailed() }
-  }
-  function release () {
-    clearInput()
-    resumeLock = locked()
-    if (resumeLock) document.exitPointerLock()
   }
   function openPause (confirming = false) {
     showPalette(false)
@@ -262,7 +257,7 @@ export function controls (canvas, scene, drag) {
   }
   function closePause () {
     pause.close()
-    if (desktop && !padMode) capture()
+    mouse.resume(!padMode)
   }
   resume.onclick = closePause
   pause.oncancel = e => { e.preventDefault(); closePause() }
@@ -272,25 +267,13 @@ export function controls (canvas, scene, drag) {
     closePause()
   }
   rebuild.onclick = () => openPause(true)
-  document.addEventListener('pointerlockerror', lockFailed)
-  document.addEventListener('pointerlockchange', () => {
-    if (lastLocked && !locked()) {
-      clearInput()
-      if (palette.hidden && !pause.open && !bench.dialog.open) openPause()
-    }
-    lastLocked = locked()
-    updateHint()
-  })
+  mouse.display()
   document.addEventListener('mousemove', e => {
-    if (!locked() || pause.open || !palette.hidden) return
+    if (!locked() || pause.open || bench.dialog.open || !palette.hidden) return
     padMode = false
     drag(e.movementX * 0.375, e.movementY * 0.3)
   })
-  function closePalette () {
-    showPalette(false)
-    if (resumeLock) capture()
-    resumeLock = false
-  }
+  function closePalette () { showPalette(false) }
   window.addEventListener('keydown', e => {
     if (pause.open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     if (e.code === 'KeyC') {
@@ -299,9 +282,9 @@ export function controls (canvas, scene, drag) {
     }
     if (bench.dialog.open) return
     if (e.code === 'Escape') {
+      e.preventDefault()
       if (!palette.hidden) closePalette()
-      else if (!locked()) openPause()
-      else document.exitPointerLock()
+      else openPause()
       return
     }
     if (e.code === 'KeyE') {
@@ -368,10 +351,10 @@ export function controls (canvas, scene, drag) {
     desktop = e.pointerType === 'mouse'
     padMode = false
     updateHint()
-    if (desktop && !fallback) {
+    if (desktop && !mouse.free) {
       scene.unlockAudio()
       if (!locked()) {
-        capture()
+        mouse.capture()
         return
       }
       if (e.button === 1) tap = { action: 'pick', x: 0, y: 0 }
@@ -454,14 +437,16 @@ export function controls (canvas, scene, drag) {
     if (pad.step) cycleItem(pad.step)
     if (pad.inventory) {
       const open = palette.hidden
-      if (open) release()
-      selectSlot(active)
-      showPalette(open)
+      if (open) {
+        release()
+        selectSlot(active)
+        showPalette(true)
+      } else closePalette()
     }
     if (!palette.hidden) {
       if (pad.navigate) pointAtMaterial(cursor + (options().length<5 ? Math.sign(pad.navigate) : pad.navigate))
       if (pad.confirm) options()[cursor]?.click()
-      if (pad.cancel) showPalette(false)
+      if (pad.cancel) closePalette()
     }
     if (pad.use || pad.mine) scene.unlockAudio()
     center.hidden = (!padMode && !locked()) || !palette.hidden

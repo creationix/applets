@@ -1,3 +1,4 @@
+import { mouseLook } from './mouse.js'
 import { followCamera, facing } from './camera.js'
 import { share } from '../libs/share.js'
 import { controls } from './playground.js'
@@ -200,20 +201,18 @@ makeScene(gl).then(scene => {
     move.joyZ = Math.min(1, Math.max(-1, (y - 100) / 75))
   }
 
-  window.onmousemove = evt => {
-    if (document.pointerLockElement !== document.body) return
-    evt.preventDefault()
-    onDrag(evt.movementX, evt.movementY)
-  }
-
-  document.body.onclick = evt => {
-    if (playground) return
-    if (hunt?.phase === 'won') {
-      replay = true
-      return
+  if (!playground) {
+    const mouse = mouseLook(canvas)
+    mouse.display()
+    canvas.onpointerdown = e => {
+      if (e.pointerType !== 'mouse') return
+      if (hunt?.phase === 'won') replay = true
+      else if (!mouse.free) mouse.capture()
+      else canvas.setPointerCapture(e.pointerId)
     }
-    document.body.requestPointerLock?.()
-    document.body.requestFullscreen?.()
+    canvas.onmousemove = e => {
+      if (mouse.locked() || (mouse.free && (e.buttons & 1))) onDrag(e.movementX,e.movementY)
+    }
   }
 
   const gamepad = makeGamepad(document.getElementById('gamepad'))
@@ -226,7 +225,7 @@ makeScene(gl).then(scene => {
       replay = true
       return
     }
-    if (evt.target.closest('#camera, #players, #sharing, #tools, #pause, #craft, #workbench')) return
+    if (evt.target.closest('#mouse-mode, #camera, #players, #sharing, #tools, #pause, #craft, #workbench')) return
     if (!touch) {
       touch = true
       document.body.classList.add('touch')
@@ -262,7 +261,7 @@ makeScene(gl).then(scene => {
   })
 
   function releaseTouches (evt) {
-    if (evt.target.closest('#camera, #players, #sharing, #tools, #pause, #craft, #workbench')) return
+    if (evt.target.closest('#mouse-mode, #camera, #players, #sharing, #tools, #pause, #craft, #workbench')) return
     evt.preventDefault()
     for (const { identifier } of evt.changedTouches) {
       if (!touches[identifier]) continue
@@ -280,7 +279,7 @@ makeScene(gl).then(scene => {
   window.addEventListener('touchcancel', releaseTouches)
 
   window.addEventListener('touchmove', evt => {
-    if (evt.target.closest('#camera, #players, #sharing, #tools, #pause, #craft, #workbench')) return
+    if (evt.target.closest('#mouse-mode, #camera, #players, #sharing, #tools, #pause, #craft, #workbench')) return
     evt.preventDefault()
     for (const { identifier, clientX, clientY } of evt.changedTouches) {
       const touch = touches[identifier]
