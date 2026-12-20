@@ -6,12 +6,34 @@ const epsilon = 1e-6
 const gravity = 33
 const jumpSpeed = 9.2 // About 1.28 blocks high and 0.56 seconds airborne.
 
+export function makeSweep (solid, position, low, high) {
+  const cell = [0, 0, 0]
+  return function sweep (axis, delta) {
+    if (!delta) return 0
+    const sign = Math.sign(delta)
+    const edge = position[axis] + (sign > 0 ? high : low)[axis]
+    const a = (axis + 1) % 3
+    const b = (axis + 2) % 3
+    const end = edge + delta
+    for (let plane = sign > 0 ? Math.ceil(edge - epsilon) : Math.floor(edge + epsilon);
+      sign * (end - plane) > 0; plane += sign) {
+      cell[axis] = sign > 0 ? plane : plane - 1
+      for (cell[a] = Math.floor(position[a] + low[a] + epsilon); cell[a] < position[a] + high[a] - epsilon; cell[a]++) {
+        for (cell[b] = Math.floor(position[b] + low[b] + epsilon); cell[b] < position[b] + high[b] - epsilon; cell[b]++) {
+          if (solid(cell[0], cell[1], cell[2])) return plane - edge
+        }
+      }
+    }
+    return delta
+  }
+}
+
 export function makePlayer (solid, x, y, z) {
   const feet = [x, y, z]
   const eye = new Float64Array([x, y + 1.62, z])
   const low = [-radius, 0, -radius]
   const high = [radius, 1.62 + headroom, radius]
-  const cell = [0, 0, 0]
+  const sweep = makeSweep(solid, feet, low, high)
   let velocity = 0
   let grace = 0
   let buffered = 0
@@ -19,25 +41,6 @@ export function makePlayer (solid, x, y, z) {
 
   function queueJump () {
     buffered = 0.1
-  }
-
-  function sweep (axis, delta) {
-    if (!delta) return 0
-    const sign = Math.sign(delta)
-    const edge = feet[axis] + (sign > 0 ? high : low)[axis]
-    const a = (axis + 1) % 3
-    const b = (axis + 2) % 3
-    const end = edge + delta
-    for (let plane = sign > 0 ? Math.ceil(edge - epsilon) : Math.floor(edge + epsilon);
-      sign * (end - plane) > 0; plane += sign) {
-      cell[axis] = sign > 0 ? plane : plane - 1
-      for (cell[a] = Math.floor(feet[a] + low[a] + epsilon); cell[a] < feet[a] + high[a] - epsilon; cell[a]++) {
-        for (cell[b] = Math.floor(feet[b] + low[b] + epsilon); cell[b] < feet[b] + high[b] - epsilon; cell[b]++) {
-          if (solid(cell[0], cell[1], cell[2])) return plane - edge
-        }
-      }
-    }
-    return delta
   }
 
   // dx/dz include physical room movement. A numeric flight delta disables gravity.

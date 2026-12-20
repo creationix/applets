@@ -1,3 +1,5 @@
+import { makeSweep } from './player.js'
+
 // Traverse the voxels crossed by a unit ray, including the empty cell on
 // the near side of the selected face for placing charges.
 export function aim (origin, direction, solid) {
@@ -23,6 +25,46 @@ export function aim (origin, direction, solid) {
 
 const same = (p, q) => p[0] === q[0] && p[1] === q[1] && p[2] === q[2]
 const distance = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])
+
+// Positions use the low corner of the block, just like the renderer.
+function launch (charge, source, now, solid) {
+  const { p } = charge
+  const dx = p[0] - source[0], dz = p[2] - source[2]
+  // A stacked crate needs a sideways kick even when directly above the blast.
+  const angle = dx || dz ? Math.atan2(dz, dx) : p[0] * 2.4 + p[2]
+  const speed = 6 - distance(p, source) * 0.6
+  charge.velocity = [Math.cos(angle) * speed, 8.5, Math.sin(angle) * speed]
+  charge.sweep = makeSweep(solid, p, [0, 0, 0], [1, 1, 1])
+  charge.time = now
+  charge.due = Math.min(charge.due, now + 1200)
+}
+
+function advance (charge, now) {
+  const { p, velocity, sweep } = charge
+  if (!velocity) return
+  const end = Math.min(now, charge.due)
+  // Fixed substeps keep bounces consistent across display refresh rates.
+  const tick = 1000 / 120
+  while (charge.time + tick <= end) {
+    charge.time += tick
+    velocity[1] -= 18 / 120
+    for (let axis = 0; axis < 3; axis++) {
+      const delta = velocity[axis] / 120
+      const travel = sweep(axis, delta)
+      p[axis] += travel
+      if (travel === delta) continue
+      velocity[axis] *= -0.36
+      if (axis === 1 && delta < 0) {
+        velocity[0] *= 0.65
+        velocity[2] *= 0.65
+        if (velocity[1] < 0.4) {
+          charge.velocity = null
+          return
+        }
+      }
+    }
+  }
+}
 
 export function makeBlast (world, sound = () => {}) {
   const charges = []
@@ -57,21 +99,23 @@ export function makeBlast (world, sound = () => {}) {
     sound(boom ? 'boom' : 'break')
   }
 
-  const chargeAt = p => charges.find(c => same(c.p, p))
+  const chargeAt = p => charges.find(c => !c.sweep && same(c.p, p))
   function occupied (x, y, z) {
-    return world.solid(x, y, z) || charges.some(c => c.p[0] === x && c.p[1] === y && c.p[2] === z)
+    return world.solid(x, y, z) || charges.some(c => !c.sweep && c.p[0] === x && c.p[1] === y && c.p[2] === z)
   }
   function update (now, input) {
     game.now = now
     while (debris.length && now - debris[0].born > 1100) debris.shift()
+    // Advance all crates before testing blast distances, regardless of list order.
+    for (const charge of charges) advance(charge, now)
     for (let i = charges.length - 1; i >= 0; i--) {
       const { p, due } = charges[i]
       if (due > now) continue
       charges.splice(i, 1)
-      world.edits.push([...p, 4])
+      world.edits.push([...p.map(Math.round), 4])
       burst(p, now, true)
       for (const other of charges) {
-        if (distance(p, other.p) <= 4) other.due = Math.min(other.due, now + 330)
+        if (other.due > now && distance(p, other.p) <= 4) launch(other, p, now, world.solid)
       }
       if (game.mining && distance(p, game.mining.p) <= 4) game.mining = null
     }

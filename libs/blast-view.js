@@ -115,7 +115,7 @@ export function makeBlastView (gl, game) {
     }
     const { now, target, mining } = game
     for (const { p, due } of game.charges) {
-      if (!game.loaded(p[0], p[2])) continue
+      if (!game.loaded(Math.floor(p[0] + 0.5), Math.floor(p[2] + 0.5))) continue
       if (Math.abs(p[0] - eyePos[0]) > 56 || Math.abs(p[2] - eyePos[2]) > 56) continue
       const lit = due !== Infinity
       cube(p, 0.995, 0, lit ? 0.28 + 0.23 * Math.cos((due - now) * 0.013) : 0)

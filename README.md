@@ -57,7 +57,8 @@ Use `/fly/` or `/xr/` for free exploration.
 
 Open `/fly/?blast` or `/xr/?blast`. A mining swing takes 0.3 seconds.
 Tap once for a single block or hold to tunnel. Place or stack unlit TNT, then use Mine on a red crate to start
-a chain reaction. Blasts
+a chain reaction. Nearby crates fly outward, bounce off terrain and explode
+after 1.2 seconds. Blasts
 remove blocks within a four-block radius. The bottom layer stays intact.
 No player damage. Edits last until the terrain unloads or you rebuild.
 
