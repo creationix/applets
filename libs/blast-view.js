@@ -28,7 +28,7 @@ void main() {
   if (face >= 4) v = v.yzx;
   else if (face >= 2) v = v.zxy;
   light = face >= 4 ? (side > 0.0 ? 1.15 : 0.54) : face >= 2 ? 0.75 : 1.0;
-  if (style.x < 0.0) v.y = v.y * 1.55 + 0.275;
+  if (style.x == -1.0) v.y = v.y * 1.55 + 0.275;
   layer = -1;
   if (style.x >= 8.0) {
     int kind = int(style.x) - 8;
@@ -66,7 +66,11 @@ flat in highp int layer;
 out vec4 color;
 void main() {
   int kind = int(paint.x);
-  if (kind == -1) {
+  if (kind < -1) {
+    vec2 edge = min(uv, 1.0 - uv);
+    if (min(edge.x,edge.y) > .035 && mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),4.) > 0.) discard;
+    color = vec4(kind == -2 ? vec3(.25,.88,1.) : vec3(1.,.54,.08),1.);
+  } else if (kind == -1) {
     if (face >= 4) discard;
     vec2 cell = floor(uv * vec2(12.0, 18.0));
     float t = paint.y;
@@ -221,7 +225,8 @@ export function makeBlastView (gl, game, terrain) {
         cube(d.p, size, 8 + d.kind, spin * 2, x, y - spread, z - spread)
       }
     }
-    if (game.preview) cube(game.preview.p, 0.99, 8 + game.preview.kind, -100)
+    if (game.preview?.liquid) cube(game.preview.p, 0.97, game.preview.liquid === 'water' ? -2 : -3)
+    else if (game.preview) cube(game.preview.p, 0.99, 8 + game.preview.kind, -100)
     else if (mining) cube(mining.p, 1.009, 7, (now - mining.start) / 300)
     else if (target) cube(target, 1.009, 7)
     if (!n) return
@@ -233,7 +238,7 @@ export function makeBlastView (gl, game, terrain) {
     gl.bindTexture(gl.TEXTURE_2D, label)
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n)
-    if (game.preview) gl.uniformMatrix3fv(uniforms.previewRotation.location, false, rotations[game.preview.rotation])
+    if (game.preview?.rotation !== undefined) gl.uniformMatrix3fv(uniforms.previewRotation.location, false, rotations[game.preview.rotation])
     gl.uniformMatrix4fv(uniforms.vp.location, false, vp)
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, n / 6)
     gl.bindVertexArray(null)

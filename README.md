@@ -65,7 +65,7 @@ Rebuild or reloading the page clears them.
 
 Keys 1–3 select Mine, TNT and Fire. Keys 4–9 select six build slots.
 Tap a selected slot again or press B on the keyboard to replace its block
-from the palette of 16 unlimited materials. Each slot keeps its choice
+from the palette of 18 unlimited materials. Each slot keeps its choice
 until you reload. Click or tap a face to add a block there. The outline shows
 where it will go. The bottom rests against the clicked face, so clicking
 a wall mounts a barrel sideways. Furnaces and benches turn toward the camera
@@ -84,3 +84,18 @@ The Fire tool (3, gamepad B or XR right grip) ignites wood, leaves and TNT.
 Flames spread to blocks sharing a face every 0.75 seconds. Burning wood
 lights touching TNT and burns away after about 3.5 seconds. Mining removes
 the burning block. Blasts can start new fires just outside the crater.
+
+
+### Water and lava
+
+Select Water (8) or Lava (9) and tap a face to pour. Mine the marked source
+to drain its stream. Water spreads up to seven steps on level ground and
+lava spreads three, more slowly. Both fall down openings and fan out again
+when they land. Build a dam, then mine or blast a hole to release the flow.
+
+Water touching wood puts out flames and protects the wet block. Lava lights
+wood and TNT. Lava touching water turns to stone. You can walk through both
+liquids. Swimming and player damage are disabled.
+
+The simulation processes a bounded queue per liquid and caps active liquid
+at 3,072 cells. Unloaded terrain keeps only its sources until it streams back.

@@ -119,7 +119,7 @@ export default async function makeWorld (gl, hunting, playground) {
   }
 
   // One request in flight and at most one column uploaded per frame, even in VR.
-  function update (eye, scatter, columnReady) {
+  function update (eye, scatter, columnReady, columnGone) {
     if (busy) return
     if (reset) {
       for (const column of columns.values()) release(column)
@@ -158,6 +158,7 @@ export default async function makeWorld (gl, hunting, playground) {
         if (Math.hypot(column.x - x, column.z - z) > radius + 1) {
           release(column)
           columns.delete(id)
+          columnGone?.(column.x, column.z)
         }
       }
     }

@@ -1,3 +1,4 @@
+import { makeLiquidView } from './liquid-view.js'
 import { makeBlast } from './blast.js'
 import { makeBlastView } from './blast-view.js'
 import { effects } from './blast-audio.js'
@@ -14,6 +15,7 @@ export default async function makeScene (gl) {
   const audio = playground ? effects() : null
   const blast = playground && makeBlast(world, audio.play)
   const view = playground && makeBlastView(gl, blast, world.blocks)
+  const liquids = playground && makeLiquidView(gl, blast)
   const hunt = game && makeHuntView(gl, game)
   return {
     game, blast, unlockAudio: audio?.unlock,
@@ -23,7 +25,7 @@ export default async function makeScene (gl) {
         return true
       }
       if (blast) blast.update(performance.now(), action, feet, eye)
-      world.update(eye, blast?.scatter, blast?.columnReady)
+      world.update(eye, blast?.scatter, blast?.columnReady, blast?.liquids?.columnGone)
       if (!game) return false
       const reset = game.update(world.columns, feet, performance.now(), replay)
       hunt.update()
@@ -33,11 +35,15 @@ export default async function makeScene (gl) {
     draw (viewProjection, positions) {
       world.draw(viewProjection, positions)
       sky.draw(viewProjection)
-      if (view) view.draw(viewProjection, positions)
+      if (view) {
+        view.draw(viewProjection, positions)
+        liquids.draw(viewProjection, positions)
+      }
       hunt?.draw(viewProjection, positions)
     },
     dispose () {
       if (view) {
+        liquids.dispose()
         view.dispose()
         audio.dispose()
       }

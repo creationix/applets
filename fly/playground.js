@@ -12,7 +12,7 @@ export function controls (canvas, scene, drag) {
   const rebuild = bar.querySelector('#rebuild')
   const palette = bar.querySelector('#palette')
   const tools = [mine, tnt, fire]
-  const slots = ['Planks', 'Log', 'Glass', 'Stone', 'Cobble', 'Grass'].map(name => {
+  const slots = ['Planks', 'Log', 'Glass', 'Stone', 'Water', 'Lava'].map(name => {
     const button = document.createElement('button')
     button.type = 'button'
     button.setAttribute('aria-controls', 'palette')
@@ -41,7 +41,12 @@ export function controls (canvas, scene, drag) {
     hint.hidden = show
   }
   function tile (el, index) {
-    const { faces } = materials[index]
+    const { faces, liquid } = materials[index]
+    el.className = 'tile' + (liquid ? ' ' + liquid : '')
+    if (liquid) {
+      el.style.cssText = ''
+      return
+    }
     const texture = faces[5]
     el.style.backgroundPosition = '0 ' + (100 * texture / 31) + '%'
     el.style.backgroundImage = texture === 32 ? 'repeating-conic-gradient(#548443 0 25%,#3c7139 0 50%)' : ''
@@ -78,7 +83,9 @@ export function controls (canvas, scene, drag) {
     fire.setAttribute('aria-pressed', String(tool === 'fire'))
     hint.textContent = {
       mine: 'Tap to mine · Hold to dig',
-      build: materials[slots[active].material].name + ' · Tap a face to place · Tap slot again to swap',
+      build: materials[slots[active].material].name + (materials[slots[active].material].liquid
+        ? ' · Tap to pour · Mine the source to drain'
+        : ' · Tap a face to place · Tap slot again to swap'),
       tnt: 'Place TNT · Use Mine or Fire to light it',
       fire: 'Tap wood or TNT to light it'
     }[name]

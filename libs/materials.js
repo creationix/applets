@@ -11,3 +11,5 @@ export const materials = [
   ['Hay', blocks.hay], ['Pumpkin', blocks.pumpkin],
   ['Bench', blocks.craftingTable], ['Leaves', blocks.leaves]
 ].map(([name, faces]) => ({ name, faces, kind: faces.index }))
+
+materials.push({ name: 'Water', liquid: 'water' }, { name: 'Lava', liquid: 'lava' })

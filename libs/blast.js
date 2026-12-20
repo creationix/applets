@@ -1,3 +1,4 @@
+import { makeLiquids } from './liquids.js'
 import { orientation } from './orientation.js'
 import { materials } from './materials.js'
 import { makeFire } from './fire.js'
@@ -82,11 +83,17 @@ export function makeBlast (world, sound = () => {}) {
   const charges = []
   const debris = []
   const fragments = []
-  const fire = makeFire(world, charges, sound)
-  const game = { columnReady: fire.columnReady, flames: fire.flames, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
+  const liquids = makeLiquids(world)
+  const fire = makeFire(world, charges, sound, liquids)
+  function columnReady (x,z,now) {
+    liquids.columnReady(x,z)
+    fire.columnReady(x,z,now)
+  }
+  const game = { columnReady, liquids, flames: fire.flames, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
   let lastMine = null
   function reset () {
     fire.reset()
+    liquids.reset()
     charges.length = debris.length = fragments.length = 0
     game.mining = game.target = game.preview = null
     lastMine = null
@@ -167,12 +174,16 @@ export function makeBlast (world, sound = () => {}) {
       }
       if (game.mining && distance(p, game.mining.p) <= blastRadius) game.mining = null
     }
+    liquids.update(now, fire, feet, eye)
     fire.update(now)
     if (game.mining && now - game.mining.start >= 300) {
       const { p } = game.mining
       lastMine = p
-      fire.remove(...p)
-      world.edits.push([...p, 0])
+      if (game.mining.source) liquids.remove(...p)
+      else {
+        fire.remove(...p)
+        world.edits.push([...p, 0])
+      }
       burst(p, now, false)
       game.mining = null
       return
@@ -183,7 +194,10 @@ export function makeBlast (world, sound = () => {}) {
       return
     }
     const { origin, direction, mine, plant, ignite } = input
-    const hit = aim(origin, direction, occupied)
+    const targetSources = mine || (!plant && !ignite && input.material === undefined)
+    const hit = aim(origin, direction, targetSources && liquids.cells.size
+      ? (x,y,z) => liquids.source(x,y,z) || occupied(x,y,z)
+      : occupied)
     if (hit && !world.loaded(hit.p[0], hit.p[2])) {
       game.target = null
       return
@@ -196,9 +210,17 @@ export function makeBlast (world, sound = () => {}) {
       const [x, y, z] = near
       if (y < 1 || y >= 32 || !world.loaded(x, z) || occupied(x, y, z)) return
       if (overlapsPlayer(x, y, z, feet, eye)) return
-      const { kind } = materials[input.material]
+      const { kind, liquid } = materials[input.material]
+      if (liquid) {
+        if (input.build) {
+          liquids.pour(x,y,z,liquid)
+          sound('hit')
+        } else game.preview = { p: near, liquid }
+        return
+      }
       const rotation = orientation(p, near, eye, kind)
       if (input.build) {
+        liquids.remove(x,y,z)
         world.place(x, y, z, kind, rotation)
         sound('hit')
       } else game.preview = { p: near, kind, rotation }
@@ -221,7 +243,7 @@ export function makeBlast (world, sound = () => {}) {
     } else if (ignite) {
       if (fire.ignite(...p, now)) sound('fuse')
     } else if ((!lastMine || !same(lastMine, p)) && p[1] > 0 && p[1] < 32) {
-      game.mining = { p, start: now }
+      game.mining = { p, start: now, source: liquids.source(...p) }
       sound('hit')
     }
   }

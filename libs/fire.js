@@ -3,7 +3,7 @@ const steps = [[1,0,0], [-1,0,0], [0,1,0], [0,-1,0], [0,0,1], [0,0,-1]]
 const key = (x, y, z) => x + ',' + y + ',' + z
 export const fireLimit = 192
 
-export function makeFire (world, charges, sound) {
+export function makeFire (world, charges, sound, liquids) {
   const flames = new Map()
   // A spread step can reach a column before its fuel mask arrives.
   const pending = new Map()
@@ -29,7 +29,7 @@ export function makeFire (world, charges, sound) {
   function ignite (x, y, z, now) {
     if (!world.flammable?.(x, y, z) || flames.size >= fireLimit) return false
     const id = key(x, y, z)
-    if (flames.has(id)) return false
+    if (flames.has(id) || liquids?.wet(x,y,z)) return false
     flames.set(id, { p: [x, y, z], start: now, spread: false })
     return true
   }
@@ -54,12 +54,12 @@ export function makeFire (world, charges, sound) {
   }
 
   function update (now) {
-    if (!flames.size || now < nextTick) return
+    if ((!flames.size && !liquids?.cells.size) || now < nextTick) return
     nextTick = now + 150
     for (const [id, flame] of flames) {
       const [x, y, z] = flame.p
       if (!world.loaded(x, z)) defer(x, y, z)
-      if (!world.flammable(x, y, z)) {
+      if (!world.flammable(x, y, z) || liquids?.wet(x,y,z)) {
         flames.delete(id)
         continue
       }
@@ -80,11 +80,10 @@ export function makeFire (world, charges, sound) {
     for (const charge of charges) {
       if (charge.due !== Infinity) continue
       const [x, y, z] = charge.p
-      for (const [a, b, c] of steps) {
-        if (!flames.has(key(x + a, y + b, z + c))) continue
+      if (!world.loaded(x,z)) continue
+      if (liquids?.hot(x,y,z) || steps.some(([a,b,c]) => flames.has(key(x+a,y+b,z+c)))) {
         charge.due = now + 1200
         sound('fuse')
-        break
       }
     }
   }
