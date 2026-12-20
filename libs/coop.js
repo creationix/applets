@@ -12,6 +12,33 @@ function validEdit (e) {
     (e.length === 4 ? Number.isInteger(e[3]) && e[3] >= 0 && e[3] <= 4 : e.length === 6 && e[3] === 0 && validBlock(e[4], e[5]))
 }
 
+// Keep the original guest save for the first local guest. Other tabs need
+// their own slots. Room seats can change when a player reconnects.
+async function guestSlot (seed, seat) {
+  const key = 'craft.guest.' + seed
+  let preferred = 1
+  try { preferred = Number(sessionStorage.getItem(key)) || 1 } catch {}
+  const role = n => n === 1 ? 'guest' : 'guest'+n
+  if (navigator.locks) {
+    for (let i=0; i<32; i++) {
+      const n = (preferred-1+i)%32+1
+      let release
+      const held = new Promise(resolve => { release = resolve })
+      const acquired = await new Promise((resolve,reject) => {
+        navigator.locks.request(key+'.'+n,{ ifAvailable:true },lock => {
+          resolve(!!lock)
+          if (lock) return held
+        }).catch(reject)
+      }).catch(()=>null)
+      if (acquired === null) break
+      if (!acquired) continue
+      try { sessionStorage.setItem(key,String(n)) } catch {}
+      return { role:role(n), release }
+    }
+  }
+  return { role:role(seat) }
+}
+
 // A play code grants editing rights. Never announce it in the spectator list.
 export async function connect (code, seed) {
   const { create, join } = await import('/_revision/room.js')
@@ -26,11 +53,22 @@ export async function connect (code, seed) {
   }
   const host = room.info.host
   const seat = hosting ? 0 : Math.max(1, room.members.size - 1)
+  const slot = hosting ? { role:'host' } : await guestSlot(room.info.seed,seat)
   let online = true, synced = hosting, closed = false, next = 0, version = -1
   let world, game, local, lastState, hostHour, offset = 0
   const players = new Map(), log = []
+  const roster = document.querySelector('#peer-modes')
+  function showModes () {
+    if (!roster) return
+    roster.textContent = Array.from(players.values(),p => {
+      const name = p.seat ? 'Player '+(p.seat+1) : 'Host'
+      return name+' · '+(p.survival === undefined ? 'Connected' : p.survival ? 'Survival' : 'Creative')
+    }).join('   /   ')
+    roster.hidden = !players.size
+  }
   const badge = document.querySelector('#players')
   function status (text) {
+    showModes()
     badge.hidden = false
     badge.textContent = text || 'Play ' + room.code + ' · ' + (players.size + 1)
   }
@@ -39,6 +77,8 @@ export async function connect (code, seed) {
     closed = true
     online = false
     players.clear()
+    showModes()
+    slot.release?.()
     room.close()
     window.removeEventListener('pagehide', close)
   }
@@ -144,8 +184,10 @@ export async function connect (code, seed) {
       players.set(id, { feet: data.feet, eye: data.eye, yaw: data.yaw, at: performance.now(),
         from: old?.feet || data.feet, oldEye: old?.eye || data.eye, oldYaw: old?.yaw ?? data.yaw,
         hands, oldHands: old?.hands, seat: Number.isInteger(data.seat) ? Math.abs(data.seat) : 0,
+        survival: typeof data.survival === 'boolean' ? data.survival : undefined,
         using: !!data.using, burning: !!data.burning })
       if (!old) status()
+      else if (old.survival !== data.survival) showModes()
     } else if (hosting) {
       if (Number.isInteger(data.sync) && data.sync >= 0 && data.sync <= log.length) {
         for (let i = data.sync; i < log.length; i += 512) room.send(id, { start: i, edits: log.slice(i,i+512) })
@@ -175,7 +217,7 @@ export async function connect (code, seed) {
     const now = performance.now()
     if (!online || now < next || !synced) return
     next = now + 100
-    room.broadcast({ hour, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now })
+    room.broadcast({ hour, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now })
     if (hosting && players.size) {
       const data = state(false)
       const key = JSON.stringify([data.charges,data.flames])
@@ -203,7 +245,7 @@ export async function connect (code, seed) {
     }
     sync()
   }
-  return { seed: room.info.seed, attach, update, close, hosting,
+  return { role:slot.role, seed: room.info.seed, attach, update, close, hosting,
     get hostHour () { return hostHour },
     get label () { return badge.textContent } }
 }

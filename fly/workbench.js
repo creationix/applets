@@ -39,7 +39,7 @@ export function workbench (scene, release, capture) {
       const status = gear.status(recipe)
       if (recipe.id==='mode') {
         row.dataset.mode = status
-        row.querySelector('strong').textContent = status+' mode'
+        row.querySelector('strong').textContent = (scene.coop ? 'Your mode · ' : '')+status+(scene.coop ? '' : ' mode')
         row.querySelector('small').textContent = gear.survival ? 'Mine and collect blocks to build' : 'Unlimited blocks · Flight · ¼ damage'
         row.querySelector('em').textContent = gear.survival ? 'Go Creative' : 'Go Survival'
         return
@@ -57,7 +57,7 @@ export function workbench (scene, release, capture) {
     } else if (!gear.stats.respawn) {
       release()
       paint()
-      feedback.textContent = 'Collect wood and stone. Defeat enemies for gems.'
+      feedback.textContent = scene.coop ? 'Changing mode only affects you.' : 'Collect wood and stone. Defeat enemies for gems.'
       dialog.showModal()
       buttons[gear.cursor].focus()
     }

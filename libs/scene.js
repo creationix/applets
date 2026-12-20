@@ -54,7 +54,7 @@ export default async function makeScene (gl) {
     catch { saveFailed() }
   }
   if (playground) {
-    const role = !coop ? 'solo' : coop.hosting ? 'host' : 'guest'
+    const role = coop?.role || 'solo'
     const suffix = JSON.stringify([coop?.seed || seed,role])
     const key = 'craft.pack.1.' + suffix
     try {

@@ -289,7 +289,11 @@ For cooperative play, choose Build together on the home page. Host a
 Playground on screen or in VR and give friends the separate Play code.
 Anyone with that code can build and destroy. The host orders terrain edits
 and runs the simulation. Stay near the host for fire, fluids and TNT.
-This peaceful mode leaves out mobs, combat and world resets. Gear is
-personal. Pausing the host pauses simulation. Closing the host ends the
+Co-op leaves out mobs, combat and world resets. Each player chooses
+Creative or Survival in their own crafting menu. The screen menu also
+shows the other players’ modes. Flight, damage, inventory, hotbar and
+position are personal. Saves live in the local browser per seed. The
+host and solo saves stay separate. Guest tabs use separate save slots
+when Web Locks are available, with the room seat as a fallback. Pausing the host pauses simulation. Closing the host ends the
 room. Hosting again in the same browser with the same seed restores
 the shared build under a new code, separate from the host’s solo save.

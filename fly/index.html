@@ -377,6 +377,7 @@
     #workbench button:focus-visible { outline: 3px solid #ffda75; }
     #workbench button:hover { border-color: #a0bfcd; }
     #workbench output { display: block; color: #91fff1; font-weight: bold; margin: 8px 0 12px; white-space: pre-wrap; }
+    #peer-modes:not([hidden]) { display:block; margin:0 0 10px; color:#bce5ff; }
     #workbench section { display: grid; gap: 8px; }
     #workbench i { font: 28px sans-serif; color: #ffcf70; }
     #workbench span { flex: 1; }
@@ -389,6 +390,7 @@
     @media (max-height: 540px) {
       #workbench { padding: 9px 12px; }
       #workbench button { padding: 4px 8px; }
+      #peer-modes:not([hidden]) { margin-bottom:4px; }
       #workbench section { gap: 5px; }
       #workbench output, #workbench p { margin: 4px 0; }
     }
@@ -477,6 +479,7 @@
   <dialog id="workbench" aria-labelledby="work-title">
     <header><h2 id="work-title">Craft &amp; mode</h2><button type="button">Close</button></header>
     <output></output>
+    <small id="peer-modes" hidden></small>
     <section></section>
     <p role="status"></p>
   </dialog>
