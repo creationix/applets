@@ -42,6 +42,7 @@ move(260, pose, sources)
 near(move.feet[1], before)
 
 const gear = makeGear({}, () => {})
+gear.toggleMode(0)
 gear.stats.wood = 2
 const tools = makeTools(gear)
 const frame = { session: { inputSources: sources }, getPose: () => pose }

@@ -2,12 +2,16 @@ import { blocks } from './blocks.js'
 import { materials } from './materials.js'
 
 export const recipes = [
-  { id: 'pick', name: 'Quick pick', effect: 'Mine twice as fast', icon: '⛏', cost: { wood: 2 } },
+  { id: 'pick', name: 'Pickaxe', effect: 'Harvest rock and metals at 2× speed', icon: '⛏', cost: { wood: 2 } },
   { id: 'sword', name: 'Stone sword', effect: 'Deal double damage', icon: '⚔', cost: { wood: 1, stone: 2 } },
   { id: 'shield', name: 'Gem shield', effect: 'Block a hit every 7 seconds', icon: '🛡', cost: { stone: 3, gems: 1 } },
+  { id:'axe', name:'Axe', effect:'Cut wood twice as fast', icon:'🪓', cost:{wood:3} },
+  { id:'shovel', name:'Shovel', effect:'Dig soil, sand and snow at 2× speed', icon:'♠', cost:{wood:1} },
+  { id:'shears', name:'Shears', effect:'Cut leaves and fabric at 5× speed', icon:'✂', cost:{stone:2} },
   { id: 'magnet', name: 'Loot magnet', effect: 'Collect loot within 5 blocks', icon: '🧲', cost: { gems: 2 } }
 ]
 export const choices = [...recipes,
+  { id:'bucket', name:'Bucket', effect:'Carry a water or lava source', icon:'🪣', cost:{wood:1,stone:2} },
   { id:'tnt', name:'TNT', effect:'Make a charge for the hotbar', icon:'💥', cost:{ wood:1, stone:1 } },
   { id:'mode', name:'Game mode', effect:'Switch between Creative and Survival', icon:'🌎', cost:{} }
 ]
@@ -28,7 +32,7 @@ export function makeGear (stats, sound) {
     if (data) {
       gear.survival = data.survival !== false
       for (const [name,count] of data.items) {
-        if ((name==='TNT' || names.has(name)) && Number.isSafeInteger(count) && count>0) inventory.set(name,count)
+        if ((name==='TNT' || name==='Bucket' || names.has(name)) && Number.isSafeInteger(count) && count>0) inventory.set(name,count)
       }
       for (const r of recipes) if (data.equipped.includes(r.id)) equipped.add(r.id)
       stats.gems = Number.isSafeInteger(data.gems) ? data.gems : 0
@@ -49,7 +53,7 @@ export function makeGear (stats, sound) {
     if (gear.survival) recount()
     notice('+1 '+name+'  ·  '+count(name)+' total',now)
     save()
-    sound('gem')
+    sound('pickup')
   }
   function take (name,now) {
     if (!gear.survival) return true
@@ -62,6 +66,16 @@ export function makeGear (stats, sound) {
     save()
     return true
   }
+  function exchange (from,to,now) {
+    if (gear.survival) {
+      if (!count(from)) return false
+      inventory.set(from,count(from)-1)
+      inventory.set(to,count(to)+1)
+    }
+    notice(to==='Bucket' ? 'Empty bucket' : to+' bucket',now)
+    save()
+    return true
+  }
   function toggleMode (now) {
     gear.survival = !gear.survival
     recount()
@@ -69,7 +83,7 @@ export function makeGear (stats, sound) {
     save()
   }
   const gear = { equipped, stats, message: '', until: 0, ready: 0, open: false, cursor: 0,
-    survival:true, version:0, bind, count, collect, take, toggleMode, reset, mine, craft, loot, status, block, gem }
+    exchange, notice, survival:true, version:0, bind, count, collect, take, toggleMode, reset, mine, craft, loot, status, block, gem }
   function reset () {
     equipped.clear()
     gear.survival = true
@@ -96,7 +110,7 @@ export function makeGear (stats, sound) {
   }
   function status (recipe) {
     if (recipe.id === 'mode') return gear.survival ? 'Survival' : 'Creative'
-    if (recipe.id === 'tnt' && !gear.survival) return 'Unlimited'
+    if ((recipe.id==='tnt' || recipe.id==='bucket') && !gear.survival) return 'Unlimited'
     if (equipped.has(recipe.id)) return 'Equipped'
     return Object.entries(recipe.cost).every(([key,n]) => stats[key] >= n) ? 'Craft' : 'Need more'
   }
@@ -128,7 +142,7 @@ export function makeGear (stats, sound) {
         if (!left) break
       }
     }
-    if (recipe.id==='tnt') collect('TNT',now)
+    if (recipe.id==='tnt' || recipe.id==='bucket') collect(recipe.name,now)
     else equip(recipe, now)
     return true
   }

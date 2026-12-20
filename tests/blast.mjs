@@ -34,7 +34,7 @@ assert.equal(game.charges.length, 14)
 game.update(60000, null)
 assert.equal(world.edits.length, 1)
 assert.ok(game.charges.every(c => c.due === Infinity))
-game.update(60100, mine)
+game.update(60100, { ...mine, mine:false, ignite:true })
 game.update(60949, null)
 assert.equal(world.edits.length, 1)
 game.update(60950, null)
@@ -88,7 +88,7 @@ console.log('Travel from gaps 1–4:', ranges.map(n => n.toFixed(1)))
 // The center crate bounces off the wall while both outer crates light in place.
 game.charges.splice(4) // Isolate the four outdoor charges for the wall test.
 world.solid = (x, y, z) => y < 9 || z === 10
-game.update(63000, { origin: [8.5, 9.5, 20], direction: [0, 0, -1], mine: true })
+game.update(63000, { origin: [8.5, 9.5, 20], direction: [0, 0, -1], ignite: true })
 game.update(63849, null)
 assert.equal(world.edits.length, 0)
 game.update(63850, null)

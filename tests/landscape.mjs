@@ -60,8 +60,9 @@ function walk (start, target) {
 }
 assert.ok(walk([16,9,3],[28,3,-20]))
 assert.ok(walk([28,3,-20],[16,9,3]))
-game.update(0,{ origin:[28.5,4.5,-19.5], direction:[1,0,0], mine:true })
-game.update(300,null)
+const mineChest = { origin:[28.5,4.5,-19.5], direction:[1,0,0], mine:true }
+game.update(0,mineChest)
+game.update(3750,mineChest)
 assert.equal(game.gear.equipped.size,1)
 assert.deepEqual(world.edits,[[29,4,-20,0]])
 stream(eye,world.edits)

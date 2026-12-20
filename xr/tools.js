@@ -3,16 +3,21 @@ import { materials } from '../libs/materials.js'
 
 export function makeTools (gear, selected) {
   // TNT and fire precede the shared building palette.
-  const items = ['TNT', 'Fire', ...materials.map(m => m.name)]
+  const items = ['TNT', 'Fire', ...materials.map(m => m.name), 'Bucket']
+  const available = i => !gear.survival || items[i]==='Fire' || gear.count(items[i])>0
+  let filled = false
   let slot = Math.max(0,items.indexOf(selected)), cycling = 0, menuHeld = false, useHeld = false, mineHeld = false
   let pickHeld = false, blocked = false, resetStart
+  if (!available(slot)) slot = 1
   gear.selected = items[slot]
   function select (index) {
     slot = (index + items.length) % items.length
+    filled = false
     gear.selected = items[slot]
   }
   function pick (index) {
-    select(index === 'tnt' ? 0 : index + 2)
+    const i = index==='tnt' ? 0 : index+2
+    if (available(i)) select(i)
   }
   return function tools (frame, space, movement, now) {
     let left, right, source
@@ -57,7 +62,12 @@ export function makeTools (gear, selected) {
         return { reset: true }
       }
     } else resetStart = undefined
-    if (step) select(slot + step)
+    if (!available(slot)) select(1)
+    if (step) {
+      let i = slot
+      do { i = (i+step+items.length)%items.length } while (!available(i))
+      select(i)
+    }
     const hand = source && frame.getPose(source.targetRaySpace, space)
     if (!hand) return null
     const m = hand.transform.matrix
@@ -65,7 +75,12 @@ export function makeTools (gear, selected) {
       origin: movement.point([], m), direction: movement.ray(m),
       mine: mine && !blocked && !use, pick: copy ? pick : undefined,
       plant: place && slot === 0, ignite: place && slot === 1,
-      material: slot >= 2 ? slot - 2 : undefined, build: place && slot >= 2
+      material: slot>=2 && slot<items.length-1 ? slot-2 : undefined,
+      bucket: gear.selected==='Bucket', filled, build: place && slot >= 2,
+      swap (name) {
+        select(items.indexOf(name))
+        filled = name!=='Bucket'
+      }
     }
   }
 }

@@ -249,8 +249,10 @@ function paintGear (ctx, gear) {
   ctx.fillStyle = '#91fff1'
   ctx.font = 'bold 30px system-ui'
   ctx.fillText('Wood ' + wood + '     Stone ' + stone + '     Gems ' + gems, 28, 46)
+  const first = Math.max(0,gear.cursor-5)
   choices.forEach((r, i) => {
-    const y = 60 + i * 69
+    if (i<first || i>=first+6) return
+    const y = 60 + (i-first)*69
     ctx.fillStyle = i === gear.cursor ? '#785327' : '#263c4d'
     ctx.fillRect(20, y, 680, 65)
     ctx.fillStyle = '#ffffff'
@@ -288,7 +290,8 @@ export function makeCombatView (gl, game) {
     gl.bindTexture(gl.TEXTURE_2D, panel)
     const reward = !dead && gear.rewardUntil > game.now && gear.reward
     const gems = !dead && gear.gemUntil > game.now
-    const notice = gear.until > game.now && !dead && !hurt && !reward ? gear.message : ''
+    const digging = game.mining?.tool
+    const notice = digging ? (game.mining.harvest ? 'Mining · '+digging : 'Pickaxe needed for drops') : gear.until > game.now && !dead && !hurt && !reward ? gear.message : ''
     const air = stats.airUntil != null && !dead ? Math.ceil(stats.air*10) : -1
     const key = [gear.version, reward?.id, gems, gear.healed, gear.equipped.size, air, dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, stats.wood, stats.stone, gear.selected].join()
     if (key !== last) {
@@ -353,7 +356,7 @@ export function makeCombatView (gl, game) {
         ctx.fillRect(0,row,420,44)
         ctx.fillStyle = '#ffe17c'
         ctx.font = 'bold 29px system-ui'
-        ctx.fillText('Equipped   '+recipes.filter(r => gear.equipped.has(r.id)).map(r=>r.icon).join('  '),210,row+21)
+        ctx.fillText('Equipped   '+recipes.filter(r => gear.equipped.has(r.id)).map(r=>r.icon).join('  '),210,row+21,405)
         row += 44
       }
       if (gems) {

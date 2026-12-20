@@ -1,3 +1,4 @@
+import { miningPlan, materialSound } from './mining.js'
 import { makeMobs } from './mobs.js'
 import { makeLiquids } from './liquids.js'
 import { orientation } from './orientation.js'
@@ -139,7 +140,7 @@ export function makeBlast (world, sound = () => {}) {
     if (fragments.length > maxFragments) fragments.splice(0, fragments.length - maxFragments)
   }
 
-  function burst (p, now, boom) {
+  function burst (p, now, boom, material) {
     game.impact?.(p, boom)
     const count = boom ? 24 : 10
     for (let i = 0; i < count; i++) {
@@ -152,7 +153,7 @@ export function makeBlast (world, sound = () => {}) {
         color: boom ? 1 + i % 6 : 5 + i % 2 })
     }
     if (debris.length > 300) debris.splice(0, debris.length - 300)
-    sound(boom ? 'boom' : 'break')
+    sound(boom ? 'boom' : 'break', material)
   }
 
   const chargeAt = p => charges.find(c => !c.sweep && same(c.p, p))
@@ -169,14 +170,17 @@ export function makeBlast (world, sound = () => {}) {
       fire.remove(x,y,z)
       world.edits.push([...p,0])
     } else if (op === 'drain') liquids.remove(x,y,z)
-    else if (op === 'light') {
+    else if (op === 'recover') {
+      const charge = chargeAt(p)
+      if (charge?.due===Infinity) charges.splice(charges.indexOf(charge),1)
+    } else if (op === 'light') {
       const charge = chargeAt(p)
       if (charge && !Number.isFinite(charge.due)) {
         charge.due = game.now + 850
         sound('fuse')
       }
     } else if (op === 'fire') {
-      if (fire.ignite(...p, game.now, a)) sound('fuse')
+      if (fire.ignite(...p, game.now, a)) sound('fire')
     } else if (!occupied(x,y,z)) {
       if (op === 'plant' && charges.length < maxCharges) charges.push({ p, due: Infinity })
       if (op === 'pour') liquids.pour(x,y,z,a)
@@ -285,22 +289,12 @@ export function makeBlast (world, sound = () => {}) {
       game.mining = game.target = null
       return
     }
-    if (game.mining && now - game.mining.start >= game.mining.duration) {
-      const { p } = game.mining
-      lastMine = p
-      const { source, kind } = game.mining
-      const item = source ? materials.find(m=>m.liquid===liquids.get(...p)?.type)
-        : materials.find(m=>m.kind!==undefined && m.kind===kind)
-      if (gear.survival && item) {
-        // Spawn the pickup inside the removed voxel. Its short delay gives
-        // the replacement collision mesh time to arrive before collection.
-        toss(item,p.map(n=>n+.5),[0,.35,0],now,item.name)
-      } else if (!source) gear.mine(kind,now)
-      command(source ? 'drain' : 'mine', p)
-      burst(p, now, false)
-      game.mining = null
+    if (game.mining && game.mining.survival!==gear.survival) game.mining = null
+    if (game.mining && !gear.survival && now-game.mining.start>=game.mining.duration) {
+      finishMining(now)
       return
     }
+    if (gear.survival && !input?.mine) game.mining = null
     if (!input) {
       game.target = null
       lastMine = null
@@ -308,11 +302,10 @@ export function makeBlast (world, sound = () => {}) {
     }
     const { origin, mine, plant, ignite, camera } = input
     let { direction } = input
-    const targetSources = input.pick || mine || (!plant && !ignite && input.material === undefined)
-    // Once submerged, aim through pond water to the bank or bed. Otherwise
-    // a mining ray would always stop inside the player's own head.
-    const immersed = targetSources && liquids.cells.size && liquids.underwater(origin)
-    const solid = targetSources && liquids.cells.size
+    const scooping = input.bucket && !mine && !input.pick
+    const direct = !gear.survival && (mine || input.pick) && liquids.cells.size
+    const immersed = direct && liquids.underwater(origin)
+    const solid = scooping || direct
       ? (x,y,z) => {
           const cell = liquids.get(x,y,z)
           return (cell?.source && !(immersed && cell.natural)) || occupied(x,y,z)
@@ -334,6 +327,19 @@ export function makeBlast (world, sound = () => {}) {
       if (length > .001) direction = ray.map(v => v/length)
     }
     const hit = aim(origin, direction, solid)
+    if (game.mining && gear.survival) {
+      const job = game.mining
+      if (!hit || !same(hit.p,job.p) || !world.loaded(job.p[0],job.p[2]) ||
+          (job.charge ? chargeAt(job.p)?.due!==Infinity : world.kindAt?.(...job.p)!==job.kind)) {
+        game.mining = null
+      } else if (now-job.start>=job.duration) {
+        finishMining(now)
+        return
+      } else if (now>=job.nextTap) {
+        sound('tap',materialSound(job.kind))
+        job.nextTap = now+350
+      }
+    }
     // Keep attacking while held, without digging through a moving target.
     if (mine && !game.mining && mobs.interact(origin, direction, hit, now)) interacting = true
     if (interacting) {
@@ -348,6 +354,17 @@ export function makeBlast (world, sound = () => {}) {
     if (lastMine && !world.solid(...lastMine)) lastMine = null
     if (!hit || game.mining) return
     const { p, near } = hit
+    if (scooping) {
+      const source = liquids.get(...p)
+      if (input.build && source?.source) {
+        const filled = source.type==='water' ? 'Water' : 'Lava'
+        if (!gear.exchange('Bucket',filled,now)) return
+        command('drain',p)
+        input.swap?.(filled)
+        sound('pour')
+      }
+      return
+    }
     if (input.pick) {
       if (chargeAt(p)) input.pick('tnt')
       else {
@@ -363,18 +380,24 @@ export function makeBlast (world, sound = () => {}) {
       if (y < 1 || y >= 32 || !world.loaded(x, z) || occupied(x, y, z)) return
       if (overlapsPlayer(x, y, z, feet, eye)) return
       const { kind, liquid, name } = materials[input.material]
-      if (input.build ? !gear.take(name,now) : gear.survival && !gear.count(name)) return
+      if (!input.build && gear.survival && !gear.count(name)) return
       if (liquid) {
         if (input.build) {
+          if (liquids.get(...near)?.source && liquids.get(...near)?.type===liquid) return
+          if (gear.survival || input.filled) {
+            if (!gear.exchange(name,'Bucket',now)) return
+            input.swap?.('Bucket')
+          }
           command('pour', near, liquid)
-          sound('hit')
+          sound('pour')
         } else game.preview = { p: near, liquid }
         return
       }
       const rotation = orientation(p, near, eye, kind)
       if (input.build) {
+        if (!gear.take(name,now)) return
         command('place', near, kind, rotation)
-        sound('hit')
+        sound('place',materialSound(kind))
       } else game.preview = { p: near, kind, rotation }
       return
     }
@@ -383,20 +406,40 @@ export function makeBlast (world, sound = () => {}) {
       if (charges.length < maxCharges && near[1] >= 1 && near[1] < 32 && !occupied(...near)) {
         if (!gear.take('TNT',now)) return
         command('plant', near)
-        sound('hit')
+        sound('place','wood')
       }
       return
     }
     const charge = chargeAt(p)
-    if (charge) {
-      command('light', p)
-    } else if (ignite) {
-      command('fire', p, near)
-    } else if ((!lastMine || !same(lastMine, p)) && p[1] > 0 && p[1] < 32) {
-      game.mining = { p, start: now, source: liquids.source(...p), kind: world.kindAt?.(...p),
-        duration: gear.equipped.has('pick') ? 150 : 300 }
-      sound('hit')
+    if (ignite) {
+      if (charge) command('light', p)
+      else command('fire', p, near)
+    } else if ((!lastMine || !same(lastMine, p)) && p[1]>0 && p[1]<32) {
+      if (charge && charge.due!==Infinity) return
+      const source = !gear.survival && liquids.source(...p)
+      const kind = charge || source ? undefined : world.kindAt?.(...p)
+      const airborne = feet && feet[1]%1!==0 && !mobs.stats.swimming
+      const plan = miningPlan(kind,gear,eye && liquids.underwater(eye),airborne)
+      game.mining = { p,start:now,nextTap:now+350,kind,source,charge:!!charge,survival:gear.survival,...plan }
+      sound('tap',materialSound(kind))
     }
+  }
+  function finishMining (now) {
+    const {p,kind,charge,harvest,source} = game.mining
+    game.mining = null
+    if (charge && chargeAt(p)?.due!==Infinity) return
+    lastMine = p
+    if (source) {
+      command('drain',p)
+      sound('pour')
+      return
+    }
+    const item = charge ? 'tnt' : materials.find(m=>m.kind!==undefined && m.kind===kind)
+    if (gear.survival && item && harvest) {
+      toss(item,p.map(n=>n+.5),[0,.35,0],now,charge ? 'TNT' : item.name)
+    } else if (harvest && !charge) gear.mine(kind,now)
+    command(charge ? 'recover' : 'mine',p)
+    burst(p,now,false,materialSound(kind))
   }
   return game
 }

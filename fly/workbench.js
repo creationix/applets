@@ -17,12 +17,17 @@ export function workbench (scene, release, capture) {
     row.onclick = () => {
       gear.cursor = i
       scene.unlockAudio()
+      if (gear.status(recipe)==='Unlimited') {
+        feedback.textContent = recipe.name+' is already unlimited in Creative.'
+        return
+      }
       const made = gear.craft(i, scene.blast.now)
       feedback.textContent = made ? gear.message : gear.equipped.has(recipe.id)
         ? recipe.name + ' is already equipped.' : 'Mine logs, planks or stone. Collect gems from enemies.'
       paint()
     }
-    list.appendChild(row)
+    if (recipe.id==='mode') list.prepend(row)
+    else list.appendChild(row)
     return row
   })
 
@@ -41,7 +46,7 @@ export function workbench (scene, release, capture) {
       }
       row.dataset.status = status
       row.querySelector('em').textContent = status
-      row.querySelector('b').textContent = status === 'Equipped' ? '' :
+      row.querySelector('b').textContent = status === 'Equipped' || status==='Unlimited' ? '' :
         Object.entries(recipe.cost).map(([key,n]) => n + ' ' + (n === 1 && key === 'gems' ? 'gem' : key)).join(' + ')
     })
   }

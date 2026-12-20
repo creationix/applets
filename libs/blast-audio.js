@@ -1,62 +1,75 @@
-// Short synthesized effects. No audio files or background soundtrack.
+import { sounds } from './sounds.js'
+
+// One compressed bank, decoded once after a gesture. Each layer uses
+// [clip, volume, playback rate, delay in seconds].
+const cues = {
+  boom: [['crack',.65,.94],['bass',.82,.85,.024],['rock',.22,.63,.19]],
+  fuse: [['latch',.24,1.4],['hiss',.2,1.15,.04]],
+  fire: [['chop',.18,1.45],['hiss',.15,1.55,.02]],
+  smack: [['punch',.5,.92],['cloth',.21,1.14]],
+  ouch: [['thud',.55,.76],['punch',.32,.78,.015]],
+  pop: [['cloth',.34,.75],['bag',.25,1.06,.09]],
+  gem: [['clink',.27,1.45],['coins',.18,1.16,.03]],
+  pickup: [['bag',.26,1.28]],
+  equip: [['draw',.31,1.16],['latch',.3,1,.17],['clink',.24,1.3,.26]],
+  hit: [['metal',.28,.77]],
+  pour: [['dust',.27,.72],['cloth',.12,1.12]],
+  break: [['rock',.3,.72],['dust',.15,1.27,.045]]
+}
+const breaks = {
+  wood: [['chop',.38,.93],['plank',.28,.88,.04]],
+  stone: [['stone',.34,.89],['rock',.32,.63,.08]],
+  metal: [['metal',.29,.78],['stone',.26,1.08,.04]],
+  glass: [['glass',.29,1.13],['clink',.16,1.61,.085]],
+  soil: [['soil',.36,.89],['dust',.21,.82,.05]],
+  cloth: [['cloth',.32,1.2]], dust: [['dust',.33,.77]]
+}
 export function effects () {
-  let audio, noise
+  let audio, bank, output, voices = 0, closed = false
+  const last = new Map(), variants = new Map()
+  const bytes = fetch(new URL('./craft.mp3',import.meta.url)).then(r=>r.arrayBuffer()).catch(()=>null)
   function unlock () {
     const Context = window.AudioContext || window.webkitAudioContext
-    if (!Context) return
+    if (!Context || closed) return
     if (!audio) {
       audio = new Context()
-      noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
-      const samples = noise.getChannelData(0)
-      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+      output = audio.createDynamicsCompressor()
+      output.threshold.value = -13
+      output.knee.value = 10
+      output.ratio.value = 6
+      output.attack.value = .003
+      output.release.value = .19
+      output.connect(audio.destination)
+      bytes.then(data=> {
+        if (data && !closed) audio.decodeAudioData(data,decoded=>{ bank=decoded },()=>{})
+      })
     }
-    if (audio.state === 'suspended') audio.resume().catch(() => {})
+    if (audio.state==='suspended') audio.resume().catch(()=>{})
   }
-  function play (kind) {
-    if (audio?.state !== 'running') return
+  function layer (clip,gain,rate=1,delay=0) {
+    if (voices>=18) return
+    const options = sounds[clip]
+    const index = ((variants.get(clip) ?? -1)+1)%options.length
+    variants.set(clip,index)
+    const [start,duration] = options[index]
+    const src = audio.createBufferSource(), level = audio.createGain()
+    src.buffer = bank
+    src.playbackRate.value = rate*(.94+Math.random()*.12)
+    level.gain.value = gain
+    src.connect(level).connect(output)
+    voices++
+    src.onended = () => { voices--; src.disconnect(); level.disconnect() }
+    src.start(audio.currentTime+delay,start,duration)
+  }
+  function play (kind,material) {
+    if (!bank || closed || audio.state!=='running') return
     const now = audio.currentTime
-    if (kind === 'equip') {
-      for (const [i,note] of [523,659,784,1047].entries()) {
-        const start = now+i*.085
-        const osc = audio.createOscillator()
-        const level = audio.createGain()
-        osc.frequency.value = note
-        level.gain.setValueAtTime(.075,start)
-        level.gain.exponentialRampToValueAtTime(.001,start+.36)
-        osc.connect(level).connect(audio.destination)
-        osc.start(start)
-        osc.stop(start+.36)
-      }
-      return
-    }
-    if (kind === 'gem' || kind === 'pop') {
-      const osc = audio.createOscillator()
-      const level = audio.createGain()
-      osc.frequency.setValueAtTime(kind === 'gem' ? 660 : 380, now)
-      osc.frequency.exponentialRampToValueAtTime(kind === 'gem' ? 1320 : 100, now + .13)
-      level.gain.setValueAtTime(.09, now)
-      level.gain.exponentialRampToValueAtTime(.001, now + .2)
-      osc.connect(level).connect(audio.destination)
-      osc.start(now)
-      osc.stop(now + .2)
-      return
-    }
-    const [duration, frequency, volume] = {
-      smack: [.13, 950, .23], ouch: [.34, 550, .28],
-      hit: [0.09, 1200, 0.13], break: [0.2, 2400, 0.2],
-      boom: [0.9, 650, 0.5], fuse: [0.5, 5500, 0.05]
-    }[kind]
-    const src = audio.createBufferSource()
-    src.buffer = noise
-    const filter = audio.createBiquadFilter()
-    filter.frequency.setValueAtTime(frequency, now)
-    filter.frequency.exponentialRampToValueAtTime(90, now + duration)
-    const gain = audio.createGain()
-    gain.gain.setValueAtTime(volume, now)
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration)
-    src.connect(filter).connect(gain).connect(audio.destination)
-    src.start(now)
-    src.stop(now + duration)
+    if (now-last.get(kind)<(kind==='boom' ? .085 : .05)) return
+    last.set(kind,now)
+    if (kind==='tap') return layer(material,.19,1.14)
+    if (kind==='place') return layer(material==='stone' ? 'rock' : material,.36,.83)
+    const layers = (kind==='break' && breaks[material]) || cues[kind]
+    if (layers) for (const args of layers) layer(...args)
   }
-  return { unlock, play, dispose: () => audio?.close() }
+  return { unlock, play, dispose () { closed=true; audio?.close() } }
 }

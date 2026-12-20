@@ -92,13 +92,20 @@ Use `/fly/` or `/xr/` for free exploration.
 Open `/fly/?blast` or `/xr/?blast`. New games and Rebuild start in **Survival**.
 Open the crafting menu with C, the mode button, gamepad X or XR Y.
 Select the mode row to switch. Survival disables flight. Walk over mined
-blocks and sources to collect them, then spend them from the hotbar.
+blocks to collect them, then choose materials from your pack.
 Craft one TNT with one wood and one stone. Creative has unlimited building
 supplies, flight and quarter damage. Up to 320 TNT charges can be present
 at once, including starter charges.
 
-A basic mining swing takes 0.3 seconds.
-Tap once for a single block or hold to tunnel. Place or stack unlit TNT, then use Mine on a red crate to start
+In Survival, hold Mine on one block. Releasing or changing targets cancels
+the swing. Breaking uses material hardness, a 20 Hz tick and tool speeds
+adapted from [Minecraft breaking](https://minecraft.wiki/w/Breaking).
+The best crafted tool is used automatically. Stone and ore require a
+pickaxe for drops. Underwater and airborne penalties each multiply time
+by five. Creative keeps tap mining at 0.3 seconds or 0.15 with a pickaxe.
+
+Mine an unlit TNT crate to remove it and recover it in Survival.
+Place or stack unlit TNT, then use Fire on a red crate to start
 a chain reaction. Nearby crates fly outward, bounce off terrain and explode
 after 1.2 seconds. Blasts remove blocks within four blocks. TNT between
 four and five blocks away lights in place. The bottom layer stays intact.
@@ -115,7 +122,9 @@ and breath timers, time of day, mode, collected blocks, gems and equipped
 gear. Loose drops, lit or placed TNT, world flames and creatures are temporary.
 
 Scroll the mouse wheel to cycle through all nine hotbar items.
-Keys 1–3 select Mine, TNT and Fire. Keys 4–9 select six build slots.
+Keys 1–3 select Mine, Pack and Fire. Creative uses 2 for TNT instead.
+Keys 4–9 select six build slots. In Survival these start empty. Open
+your pack with E and assign collected materials to the active slot.
 Tap a selected slot again or press E on the keyboard to replace its block
 from the palette of 50 materials. Each slot remembers its choice. Right-click or tap a face to add a block there. The outline shows
 where it will go. The bottom rests against the clicked face, so clicking
@@ -152,8 +161,10 @@ the burning block. Blasts can start new fires just outside the crater.
 
 ### Water and lava
 
-Select Water (8) or Lava (9) and tap a face to pour. Mine the marked source
-to drain its stream. Water spreads up to seven steps on level ground and
+Craft a bucket with one wood and two stone, then choose it in your pack.
+Use it on a source, then use the filled bucket on a face to pour.
+Creative also has free buckets, unlimited Water and Lava, and direct source
+mining. In Survival mining passes through fluids to the solid surface. Water spreads up to seven steps on level ground and
 lava spreads three, more slowly. Both fall down openings and fan out again
 when they land. Build a dam, then mine or blast a hole to release the flow.
 
@@ -227,13 +238,26 @@ crafting, use left trigger/grip to choose and the right trigger to craft.
 
 | Gear | Cost | Effect |
 |---|---|---|
-| Quick pick | 2 wood | Mine in 0.15 seconds |
+| Pickaxe | 2 wood | Harvest stone and metals |
+| Axe | 3 wood | Cut wood twice as fast |
+| Shovel | 1 wood | Dig soil twice as fast |
+| Shears | 2 stone | Cut leaves and fabric five times faster |
+| Bucket | 1 wood and 2 stone | Move a liquid source |
+| TNT | 1 wood and 1 stone | Place an explosive charge |
 | Stone sword | 1 wood and 2 stone | Deal two damage per hit |
 | Gem shield | 3 stone and 1 gem | Block a hit every seven seconds |
 | Loot magnet | 2 gems | Collect gems and chests within five blocks |
 
 Equipment activates automatically. Supplies and gear survive respawning.
 Rebuilding clears them.
+
+### Sound credits
+
+The compressed sound bank uses trimmed, level-adjusted CC0 clips by Kenney
+from [Impact Sounds](https://kenney.nl/assets/impact-sounds),
+[RPG Audio](https://kenney.nl/assets/rpg-audio) and
+[Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds), via the
+[Open Game SFX Index](https://github.com/Mcamento8/open-game-sfx-index).
 
 ## Watching and building together
 
