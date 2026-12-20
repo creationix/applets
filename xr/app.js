@@ -55,7 +55,7 @@ function onButtonClicked () {
 let scene, movement
 let planting = false, resetting = false
 if (new URLSearchParams(location.search).has('blast')) {
-  document.querySelector('main p').textContent = 'Aim with your right hand. Hold the right trigger to mine, press the left trigger for TNT. B rebuilds the world.'
+  document.querySelector('main p').textContent = 'Aim with your right hand. Left trigger places TNT. Right trigger mines blocks or lights TNT. B rebuilds the world.'
 }
 function tools (frame, position) {
   let hand, mine = false, plant = false, reset = false

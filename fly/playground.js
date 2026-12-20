@@ -14,7 +14,7 @@ export function controls (canvas, scene, drag) {
     tool = name
     mine.setAttribute('aria-pressed', String(tool === 'mine'))
     tnt.setAttribute('aria-pressed', String(tool === 'tnt'))
-    hint.textContent = name === 'mine' ? 'Tap to mine · Hold to dig' : 'Tap a block to light TNT'
+    hint.textContent = name === 'mine' ? 'Tap to mine · Hold to dig' : 'Place TNT · Use Mine to light it'
   }
   const pick = mine.querySelector('svg').cloneNode(true)
   pick.id = 'pick'

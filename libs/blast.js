@@ -98,16 +98,20 @@ export function makeBlast (world, sound = () => {}) {
     if (lastMine && !world.solid(...lastMine)) lastMine = null
     if (!hit || game.mining || (!mine && !plant)) return
     const { p, near } = hit
+    if (plant) {
+      if (charges.length < 32 && near[1] >= 1 && near[1] < 32 && !occupied(...near)) {
+        charges.push({ p: near, due: Infinity })
+        sound('hit')
+      }
+      return
+    }
     const charge = chargeAt(p)
     if (charge) {
       if (!Number.isFinite(charge.due)) {
-        charge.due = Math.min(charge.due, now + 850)
+        charge.due = now + 850
         sound('fuse')
       }
-    } else if (plant && charges.length < 32 && near[1] >= 1 && near[1] < 32 && !occupied(...near)) {
-      charges.push({ p: near, due: now + 1900 })
-      sound('fuse')
-    } else if (mine && (!lastMine || !same(lastMine, p)) && p[1] > 0 && p[1] < 32) {
+    } else if ((!lastMine || !same(lastMine, p)) && p[1] > 0 && p[1] < 32) {
       game.mining = { p, start: now }
       sound('hit')
     }
