@@ -1,7 +1,6 @@
-import { makePlayer, makeDive } from '../libs/player.js'
+import { makePlayer } from '../libs/player.js'
 
 export function makeMovement (solid, game, blast) {
-  const dive = makeDive()
   const seat = blast?.coop?.seat || 0
   const player = blast ? makePlayer(solid, 8.5 + (seat % 4)*1.5, 9, 20.5 + Math.floor(seat/4)) : game ? makePlayer(solid, 16.5, 9, 25) : makePlayer(solid, 8.5, 9, 14.5)
   const offset = new Float64Array(3)
@@ -68,9 +67,7 @@ export function makeMovement (solid, game, blast) {
     lastTime = time
     movement.replay = jump && !held
     held = jump
-    const lift = Number(jump) - Number(sneak)
-    if (blast && dive(player.feet[1], flying ? lift : -1)) flying = false
-    const flight = flying ? lift * dt * 3 : null
+    const flight = flying ? (Number(jump) - Number(sneak)) * dt * 3 : null
     if (!game || game.phase === 'play') {
       movement.landing = player.move(dt, cos * dx + sin * dz, -sin * dx + cos * dz, jump, flight,
         m[13] - (sneak && !flying ? 0.25 : 0), sneak && !flying, blast?.mobs?.stats.current, blast?.mobs?.stats.swimming)

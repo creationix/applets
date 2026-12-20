@@ -37,21 +37,6 @@ export function makeSweep (solid, position, low, high) {
   }
 }
 
-// Count actual climb so a low ceiling or a short positioning tap can't
-// trigger a dive. Descending cancels a charged climb without dropping.
-export function makeDive () {
-  let start
-  return (height, lift) => {
-    if (lift > .1) {
-      start ??= height
-      return false
-    }
-    const drop = lift === 0 && height-start >= 5.5
-    start = undefined
-    return drop
-  }
-}
-
 export function makePlayer (solid, x, y, z) {
   const feet = [x, y, z]
   const eye = new Float64Array([x, y + 1.62, z])

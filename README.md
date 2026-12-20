@@ -86,8 +86,7 @@ Tap once for a single block or hold to tunnel. Place or stack unlit TNT, then us
 a chain reaction. Nearby crates fly outward, bounce off terrain and explode
 after 1.2 seconds. Blasts remove blocks within four blocks. TNT between
 four and five blocks away lights in place. The bottom layer stays intact.
-While flying in Playground, hold climb for about two seconds (at least
-5½ blocks), then release to dive. Shorter climbs leave you hovering.
+Flight is safe. Release climb to hover or double-tap jump to disable flight.
 Falls up to three blocks are safe. Faster landings cost up to three
 hearts and carve craters up to three blocks in radius. Water cushions falls.
 The Playground saves buildings, mined blocks, craters and fluid sources
