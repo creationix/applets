@@ -103,8 +103,8 @@ a chain reaction. Nearby crates fly outward, bounce off terrain and explode
 after 1.2 seconds. Blasts remove blocks within four blocks. TNT between
 four and five blocks away lights in place. The bottom layer stays intact.
 Flight is safe. Release climb to hover or double-tap jump to disable flight.
-Drops up to five blocks are safe. At 6, 13 and 25 blocks, landings cost
-one, two and three hearts respectively. A six-block fall punches a one-block hole.
+In Survival, drops up to three blocks are safe. Four blocks cost half a
+heart, five cost one, thirteen cost two and twenty-five cost three. A six-block fall punches a one-block hole.
 Deeper craters start at 10, 18 and 32 blocks. Water cushions falls. A ready shield or
 temporary immunity can save your hearts while the ground still explodes.
 The Playground saves buildings, mined blocks, craters and fluid sources
@@ -143,7 +143,8 @@ Use Mine to remove mistakes. New wood can catch fire.
   targeted block. Hold the right stick button for 1.2 seconds to rebuild.
 
 The Fire tool (3, gamepad LT with Fire selected or XR right grip with Fire selected) ignites wood, leaves and TNT.
-On nonflammable surfaces the tool makes a harmless one-second flame.
+A flame on a nonflammable surface lasts one second without damaging the
+block. Touching the flame or a burning block ignites players and mobs.
 Wood fires spread to blocks sharing a face every 0.75 seconds. Burning wood
 lights touching TNT and burns away after about 3.5 seconds. Mining removes
 the burning block. Blasts can start new fires just outside the crater.
@@ -159,7 +160,7 @@ when they land. Build a dam, then mine or blast a hole to release the flow.
 Water touching wood puts out flames and protects the wet block. Lava lights
 wood and TNT. Lava touching water turns to stone. Lava sets players and mobs on fire.
 Water puts them out immediately. Burning continues for 3.4 seconds after
-leaving lava. The first damage tick comes after 0.65 seconds, then every
+leaving lava or fire. The first damage tick comes after 0.65 seconds, then every
 1.5 seconds. Currents push players and mobs downhill. Water moves them
 faster than lava. Falling streams push down. Source blocks are still.
 

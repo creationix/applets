@@ -122,7 +122,7 @@ export function makePlayer (solid, x, y, z) {
         // it as equivalent free-fall distance so thresholds are in blocks.
         const speed2 = Math.min(velocity*velocity, previous*previous - 2*gravity*dy)
         const fall = speed2 / (2*gravity)
-        if (!swimming && fall >= 5.5) {
+        if (!swimming && fall >= 3.5) {
           landing = { fall, p: sweep.hit.slice(), wetCheck: feet.slice() }
         }
       }

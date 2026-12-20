@@ -87,9 +87,9 @@ export function makeBlast (world, sound = () => {}) {
   const debris = []
   const fragments = []
   const liquids = makeLiquids(world)
-  const mobs = makeMobs(world, liquids, occupied, reward, sound)
-  const gear = mobs.gear
   const fire = makeFire(world, charges, sound, liquids)
+  const mobs = makeMobs(world, liquids, occupied, reward, sound, fire)
+  const gear = mobs.gear
   function columnReady (x,z,now,pond,lava) {
     liquids.columnReady(x,z,pond,lava)
     fire.columnReady(x,z,game.now ?? now)
@@ -212,13 +212,15 @@ export function makeBlast (world, sound = () => {}) {
       const { p } = landing
       const blocks = Math.round(landing.fall)
       if (world.loaded(p[0],p[2])) {
-        mobs.hurtPlayer(now, blocks >= 25 ? 3 : blocks >= 13 ? 2 : 1)
+        mobs.hurtPlayer(now, blocks >= 25 ? 3 : blocks >= 13 ? 2 : blocks >= 5 ? 1 : .5)
         // Shockwaves start above the protected bottom layer. Even if a
         // shield absorbs the damage, a hard landing still blasts the ground.
         // A radius-one sphere centered at the feet clips just the top
         // supporting voxel on flat ground. Deeper hits center in the soil.
-        const y = blocks < 10 ? p[1]+1 : Math.max(1,p[1])
-        command('impact',[p[0],y,p[2]],blocks >= 32 ? 3 : blocks >= 18 ? 2 : 1)
+        if (blocks >= 6) {
+          const y = blocks < 10 ? p[1]+1 : Math.max(1,p[1])
+          command('impact',[p[0],y,p[2]],blocks >= 32 ? 3 : blocks >= 18 ? 2 : 1)
+        }
       }
     }
     if (input?.drop) {
@@ -265,7 +267,7 @@ export function makeBlast (world, sound = () => {}) {
       fire.update(now)
     }
     if (feet && eye && !mobs.stats.respawn &&
-        liquids.contact(mobs.stats, feet, .28, eye[1]-feet[1]+.16, now)) mobs.hurtPlayer(now)
+        liquids.contact(mobs.stats, feet, .28, eye[1]-feet[1]+.16, now, fire)) mobs.hurtPlayer(now)
     if (feet && eye) {
       const stats = mobs.stats
       stats.swimming = !stats.respawn && liquids.underwater(feet, .15)

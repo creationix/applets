@@ -64,3 +64,38 @@ assert.equal(pig.burning,0)
 tick(2500)
 assert.equal(pig.hp,1)
 console.log('Burning, extinguishing, current direction, collision and waterfalls passed')
+
+game.rebuild()
+feet[0] = eye[0] = .5
+tick(0)
+game.apply('fire',[0,8,0],[0,9,0])
+tick(10)
+assert.ok(stats.burning>10)
+feet[0] = eye[0] = 2.5
+tick(710)
+assert.equal(stats.hearts,4)
+flow.pour(2,9,0,'water')
+tick(750)
+assert.equal(stats.burning,0)
+
+game.rebuild()
+tick(0)
+game.apply('fire',[11,8,16],[11,9,16])
+tick(10)
+const animal = game.mobs.animals.find(m=>m.type==='pig')
+assert.ok(animal.burning>10)
+tick(720)
+assert.equal(animal.hp,1)
+flow.pour(Math.floor(animal.p[0]),9,Math.floor(animal.p[2]),'water')
+tick(740)
+assert.equal(animal.burning,0)
+
+game.rebuild()
+world.flammable=(x,y,z)=>x===0 && y===8 && z===0
+game.apply('fire',[0,8,0],[0,9,0])
+tick(10)
+assert.equal(stats.burning,0)
+feet[0]=eye[0]=.5
+tick(20)
+assert.ok(stats.burning>20)
+console.log('Wood and placed fire ignite players and mobs, water extinguishes both')

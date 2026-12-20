@@ -136,7 +136,7 @@ export function makeGear (stats, sound) {
     if (now >= gear.gemUntil) gear.gained = gear.healed = 0
     stats.gems++
     gear.gained++
-    if (healed) gear.healed++
+    if (healed) gear.healed += healed
     gear.gemUntil = now + 2500
     save()
   }

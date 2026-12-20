@@ -9,7 +9,7 @@ const species = ['pig', 'sheep', 'chicken', 'hopper', 'ram']
 const enemies = [[14, 13, 'hopper'], [3, 18, 'ram']]
 export const maxHearts = 5
 
-export function makeMobs (world, liquids, solid = world.solid, reward = () => {}, sound = () => {}) {
+export function makeMobs (world, liquids, solid = world.solid, reward = () => {}, sound = () => {}, fire) {
   const animals = []
   let last, night = false, nextSpawn = 0
   const defeated = new Map()
@@ -18,7 +18,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
   const gear = makeGear(stats, sound)
 
   function collect (now) {
-    gear.gem(now, stats.hearts < maxHearts)
+    gear.gem(now, Math.min(1,maxHearts-stats.hearts))
     stats.hearts = Math.min(maxHearts, stats.hearts + 1)
     stats.pickup = now + 650
     sound('gem')
@@ -201,7 +201,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
         animals.splice(i, 1)
         continue
       }
-      if (liquids.contact(m, p, m.r, m.height, now)) {
+      if (liquids.contact(m, p, m.r, m.height, now, fire)) {
         damage(m, 1, now)
         if (m.dead) continue
       }

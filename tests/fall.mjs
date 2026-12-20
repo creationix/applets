@@ -22,7 +22,8 @@ assert.ok(impact.fall > 77)
 for (const dt of [1/90,1/30,.1]) {
   assert.deepEqual(fall(0,dt,'jump'),[5,[]])
   assert.deepEqual(fall(3,dt),[5,[]])
-  assert.deepEqual(fall(5,dt),[5,[]])
+  assert.deepEqual(fall(4,dt),[4.5,[]])
+  assert.deepEqual(fall(5,dt),[4,[]])
   assert.deepEqual(fall(6,dt),[4,[[0,9,0,1]]])
   assert.deepEqual(fall(10,dt),[4,[[0,8,0,1]]])
   assert.deepEqual(fall(13,dt),[3,[[0,8,0,1]]])
@@ -46,8 +47,9 @@ for (let i=0; i<3; i++) {
   for (let frame=0;frame<65;frame++) {
     const landing=p.move(.1,0,0,false)
     if (!landing) continue
+    const before = ground.edits.length
     game.update(i*8000+frame*100,null,p.feet,p.eye,landing)
-    ground.top=Math.max(0,ground.top-4)
+    if (ground.edits.length>before) ground.top=Math.max(0,ground.top-4)
   }
   assert.equal(game.mobs.stats.hearts,2)
   assert.equal(ground.edits.length,i+1)

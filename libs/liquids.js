@@ -26,7 +26,7 @@ export function makeLiquids (world) {
   }
   // Sample the actual filled part of each cell touched by the body. Water
   // wins at a mixed boundary. Currents run down the local level gradient.
-  function contact (actor, p, radius, size, now) {
+  function contact (actor, p, radius, size, now, fire) {
     let wet = false, lava = false, dx = 0, dz = 0, down = 0, speed = 0
     if (cells.size) {
       for (let x = Math.floor(p[0]-radius); x < p[0]+radius; x++) {
@@ -58,7 +58,7 @@ export function makeLiquids (world) {
     actor.current[1] = down
     actor.current[2] = dz * scale
     if (wet) actor.burning = 0
-    else if (lava) {
+    else if (lava || (fire?.flames.size && fire.touches(p,radius,size,now))) {
       if (!(actor.burning > now)) actor.nextBurn = now + 650
       actor.burning = now + 3400
     }

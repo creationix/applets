@@ -27,7 +27,7 @@ export function makeFire (world, charges, sound, liquids) {
   let nextTick = 0
 
   function ignite (x, y, z, now, face) {
-    // Only the player's Fire tool can make a harmless surface flame.
+    // A surface flame cannot spread to other blocks.
     const surface = world.flammable?.(x, y, z) ? null : face
     if (surface === undefined || flames.size >= fireLimit) return false
     const id = key(x, y, z)
@@ -36,6 +36,25 @@ export function makeFire (world, charges, sound, liquids) {
     return true
   }
 
+  // Match the visible flame on the selected face. A burning wood block
+  // can be touched from any side, even though collision keeps bodies out.
+  function touches (p,r,height,now) {
+    for (const {p:base,surface,start} of flames.values()) {
+      if (Math.abs(base[0]+.5-p[0])>r+1.1 || Math.abs(base[2]+.5-p[2])>r+1.1) continue
+      let x=base[0]+.5, y=base[1]+.5, z=base[2]+.5, half=.55
+      if (surface) {
+        half=.26*Math.min(1,1-(now-start)/1000)
+        if (half<=0) continue
+        const offset=.5+half*.98
+        x+=(surface[0]-base[0])*offset
+        y+=(surface[1]-base[1])*offset
+        z+=(surface[2]-base[2])*offset
+      }
+      if (Math.abs(x-p[0])<r+half && Math.abs(z-p[2])<r+half &&
+          y+half>p[1] && y-half<p[1]+height) return true
+    }
+    return false
+  }
   function remove (x, y, z) {
     flames.delete(key(x, y, z))
     world.clearFuel?.(x, y, z)
@@ -95,5 +114,5 @@ export function makeFire (world, charges, sound, liquids) {
       }
     }
   }
-  return { flames, ignite, update, blast, remove, columnReady, reset }
+  return { flames, touches, ignite, update, blast, remove, columnReady, reset }
 }
