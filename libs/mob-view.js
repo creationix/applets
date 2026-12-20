@@ -32,7 +32,7 @@ export function makeMobView (gl, game) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
   const vao = gl.createVertexArray()
   const buffer = gl.createBuffer()
-  const data = new Float32Array((mobLimit * 36 + 32 * 5) * 11)
+  const data = new Float32Array((mobLimit * 36 + 32 * 7) * 11)
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
@@ -186,12 +186,23 @@ export function makeMobView (gl, game) {
       }
     }
     for (const { item, p } of game.drops) {
-      if (item !== 'gem') continue
+      if (item !== 'gem' && item !== 'cache') continue
       x = p[0]+.5-eyePos[0]
       y = p[1]+.7-eyePos[1]+.075*Math.sin(game.now*.005)
       z = p[2]+.5-eyePos[2]
       c = Math.cos(game.now*.003)
       s = Math.sin(game.now*.003)
+      if (item === 'cache') {
+        y += .26
+        box(0,0,0,.68,.42,.5,0x9f4214)
+        box(0,.18,0,.71,.15,.54,0xffbc21)
+        for (const side of [-1,1]) box(side*.22,0,0,.075,.51,.55,0xffdc68)
+        box(0,.04,.27,.13,.18,.05,0xffffa8)
+        const shine = .17 + .09*Math.sin(game.now*.009)
+        box(0,.54,0,.062,shine*1.6,.062,0xfff99c)
+        box(0,.54,0,shine,.062,.062,0xffffff)
+        continue
+      }
       box(0,0,0,.36,.17,.36,0x00e2db)
       box(0,.135,0,.24,.1,.24,0xaffff6)
       box(0,-.13,0,.24,.095,.24,0x119fcd)

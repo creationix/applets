@@ -1,3 +1,4 @@
+import { makeGear } from './gear.js'
 import { blocks } from './blocks.js'
 import { makeSweep } from './player.js'
 
@@ -13,6 +14,8 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
   let last, nextSpawn = 0
   const defeated = new Map()
   const stats = { hearts: maxHearts, gems: 0, immune: 0, respawn: 0, hit: 0, pickup: 0, swing: 0 }
+
+  const gear = makeGear(stats, sound)
 
   function collect (now) {
     stats.gems++
@@ -58,6 +61,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       m.speed = 0
       m.goal = angle
       if (now >= stats.immune && Math.abs(feet[1]-m.p[1]) < 1.25 && clear(m.p, feet)) {
+        if (gear.block(now)) return false
         stats.hearts--
         stats.hit = now + 450
         stats.immune = now + 1450
@@ -90,6 +94,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
   function reset () {
     animals.length = 0
     defeated.clear()
+    gear.reset()
     stats.hearts = maxHearts
     stats.gems = stats.immune = stats.respawn = stats.hit = stats.pickup = stats.swing = 0
     last = undefined
@@ -270,7 +275,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     if (nearest.hostile) {
       if (now >= stats.swing) {
         stats.swing = now + 340
-        damage(nearest, 1, now)
+        damage(nearest, gear.equipped.has('sword') ? 2 : 1, now)
       }
       return true
     }
@@ -280,5 +285,5 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     }
     return true
   }
-  return { animals, reset, update, frighten, interact, stats, collect }
+  return { animals, reset, update, frighten, interact, stats, gear, collect }
 }

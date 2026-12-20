@@ -298,6 +298,66 @@
       75% { transform: rotate(-12deg); opacity: 1; }
       100% { transform: rotate(10deg); opacity: 0; }
     }
+    #craft { display: none; }
+    .playground #craft {
+      display: block;
+      position: absolute;
+      top: max(8px, env(safe-area-inset-top));
+      right: max(10px, env(safe-area-inset-right));
+      z-index: 121;
+      background: #162632f5;
+      border: 2px solid #ffda75;
+      color: #ffdf92;
+      font: bold 15px system-ui;
+      cursor: pointer;
+      padding: 7px 14px;
+      border-radius: 10px;
+    }
+    #workbench {
+      width: min(432px, 96vw);
+      max-height: 94vh;
+      max-height: 94dvh;
+      padding: 14px;
+      background: #142431;
+      border: 2px solid #678296;
+      border-radius: 16px;
+      color: #f1f8ff;
+      font: 15px system-ui;
+      overscroll-behavior: contain;
+    }
+    #workbench, #workbench * { touch-action: pan-y; }
+    #workbench::backdrop { background: #06111cc2; }
+    #workbench header, #workbench button { display: flex; align-items: center; gap: 10px; }
+    #workbench header { justify-content: space-between; }
+    #workbench h2 { margin: 0; font-size: 22px; }
+    #workbench button {
+      background: #263c4d;
+      color: inherit;
+      font: inherit;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      text-align: left;
+    }
+    #workbench button:focus-visible { outline: 3px solid #ffda75; }
+    #workbench button:hover { border-color: #a0bfcd; }
+    #workbench output { display: block; color: #91fff1; font-weight: bold; margin: 8px 0 12px; white-space: pre-wrap; }
+    #workbench section { display: grid; gap: 8px; }
+    #workbench i { font: 28px sans-serif; color: #ffcf70; }
+    #workbench span { flex: 1; }
+    #workbench small, #workbench b { display: block; font-size: 12px; margin-top: 2px; }
+    #workbench b { color: #ffdc8e; }
+    #workbench em { font: bold 12px system-ui; color: #bccbd4; }
+    #workbench [data-status=Craft] em { background: #6cf5be; color: #102e27; border-radius: 6px; padding: 7px 10px; }
+    #workbench [data-status=Equipped] em { color: #87ffd2; }
+    #workbench p { font-size: 13px; color: #c1d9e8; margin: 12px 0 0; }
+    @media (max-height: 540px) {
+      #workbench { padding: 9px 12px; }
+      #workbench button { padding: 4px 8px; }
+      #workbench section { gap: 5px; }
+      #workbench output, #workbench p { margin: 4px 0; }
+    }
     #pause {
       border: 2px solid #9ab3be;
       border-radius: 16px;
@@ -372,6 +432,13 @@
 
 <body>
   <script type="module" src="app.js"></script>
+  <button type="button" id="craft" aria-keyshortcuts="C">Craft · C</button>
+  <dialog id="workbench" aria-labelledby="work-title">
+    <header><h2 id="work-title">Craft gear</h2><button type="button">Close</button></header>
+    <output></output>
+    <section></section>
+    <p role="status"></p>
+  </dialog>
   <dialog id="pause" aria-labelledby="pause-title">
     <h2 id="pause-title">Paused</h2>
     <p></p>
@@ -422,6 +489,7 @@
     <span class="blast-action"><kbd>LB</kbd> Previous</span>
     <span class="blast-action"><kbd>RB</kbd> Next</span>
     <span class="blast-action"><kbd>View</kbd> Hold to rebuild</span>
+    <span class="blast-action"><kbd>X</kbd> Craft</span>
     <span class="double-jump">Double-tap jump to toggle flight</span>
   </aside>
   <div id="arrows">

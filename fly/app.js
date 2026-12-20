@@ -155,7 +155,7 @@ makeScene(gl).then(scene => {
       replay = true
       return
     }
-    if (playground && evt.target.closest('#tools, #pause')) return
+    if (playground && evt.target.closest('#tools, #pause, #craft, #workbench')) return
     if (!touch) {
       touch = true
       document.body.classList.add('touch')
@@ -190,7 +190,7 @@ makeScene(gl).then(scene => {
   })
 
   function releaseTouches (evt) {
-    if (playground && evt.target.closest('#tools, #pause')) return
+    if (playground && evt.target.closest('#tools, #pause, #craft, #workbench')) return
     evt.preventDefault()
     for (const { identifier } of evt.changedTouches) {
       if (!touches[identifier]) continue
@@ -208,7 +208,7 @@ makeScene(gl).then(scene => {
   window.addEventListener('touchcancel', releaseTouches)
 
   window.addEventListener('touchmove', evt => {
-    if (playground && evt.target.closest('#tools, #pause')) return
+    if (playground && evt.target.closest('#tools, #pause, #craft, #workbench')) return
     evt.preventDefault()
     for (const { identifier, clientX, clientY } of evt.changedTouches) {
       const touch = touches[identifier]
@@ -251,8 +251,12 @@ makeScene(gl).then(scene => {
       window.requestAnimationFrame(render)
       return
     }
-    playTime += elapsed
     const pad = gamepad.poll(now)
+    if (playground && playground.workbench(pad)) {
+      window.requestAnimationFrame(render)
+      return
+    }
+    playTime += elapsed
     if (!hunt && pad.toggle) flying = !flying
     if (pad.jump) jump()
     gamepad.display(flying)

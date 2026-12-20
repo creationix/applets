@@ -181,7 +181,7 @@ export function makeBlastView (gl, game, terrain) {
     const { now, target, mining } = game
     for (const { p, item } of game.drops) {
       const rise = 0.07 + 0.045 * Math.sin(now / 210)
-      if (item === 'gem') continue // Draw colored gem facets in the mob batch.
+      if (item === 'gem' || item === 'cache') continue // Draw colored gem facets in the mob batch.
       if (item === 'mine') {
         for (let i = 0; i < 3; i++) cube(p, 0.09, 5, 0, i * 0.06, rise + i * 0.06)
         cube(p, 0.15, 6, 0, 0.12, rise + 0.15)
@@ -249,7 +249,7 @@ export function makeBlastView (gl, game, terrain) {
     }
     if (game.preview?.liquid) cube(game.preview.p, 0.97, game.preview.liquid === 'water' ? -2 : -3)
     else if (game.preview) cube(game.preview.p, 0.99, 8 + game.preview.kind, -100)
-    else if (mining) cube(mining.p, 1.009, 7, (now - mining.start) / 300)
+    else if (mining) cube(mining.p, 1.009, 7, (now - mining.start) / mining.duration)
     else if (target) cube(target, 1.009, 7)
     if (!n) return
     gl.useProgram(program)

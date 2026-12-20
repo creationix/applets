@@ -1,3 +1,4 @@
+import { workbench } from './workbench.js'
 import { materials } from '../libs/materials.js'
 import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
 
@@ -126,7 +127,7 @@ export function controls (canvas, scene, drag) {
   // Detented wheels usually send one large delta. Accumulate fine trackpad motion.
   let wheel = 0, lastWheel = -Infinity
   window.addEventListener('wheel', e => {
-    if (pause.open || !palette.hidden || !e.deltaY || e.ctrlKey || e.metaKey) return
+    if (pause.open || bench.dialog.open || !palette.hidden || !e.deltaY || e.ctrlKey || e.metaKey) return
     e.preventDefault()
     if (e.timeStamp - lastWheel > 180 || wheel * e.deltaY < 0) wheel = 0
     lastWheel = e.timeStamp
@@ -149,6 +150,13 @@ export function controls (canvas, scene, drag) {
     }
   })
   const pause = document.getElementById('pause')
+  const bench = workbench(scene, () => {
+    release()
+    showPalette(false)
+  }, () => {
+    if (resumeLock) capture()
+    resumeLock = false
+  })
   const resume = pause.querySelector('#resume')
   const restart = pause.querySelector('#restart')
   const locked = () => document.pointerLockElement === canvas
@@ -214,7 +222,7 @@ export function controls (canvas, scene, drag) {
   document.addEventListener('pointerlockchange', () => {
     if (lastLocked && !locked()) {
       clearInput()
-      if (palette.hidden && !pause.open) openPause()
+      if (palette.hidden && !pause.open && !bench.dialog.open) openPause()
     }
     lastLocked = locked()
     updateHint()
@@ -231,6 +239,11 @@ export function controls (canvas, scene, drag) {
   }
   window.addEventListener('keydown', e => {
     if (pause.open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.code === 'KeyC') {
+      bench.toggle()
+      return
+    }
+    if (bench.dialog.open) return
     if (e.code === 'Escape') {
       if (!palette.hidden) closePalette()
       else if (!locked()) openPause()
@@ -319,7 +332,8 @@ export function controls (canvas, scene, drag) {
 
   const direction = vec3.create()
   read.paused = () => pause.open
-  read.blocked = () => pause.open || !palette.hidden
+  read.workbench = bench.handle
+  read.blocked = () => pause.open || bench.dialog.open || !palette.hidden
   return read
   function read (pad, origin, rotation, aspect, now) {
     const motion = scene.blast.mining || (scene.blast.mobs.stats.swing > scene.blast.now)

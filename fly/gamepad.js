@@ -6,6 +6,7 @@ export function makeGamepad (guide) {
   const mode = guide.querySelector('[data-mode]')
   const speed = guide.querySelector('[data-speed]')
   const palette = blast && document.getElementById('palette')
+  const crafting = blast && document.getElementById('workbench')
   const vertical = guide.querySelector('[data-vertical]')
   const jump = guide.querySelector('[data-jump]')
   let lastJump = -Infinity, rebuildAt = Infinity
@@ -24,7 +25,7 @@ export function makeGamepad (guide) {
     for (const key of keys) key.classList.remove('active')
     state.x = state.z = state.lift = state.lookX = state.lookY = 0
     state.step = state.navigate = navX = navY = 0
-    state.inventory = state.confirm = state.cancel = false
+    state.craft = state.inventory = state.confirm = state.cancel = false
     state.mine = state.use = state.sneak = state.reset = false
     lastJump = -Infinity
     rebuildAt = Infinity
@@ -68,6 +69,7 @@ export function makeGamepad (guide) {
       if (blast) {
         keys[8].textContent = sony ? 'L1' : 'LB'
         keys[9].textContent = sony ? 'R1' : 'RB'
+        keys[11].textContent = sony ? '□' : 'X'
         keys[10].textContent = sony ? 'Share' : 'View'
       }
       guide.hidden = false
@@ -81,7 +83,7 @@ export function makeGamepad (guide) {
     state.lookX = rx * look
     state.lookY = ry * look
     const buttons = pad.buttons
-    const menu = palette && !palette.hidden
+    const menu = blast && (!palette.hidden || crafting.open)
     const down = i => buttons[i]?.pressed || buttons[i]?.value > 0.5
     // First eleven bits follow the keycaps in the guide.
     let pressed = (move ? 1 : 0) | (look ? 2 : 0) | (down(10) ? 4 : 0) |
@@ -94,7 +96,8 @@ export function makeGamepad (guide) {
     pressed &= ~consumed
     const tapped = pressed & ~previous
     previous = pressed
-    state.inventory = blast && !!(tapped & (8 | 2048))
+    state.inventory = blast && !!(tapped & 8)
+    state.craft = blast && !!(tapped & 2048)
     state.confirm = menu && !!(tapped & 16)
     state.cancel = menu && !!(tapped & 32)
     const dx = Number(!!down(15)) - Number(!!down(14)) || (Math.abs(x) > 0.6 ? Math.sign(x) : 0)
@@ -102,7 +105,7 @@ export function makeGamepad (guide) {
     state.navigate = menu ? (dx !== navX && dx ? dx : dy !== navY ? dy * 4 : 0) : 0
     navX = dx
     navY = dy
-    const playing = !menu && !state.inventory
+    const playing = !menu && !state.inventory && !state.craft
     if (!playing) consumed |= pressed & (16 | 32 | 64 | 128)
     if (!playing) state.x = state.z = state.lookX = state.lookY = 0
     if (playing && (tapped & 4)) state.fast = !state.fast
@@ -125,7 +128,7 @@ export function makeGamepad (guide) {
 
   function display (flying) {
     if (index < 0) return
-    const menu = palette && !palette.hidden
+    const menu = blast && (!palette.hidden || crafting.open)
     if (lastFlying !== flying || lastFast !== state.fast || lastMenu !== menu) {
       lastMenu = menu
       guide.classList.toggle('walking', !flying)

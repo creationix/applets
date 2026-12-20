@@ -56,7 +56,7 @@ Use `/fly/` or `/xr/` for free exploration.
 
 ## Destruction Playground
 
-Open `/fly/?blast` or `/xr/?blast`. A mining swing takes 0.3 seconds.
+Open `/fly/?blast` or `/xr/?blast`. A basic mining swing takes 0.3 seconds.
 Tap once for a single block or hold to tunnel. Place or stack unlit TNT, then use Mine on a red crate to start
 a chain reaction. Nearby crates fly outward, bounce off terrain and explode
 after 1.2 seconds. Blasts remove blocks within four blocks. TNT between
@@ -84,7 +84,7 @@ Use Mine to remove mistakes. New wood can catch fire.
   confirm to start over.
 - Gamepad — aim with the right stick. LB/RB (L1/R1) cycle through all nine
   hotbar items. RT (R2) mines regardless of selection. LT (L2) uses the
-  selected tool or places a block. Y (Triangle) or X (Square) opens the
+  selected tool or places a block. Y (Triangle) opens the
   building palette. Navigate with the D-pad or left stick, press A to
   assign the material or B to close. Hold View (Share) for 1.2 seconds
   to rebuild the world.
@@ -136,3 +136,26 @@ Walk over the floating gems to collect them. Each gem restores one missing
 heart. Hoppers drop one gem and rams drop two. After losing all five hearts,
 you return to the cottage with five seconds of protection. Your buildings
 and gem count survive. Rebuild or reloading the page resets the world.
+
+
+### Gear and crafting
+
+Mine logs or planks for wood and stone or cobblestone for stone. Walk over
+gems from defeated enemies to collect them. Rams also drop a gold chest.
+Walk into it to equip a missing upgrade, or get an extra gem if you have
+them all. Crafting uses gathered resources. Creative building stays unlimited.
+
+Open Craft with C, the on-screen Craft button or gamepad X (Square).
+Choose a recipe by clicking or tapping it. On gamepad use the D-pad and
+A (Cross) to craft, B (Circle) to close. In VR, click the right stick to
+open or close crafting, use X/Y to choose and the right trigger to craft.
+
+| Gear | Cost | Effect |
+|---|---|---|
+| Quick pick | 2 wood | Mine in 0.15 seconds |
+| Stone sword | 1 wood and 2 stone | Deal two damage per hit |
+| Gem shield | 3 stone and 1 gem | Block a hit every seven seconds |
+| Loot magnet | 2 gems | Collect gems and chests within five blocks |
+
+Equipment activates automatically. Supplies and gear survive respawning.
+Rebuilding or reloading clears them.

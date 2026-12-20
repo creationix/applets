@@ -1,3 +1,4 @@
+import { recipes } from '../libs/gear.js'
 import { materials } from '../libs/materials.js'
 import { makeMovement } from './movement.js'
 import makeScene from '../libs/scene.js'
@@ -53,14 +54,15 @@ function onButtonClicked () {
   }
 }
 
-let scene, movement
+let scene, movement, previousFrame, playTime
+let menuHeld = false, confirmHeld = false
 let material = 0, building = false, cycling = 0, preview = false
 let planting = false, resetting = false, lighting = false
 if (new URLSearchParams(location.search).has('blast')) {
-  document.querySelector('main p').textContent = 'Aim with your right hand. Left trigger places TNT. Right trigger mines blocks or lights TNT. X and Y choose a block. Left grip builds. Right grip starts a fire. B rebuilds the world.'
+  document.querySelector('main p').textContent = 'Aim with your right hand. Left trigger places TNT. Right trigger mines blocks or lights TNT. X and Y choose a block. Left grip builds. Right grip starts a fire. Click the right stick for gear, X/Y to choose and right trigger to craft. B rebuilds the world.'
 }
 function tools (frame, position) {
-  let build = false, cycle = 0
+  let build = false, cycle = 0, menu = false
   let hand, mine = false, plant = false, reset = false, ignite = false
   for (const source of frame.session.inputSources) {
     const buttons = source.gamepad?.buttons
@@ -71,9 +73,26 @@ function tools (frame, position) {
     }
     if (source.handedness !== 'right') continue
     hand = frame.getPose(source.targetRaySpace, xrRefSpace)
+    menu = !!buttons?.[3]?.pressed
     mine = !!buttons?.[0]?.pressed
     ignite = !!buttons?.[1]?.pressed
     reset = !!buttons?.[5]?.pressed
+  }
+  const gear = scene.blast.gear
+  const toggle = menu && !menuHeld && !gear.stats.respawn
+  menuHeld = menu
+  if (toggle) gear.open = !gear.open
+  const confirm = mine && !confirmHeld
+  confirmHeld = mine
+  if (toggle || gear.open) {
+    if (cycle && cycle !== cycling) gear.cursor = (gear.cursor + cycle + recipes.length) % recipes.length
+    if (confirm && !toggle) gear.craft(gear.cursor, playTime)
+    cycling = cycle
+    resetting = reset
+    building = build
+    planting = plant
+    lighting = ignite
+    return null
   }
   const rebuild = reset && !resetting
   resetting = reset
@@ -122,6 +141,9 @@ async function onSessionStarted (session) {
   const ready = await makeScene(gl)
   if (session !== xrSession) return ready.dispose()
   scene = ready
+  previousFrame = undefined
+  playTime = 0
+  menuHeld = confirmHeld = false
   movement = makeMovement(scene.solid, scene.game, scene.blast)
   if (scene.blast) session.addEventListener('selectstart', scene.unlockAudio)
 
@@ -182,10 +204,14 @@ function onXRFrame (time, frame) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, glLayer.framebuffer)
 
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    const position = movement(time, pose, session.inputSources)
+    const paused = scene.blast && scene.blast.gear.open
+    if (!paused) playTime += time - (previousFrame ?? time)
+    previousFrame = time
+    const position = movement(time, pose, paused ? [] : session.inputSources)
     vec3.add(eyePos, mat4.getTranslation(eyePos, pose.transform.matrix), position)
     const action = scene.blast && tools(frame, position)
-    if (scene.update(eyePos, movement.feet, movement.replay, action)) {
+    if (!(scene.blast && scene.blast.gear.open) &&
+        scene.update(eyePos, movement.feet, movement.replay, action, playTime)) {
       movement = makeMovement(scene.solid, scene.game, scene.blast)
       return
     }

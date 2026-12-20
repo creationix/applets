@@ -87,12 +87,13 @@ export function makeBlast (world, sound = () => {}) {
   const fragments = []
   const liquids = makeLiquids(world)
   const mobs = makeMobs(world, liquids, occupied, reward, sound)
+  const gear = mobs.gear
   const fire = makeFire(world, charges, sound, liquids)
   function columnReady (x,z,now) {
     liquids.columnReady(x,z)
     fire.columnReady(x,z,game.now ?? now)
   }
-  const game = { columnReady, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
+  const game = { columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
   let lastMine = null, interacting = false
   function reset () {
     interacting = false
@@ -165,6 +166,7 @@ export function makeBlast (world, sound = () => {}) {
     drops.push({ item, p, velocity, sweep, time: now, pickupAt: now + (item === 'gem' ? 300 : 700), due: now + 30000 })
   }
   function reward ([x,y,z], now, count) {
+    if (count === 2) toss('cache', [x, y+.6, z], [0, 1.85, 0], now)
     for (let i = 0; i < count; i++) {
       toss('gem', [x, y+.6, z], [i ? -.42 : .42, 1.7, .12], now)
     }
@@ -178,9 +180,12 @@ export function makeBlast (world, sound = () => {}) {
     for (let i = drops.length - 1; i >= 0; i--) {
       const d = drops[i]
       if (now < d.due) advance(d, now)
-      const collected = feet && now >= d.pickupAt &&
-        Math.hypot(d.p[0] + 0.5 - feet[0], d.p[1] - feet[1], d.p[2] + 0.5 - feet[2]) < 1.2
-      if (collected && d.item === 'gem' && now < d.due && !mobs.stats.respawn) mobs.collect(now)
+      const loot = d.item === 'cache' || d.item === 'gem'
+      const reach = loot && gear.equipped.has('magnet') ? 5 : 1.2
+      const collected = feet && !mobs.stats.respawn && now >= d.pickupAt && now < d.due &&
+        Math.hypot(d.p[0] + 0.5 - feet[0], d.p[1] - feet[1], d.p[2] + 0.5 - feet[2]) < reach
+      if (collected && d.item === 'gem') mobs.collect(now)
+      if (collected && d.item === 'cache') gear.loot(now)
       if (now >= d.due || collected) drops.splice(i, 1)
     }
     while (fragments.length && now - fragments[0].born > 1400) fragments.shift()
@@ -211,11 +216,12 @@ export function makeBlast (world, sound = () => {}) {
       game.mining = game.target = null
       return
     }
-    if (game.mining && now - game.mining.start >= 300) {
+    if (game.mining && now - game.mining.start >= game.mining.duration) {
       const { p } = game.mining
       lastMine = p
       if (game.mining.source) liquids.remove(...p)
       else {
+        gear.mine(game.mining.kind, now)
         fire.remove(...p)
         world.edits.push([...p, 0])
       }
@@ -294,7 +300,8 @@ export function makeBlast (world, sound = () => {}) {
     } else if (ignite) {
       if (fire.ignite(...p, now, near)) sound('fuse')
     } else if ((!lastMine || !same(lastMine, p)) && p[1] > 0 && p[1] < 32) {
-      game.mining = { p, start: now, source: liquids.source(...p) }
+      game.mining = { p, start: now, source: liquids.source(...p), kind: world.kindAt?.(...p),
+        duration: gear.equipped.has('pick') ? 150 : 300 }
       sound('hit')
     }
   }

@@ -1,3 +1,4 @@
+import { recipes } from './gear.js'
 import { maxHearts } from './mobs.js'
 import { createProgram } from './gl.js'
 import { goal, lives } from './hunt.js'
@@ -240,12 +241,39 @@ export function makeHuntView (gl, game) {
 
 // The playground uses the same screen-space panel in Fly and stereo XR.
 // Only upload new pixels when the health, gem count or feedback changes.
+function paintGear (ctx, gear) {
+  const { wood, stone, gems } = gear.stats
+  ctx.fillStyle = '#142332'
+  ctx.fillRect(0, 0, 720, 520)
+  ctx.textAlign = 'left'
+  ctx.fillStyle = '#91fff1'
+  ctx.font = 'bold 30px system-ui'
+  ctx.fillText('Wood ' + wood + '     Stone ' + stone + '     Gems ' + gems, 28, 46)
+  recipes.forEach((r, i) => {
+    const y = 68 + i * 96
+    ctx.fillStyle = i === gear.cursor ? '#785327' : '#263c4d'
+    ctx.fillRect(20, y, 680, 90)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = 'bold 26px system-ui'
+    ctx.fillText(r.name, 34, y + 34)
+    ctx.fillStyle = '#ffdd95'
+    const cost = Object.entries(r.cost).map(([k,n]) => n + ' ' + k).join(' + ')
+    ctx.fillText(gear.status(r) === 'Equipped' ? 'Equipped' : cost, 398, y + 34)
+    ctx.font = '23px system-ui'
+    ctx.fillText(r.effect, 34, y + 69)
+  })
+  ctx.fillStyle = '#fff'
+  ctx.fillText('X/Y choose   ·   Trigger crafts   ·   Right stick closes', 28, 490)
+}
+
 export function makeCombatView (gl, game) {
   const { program, uniforms } = createProgram(gl, vertex, fragment)
   const panel = gl.createTexture()
   const vao = gl.createVertexArray()
   const ctx = canvas(420, 74)
   const stats = game.mobs.stats
+  const gear = game.gear
+  let menu
   gl.bindTexture(gl.TEXTURE_2D, panel)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
@@ -258,7 +286,8 @@ export function makeCombatView (gl, game) {
     gl.useProgram(program)
     gl.bindVertexArray(vao)
     gl.bindTexture(gl.TEXTURE_2D, panel)
-    const key = [dead, hurt, healed, stats.hearts, stats.gems].join()
+    const notice = gear.until > game.now && !dead && !hurt ? gear.message : ''
+    const key = [dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, stats.wood, stats.stone].join()
     if (key !== last) {
       last = key
       ctx.fillStyle = hurt ? '#ad2238' : healed ? '#13685f' : '#142332'
@@ -268,7 +297,11 @@ export function makeCombatView (gl, game) {
       ctx.strokeRect(1,1,418,72)
       ctx.textBaseline = 'middle'
       ctx.textAlign = 'center'
-      if (dead) {
+      if (notice) {
+        ctx.font = 'bold 31px system-ui'
+        ctx.fillStyle = '#91fff1'
+        ctx.fillText(notice, 210, 36, 398)
+      } else if (dead) {
         ctx.fillStyle = '#ffffff'
         ctx.font = 'bold 31px system-ui'
         ctx.fillText('Back to the cottage…',210,36)
@@ -284,9 +317,15 @@ export function makeCombatView (gl, game) {
         ctx.fillStyle = '#ffffff'
         ctx.fillText(String(stats.gems),357,36,96)
       }
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ctx.canvas)
+      if (gear.open) {
+        menu ??= canvas(720, 520)
+        paintGear(menu, gear)
+      }
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, gear.open ? menu.canvas : ctx.canvas)
     }
-    if (projection) {
+    if (projection && gear.open) {
+      gl.uniform4f(uniforms.panel.location, -projection[8], -projection[9], projection[0]*1.05, projection[5]*1.05*520/720)
+    } else if (projection) {
       gl.uniform4f(uniforms.panel.location, -projection[8], -projection[9] + (dead ? 0 : .42),
         projection[0]*.53, projection[5]*.53*74/420)
     } else {
