@@ -167,7 +167,7 @@ function onXRFrame (time, frame) {
     vec3.add(eyePos, mat4.getTranslation(eyePos, pose.transform.matrix), position)
     const action = scene.blast && tools(frame, xrRefSpace, movement, playTime)
     if (!(scene.blast && scene.blast.gear.open) &&
-        scene.update(eyePos, movement.feet, movement.replay, action, playTime)) {
+        scene.update(eyePos, movement.feet, movement.replay, action, playTime, movement.yaw + Math.atan2(-pose.transform.matrix[2], pose.transform.matrix[0]) + Math.PI)) {
       movement = makeMovement(scene.solid, scene.game, scene.blast)
       return
     }
@@ -187,7 +187,7 @@ function onXRFrame (time, frame) {
       mat4.multiply(VP, view.projectionMatrix, V)
       movement.point(eyePos, view.transform.matrix)
       scene.draw(VP, { projection: view.projectionMatrix, eyePos, light1Pos, light2Pos })
-      label.draw(view.projectionMatrix, roomText)
+      label.draw(view.projectionMatrix, scene.coop ? scene.coop.label + '  /  Watch ' + roomText.split(' · ')[0] : roomText)
     }
     // The XR layer belongs to the headset. Render a small, centered view
     // into the ordinary canvas only when a spectator is ready.

@@ -94,10 +94,9 @@ function visible (m, x, y, z) {
   return true
 }
 
-export default async function makeWorld (gl, hunting, playground) {
+export default async function makeWorld (gl, hunting, playground, seed) {
   const { program, attributes, uniforms } = createProgram(gl, vert, frag)
   const blocks = createArrayTexture(gl, 16, 16, 32, await img)
-  const seed = new URLSearchParams(location.search).get('seed') || 'craft'
   const worker = new Worker(new URL('./terrain-worker.js', import.meta.url), { type: 'module' })
   const columns = new Map()
   const offset = new Float32Array(3)
@@ -168,6 +167,7 @@ export default async function makeWorld (gl, hunting, playground) {
     if (!more && !chaos && !edits.length) return
     if (chaos) lastShuffle = now
     busy = true
+    api.record?.(edits)
     worker.postMessage({ seed, eye, chaos, hunting, edits, reset, playground })
     edits.length = 0
     reset = false
@@ -239,5 +239,6 @@ export default async function makeWorld (gl, hunting, playground) {
     reset = true
     edits.length = 0
   }
-  return { draw, update, dispose, solid, columns, edits, rebuild, loaded, blocks, flammable, clearFuel, place, kindAt }
+  const api = { draw, update, dispose, solid, columns, edits, rebuild, loaded, blocks, flammable, clearFuel, place, kindAt }
+  return api
 }

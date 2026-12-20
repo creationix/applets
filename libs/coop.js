@@ -1,0 +1,181 @@
+import { materials } from './materials.js'
+import { overlapsPlayer } from './player.js'
+
+const validPoint = p => Array.isArray(p) && p.length === 3 && p.every(n => Number.isFinite(n) && Math.abs(n) < 1e7)
+const cell = p => validPoint(p) && p.every(Number.isInteger) && p[1] > 0 && p[1] < 32
+const validBlock = (kind, rotation) => materials.some(m => m.kind === kind && !m.liquid) &&
+  Number.isInteger(rotation) && rotation >= 0 && rotation <= 24
+function validEdit (e) {
+  return Array.isArray(e) && cell(e.slice(0, 3)) &&
+    (e.length === 4 ? e[3] === 0 || e[3] === 4 : e.length === 6 && e[3] === 0 && validBlock(e[4], e[5]))
+}
+
+// A play code grants editing rights. Never announce it in the spectator list.
+export async function connect (code, seed) {
+  const { create, join } = await import('/_revision/room.js')
+  const hosting = code === 'new'
+  const info = { type: 'craft-build', seed, test: new URLSearchParams(location.search).has('roomtest') }
+  const room = hosting ? await create({ info }) : await join(code)
+  if (hosting) room.setInfo({ ...info, host: room.id })
+  if (room.info?.type !== info.type || typeof room.info.seed !== 'string' ||
+      (!hosting && !room.members.has(room.info.host))) {
+    room.close()
+    throw Error('No shared world')
+  }
+  const host = room.info.host
+  const seat = hosting ? 0 : Math.max(1, room.members.size - 1)
+  let online = true, synced = hosting, closed = false, next = 0, version = -1
+  let world, game, local, lastState, offset = 0
+  const players = new Map(), log = []
+  const badge = document.querySelector('#players')
+  function status (text) {
+    badge.hidden = false
+    badge.textContent = text || 'Play ' + room.code + ' · ' + (players.size + 1)
+  }
+  status(hosting ? '' : 'Joining…')
+  const close = () => {
+    closed = true
+    online = false
+    players.clear()
+    room.close()
+    window.removeEventListener('pagehide', close)
+  }
+  window.addEventListener('pagehide', close)
+  function finish () {
+    if (closed) return
+    close()
+    status('Room ended · Home')
+  }
+  function away (id) {
+    players.delete(id)
+    if (id === host) synced = false
+    status(synced ? '' : 'Waiting for host…')
+  }
+  function sync () {
+    if (!hosting && online && game && !room.members.get(host)?.away) room.send(host, { sync: offset })
+  }
+  room.on('away', away)
+  room.on('leave', id => id === host ? finish() : away(id))
+  room.on('back', id => { if (id === host) sync() })
+  room.on('closed', finish)
+  room.on('reconnecting', () => {
+    online = false
+    players.clear()
+    synced = hosting
+    status('Reconnecting…')
+  })
+  room.on('reconnected', () => {
+    online = true
+    if (!hosting && !room.members.has(host)) return finish()
+    status(hosting ? '' : 'Syncing…')
+    sync()
+  })
+  function record (edits) {
+    if (!hosting || !edits.length) return
+    const start = log.length
+    for (const e of edits) log.push(e.length === 6 && e[5] === undefined ? [...e.slice(0,5),24] : e)
+    if (online) {
+      for (let i = start; i < log.length; i += 512) room.broadcast({ start: i, edits: log.slice(i,i+512) })
+    }
+  }
+  function state (full) {
+    const data = {
+      charges: game.charges.map(q => [q.p, Number.isFinite(q.due) ? q.due - game.now : null, !!q.sweep]),
+      flames: Array.from(game.flames.values(), f => [f.p, game.now - f.start, f.surface])
+    }
+    if (full || version !== game.liquids.version) data.water = Array.from(game.liquids.cells.values())
+    return data
+  }
+  function receiveState (data) {
+    if (!Array.isArray(data.charges) || !Array.isArray(data.flames)) return
+    const now = game.now || 0
+    game.charges.length = 0
+    for (const q of data.charges.slice(0,32)) {
+      if (validPoint(q?.[0])) game.charges.push({ p: q[0], due: Number.isFinite(q[1]) ? now + q[1] : Infinity, sweep: !!q[2] })
+    }
+    game.flames.clear()
+    for (const f of data.flames.slice(0,192)) {
+      if (cell(f?.[0]) && Number.isFinite(f[1])) game.flames.set(f[0].join(), { p: f[0], start: now-f[1], surface: validPoint(f[2]) ? f[2] : null })
+    }
+    if (Array.isArray(data.water)) {
+      game.liquids.reset()
+      for (const w of data.water.slice(0,3072)) {
+        if (w && cell([w.x,w.y,w.z]) && Number.isFinite(w.level)) game.liquids.cells.set([w.x,w.y,w.z].join(), w)
+      }
+    }
+  }
+  function command (op, p, a, b) {
+    if (!online || !synced) return
+    if (!hosting) return room.send(host, { op, p, a, b })
+    if (!cell(p)) return
+    const [x,y,z] = p
+    if (op === 'place' || op === 'plant') {
+      for (const player of [local, ...players.values()]) {
+        if (player && overlapsPlayer(x,y,z,player.feet,player.eye)) return
+      }
+    }
+    if (op === 'place' && !validBlock(a,b)) return
+    if (op === 'pour' && a !== 'water' && a !== 'lava') return
+    if (op === 'fire' && (!validPoint(a) || !a.every(Number.isInteger) ||
+      Math.abs(a[0]-x)+Math.abs(a[1]-y)+Math.abs(a[2]-z) !== 1)) return
+    if (!world.loaded(x,z)) {
+      if (op === 'mine') world.edits.push([...p,0])
+      if (op === 'place') world.edits.push([...p,0,a,b])
+      return
+    }
+    game.apply(op, p, a, b)
+  }
+  room.on('message', (id, data) => {
+    if (!game || !online || !data) return
+    if (data.feet && validPoint(data.feet) && validPoint(data.eye) && Number.isFinite(data.yaw)) {
+      const old = players.get(id)
+      players.set(id, { feet: data.feet, eye: data.eye, yaw: data.yaw, at: performance.now(),
+        from: old?.feet || data.feet, color: old?.color || [0x57dbcd,0xffb555,0xc694fc,0x68abff][players.size % 4] })
+      if (!old) status()
+    } else if (hosting) {
+      if (Number.isInteger(data.sync) && data.sync >= 0 && data.sync <= log.length) {
+        for (let i = data.sync; i < log.length; i += 512) room.send(id, { start: i, edits: log.slice(i,i+512) })
+        room.send(id, { ...state(true), ready: true, count: log.length })
+      } else if (data.op && cell(data.p)) {
+        const player = players.get(id)
+        if (player && Math.hypot(...data.p.map((n,i) => n-player.eye[i])) < 27) command(data.op, data.p, data.a, data.b)
+      }
+    } else if (id === host) {
+      if (Array.isArray(data.edits) && data.start === offset && data.edits.every(validEdit)) {
+        for (const e of data.edits) {
+          world.edits.push(e)
+          if (synced && e[3]) game.burst(e.slice(0,3), game.now, true)
+        }
+        offset += data.edits.length
+      }
+      if (data.ready && offset === data.count) {
+        synced = true
+        status()
+      }
+      if (synced) receiveState(data)
+    }
+  })
+  function update (eye, feet, yaw) {
+    local = { eye, feet }
+    const now = performance.now()
+    if (!online || now < next || !synced) return
+    next = now + 100
+    room.broadcast({ eye: Array.from(eye), feet: Array.from(feet), yaw })
+    if (hosting && players.size) {
+      const data = state(false)
+      const key = JSON.stringify([data.charges,data.flames])
+      if (key !== lastState || data.water) room.broadcast(data)
+      lastState = key
+      version = game.liquids.version
+    }
+  }
+  function attach (terrain, blast) {
+    world = terrain
+    game = blast
+    game.coop = { hosting, players, command, seat }
+    if (hosting) world.record = record
+    sync()
+  }
+  return { seed: room.info.seed, attach, update, close, hosting,
+    get label () { return badge.textContent } }
+}

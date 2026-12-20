@@ -13,17 +13,33 @@ export default async function makeScene (gl) {
   const sky = await makeSky(gl, '../imgs/blue-sky.webp')
   const game = new URLSearchParams(location.search).has('hunt') ? makeHunt() : null
   const playground = !game && new URLSearchParams(location.search).has('blast')
-  const world = await makeWorld(gl, !!game, playground)
+  const params = new URLSearchParams(location.search)
+  const seed = params.get('seed') || 'craft'
+  let coop
+  if (playground && params.has('coop')) {
+    try {
+      const { connect } = await import('./coop.js')
+      coop = await connect(params.get('coop'), seed)
+    } catch {
+      const badge = document.querySelector('#players')
+      badge.hidden = false
+      badge.textContent = 'Could not join · Solo · Home'
+    }
+  }
+  const world = await makeWorld(gl, !!game, playground, coop?.seed || seed)
   const audio = playground ? effects() : null
   const blast = playground && makeBlast(world, audio.play)
+  coop?.attach(world, blast)
   const view = playground && makeBlastView(gl, blast, world.blocks)
   const combat = playground && makeCombatView(gl, blast)
   const mobs = playground && makeMobView(gl, blast)
   const liquids = playground && makeLiquidView(gl, blast)
   const hunt = game && makeHuntView(gl, game)
   return {
-    game, blast, unlockAudio: audio?.unlock,
-    update (eye, feet, replay, action, now = performance.now()) {
+    game, blast, coop, unlockAudio: audio?.unlock,
+    update (eye, feet, replay, action, now = performance.now(), yaw = 0) {
+      coop?.update(eye, feet, yaw)
+      if (coop && action?.reset) action = null
       if (blast && action?.reset) {
         blast.rebuild()
         return true
@@ -57,6 +73,7 @@ export default async function makeScene (gl) {
       hunt?.draw(viewProjection, positions)
     },
     dispose () {
+      coop?.close()
       if (view) {
         combat.dispose()
         mobs.dispose()

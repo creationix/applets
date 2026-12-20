@@ -93,7 +93,7 @@ export function makeBlast (world, sound = () => {}) {
     liquids.columnReady(x,z)
     fire.columnReady(x,z,game.now ?? now)
   }
-  const game = { columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
+  const game = { apply, burst, columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
   let lastMine = null, interacting = false
   function reset () {
     interacting = false
@@ -157,6 +157,34 @@ export function makeBlast (world, sound = () => {}) {
   function occupied (x, y, z) {
     return world.solid(x, y, z) || charges.some(c => !c.sweep && c.p[0] === x && c.p[1] === y && c.p[2] === z)
   }
+  // Only the host runs chain reactions, fire and fluid simulation.
+  function apply (op, p, a, b) {
+    const [x,y,z] = p
+    if (op === 'mine') {
+      fire.remove(x,y,z)
+      world.edits.push([...p,0])
+    } else if (op === 'drain') liquids.remove(x,y,z)
+    else if (op === 'light') {
+      const charge = chargeAt(p)
+      if (charge && !Number.isFinite(charge.due)) {
+        charge.due = game.now + 850
+        sound('fuse')
+      }
+    } else if (op === 'fire') {
+      if (fire.ignite(...p, game.now, a)) sound('fuse')
+    } else if (!occupied(x,y,z)) {
+      if (op === 'plant' && charges.length < 32) charges.push({ p, due: Infinity })
+      if (op === 'pour') liquids.pour(x,y,z,a)
+      if (op === 'place') {
+        liquids.remove(x,y,z)
+        world.place(x,y,z,a,b)
+      }
+    }
+  }
+  function command (...args) {
+    if (game.coop) game.coop.command(...args)
+    else apply(...args)
+  }
   function toss (item, origin, direction, now) {
     const p = Array.from(origin, n => n - 0.5)
     const velocity = Array.from(direction, n => n * 5)
@@ -190,28 +218,30 @@ export function makeBlast (world, sound = () => {}) {
     }
     while (fragments.length && now - fragments[0].born > 1400) fragments.shift()
     while (debris.length && now - debris[0].born > 1100) debris.shift()
-    // Advance all crates before testing blast distances, regardless of list order.
-    for (const charge of charges) advance(charge, now)
-    for (let i = charges.length - 1; i >= 0; i--) {
-      const { p, due } = charges[i]
-      if (due > now) continue
-      charges.splice(i, 1)
-      const center = p.map(Math.round)
-      world.edits.push([...center, blastRadius])
-      mobs.frighten(center, now)
-      fire.blast(center, blastRadius, now)
-      burst(p, now, true)
-      for (const other of charges) {
-        const gap = distance(p, other.p)
-        if (other.due <= now || gap > ignitionRadius) continue
-        other.due = Math.min(other.due, now + 1200)
-        if (gap <= blastRadius) launch(other, p, gap, now, world.solid)
+    if (!game.coop || game.coop.hosting) {
+      // Advance all crates before testing blast distances, regardless of list order.
+      for (const charge of charges) advance(charge, now)
+      for (let i = charges.length - 1; i >= 0; i--) {
+        const { p, due } = charges[i]
+        if (due > now) continue
+        charges.splice(i, 1)
+        const center = p.map(Math.round)
+        world.edits.push([...center, blastRadius])
+        mobs.frighten(center, now)
+        fire.blast(center, blastRadius, now)
+        burst(p, now, true)
+        for (const other of charges) {
+          const gap = distance(p, other.p)
+          if (other.due <= now || gap > ignitionRadius) continue
+          other.due = Math.min(other.due, now + 1200)
+          if (gap <= blastRadius) launch(other, p, gap, now, world.solid)
+        }
+        if (game.mining && distance(p, game.mining.p) <= blastRadius) game.mining = null
       }
-      if (game.mining && distance(p, game.mining.p) <= blastRadius) game.mining = null
+      liquids.update(now, fire, feet, eye)
+      fire.update(now)
     }
-    liquids.update(now, fire, feet, eye)
-    fire.update(now)
-    if (world.columns && eye) mobs.update(now, eye, materials[input?.material]?.name === 'Grass', feet)
+    if (!game.coop && world.columns && eye) mobs.update(now, eye, materials[input?.material]?.name === 'Grass', feet)
     if (mobs.stats.respawn) {
       game.mining = game.target = null
       return
@@ -219,11 +249,10 @@ export function makeBlast (world, sound = () => {}) {
     if (game.mining && now - game.mining.start >= game.mining.duration) {
       const { p } = game.mining
       lastMine = p
-      if (game.mining.source) liquids.remove(...p)
+      if (game.mining.source) command('drain', p)
       else {
         gear.mine(game.mining.kind, now)
-        fire.remove(...p)
-        world.edits.push([...p, 0])
+        command('mine', p)
       }
       burst(p, now, false)
       game.mining = null
@@ -270,15 +299,14 @@ export function makeBlast (world, sound = () => {}) {
       const { kind, liquid } = materials[input.material]
       if (liquid) {
         if (input.build) {
-          liquids.pour(x,y,z,liquid)
+          command('pour', near, liquid)
           sound('hit')
         } else game.preview = { p: near, liquid }
         return
       }
       const rotation = orientation(p, near, eye, kind)
       if (input.build) {
-        liquids.remove(x,y,z)
-        world.place(x, y, z, kind, rotation)
+        command('place', near, kind, rotation)
         sound('hit')
       } else game.preview = { p: near, kind, rotation }
       return
@@ -286,19 +314,16 @@ export function makeBlast (world, sound = () => {}) {
     if (!mine && !plant && !ignite) return
     if (plant) {
       if (charges.length < 32 && near[1] >= 1 && near[1] < 32 && !occupied(...near)) {
-        charges.push({ p: near, due: Infinity })
+        command('plant', near)
         sound('hit')
       }
       return
     }
     const charge = chargeAt(p)
     if (charge) {
-      if (!Number.isFinite(charge.due)) {
-        charge.due = now + 850
-        sound('fuse')
-      }
+      command('light', p)
     } else if (ignite) {
-      if (fire.ignite(...p, now, near)) sound('fuse')
+      command('fire', p, near)
     } else if ((!lastMine || !same(lastMine, p)) && p[1] > 0 && p[1] < 32) {
       game.mining = { p, start: now, source: liquids.source(...p), kind: world.kindAt?.(...p),
         duration: gear.equipped.has('pick') ? 150 : 300 }

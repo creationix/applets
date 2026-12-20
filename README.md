@@ -162,3 +162,21 @@ crafting, use left trigger/grip to choose and the right trigger to craft.
 
 Equipment activates automatically. Supplies and gear survive respawning.
 Rebuilding or reloading clears them.
+
+## Watching and building together
+
+Open /watch/ on a second device. Enter the Watch code or choose a nearby
+game. XR shares automatically until exit. Clear the nearby checkbox before
+entering VR for code-only sharing. On desktop use Share nearby from the
+Playground pause menu or the sharing links on the home page. Anyone with
+the code can watch. Only low-resolution game frames are sent, without
+sound, browser UI, camera or microphone. No frames are captured without
+a waiting viewer.
+
+For cooperative play, choose Build together on the home page. Host a
+Playground on screen or in VR and give friends the separate Play code.
+Anyone with that code can build and destroy. The host orders terrain edits
+and runs the simulation. Stay near the host for fire, fluids and TNT.
+This peaceful mode leaves out mobs, combat and world resets. Gear is
+personal. Pausing the host pauses simulation. Closing the host ends the
+world. Rooms have no permanent save.

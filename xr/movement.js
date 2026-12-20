@@ -1,7 +1,8 @@
 import { makePlayer } from '../libs/player.js'
 
 export function makeMovement (solid, game, blast) {
-  const player = blast ? makePlayer(solid, 8.5, 9, 20.5) : game ? makePlayer(solid, 16.5, 9, 25) : makePlayer(solid, 8.5, 9, 14.5)
+  const seat = blast?.coop?.seat || 0
+  const player = blast ? makePlayer(solid, 8.5 + (seat % 4)*1.5, 9, 20.5 + Math.floor(seat/4)) : game ? makePlayer(solid, 16.5, 9, 25) : makePlayer(solid, 8.5, 9, 14.5)
   const offset = new Float64Array(3)
   let lastX, lastZ, lastTime
   let running = false

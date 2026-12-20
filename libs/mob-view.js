@@ -32,7 +32,7 @@ export function makeMobView (gl, game) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
   const vao = gl.createVertexArray()
   const buffer = gl.createBuffer()
-  const data = new Float32Array((mobLimit * 36 + 32 * 7) * 11)
+  const data = new Float32Array((mobLimit * 36 + 32 * 7 + (game.coop ? 32 * 9 : 0)) * 11)
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
@@ -116,6 +116,28 @@ export function makeMobView (gl, game) {
   }
   function draw (vp, { eyePos }) {
     n = 0
+    if (game.coop) {
+      const now = performance.now()
+      for (const { feet, from, eye, yaw, color, at } of game.coop.players.values()) {
+        const t = Math.min(1, (now-at)/100)
+        x = from[0] + (feet[0]-from[0])*t - eyePos[0]
+        y = from[1] + (feet[1]-from[1])*t - eyePos[1]
+        z = from[2] + (feet[2]-from[2])*t - eyePos[2]
+        if (Math.hypot(x,z) > 48 || (Math.hypot(x,z) < .45 && Math.abs(eye[1]-eyePos[1]) < .6)) continue
+        c = Math.cos(yaw)
+        s = Math.sin(yaw)
+        const head = Math.max(.65, eye[1]-feet[1])
+        const step = Math.sin(now*.013)*Math.min(.15,Math.hypot(feet[0]-from[0],feet[2]-from[2]))
+        box(0,head,0,.52,.47,.5,color)
+        box(0,head,.25,.45,.18,.05,0x132639)
+        box(0,head*.62,0,.5,head*.47,.34,color)
+        for (const side of [-1,1]) {
+          box(side*.12,head,.28,.065,.08,.03,0xffffff)
+          box(side*.34,head*.61,-side*step,.17,head*.37,.22,color)
+          box(side*.13,head*.20,side*step,.22,head*.4,.25,0x284463)
+        }
+      }
+    }
     for (const m of game.mobs.animals) {
       x = m.p[0] - eyePos[0]
       y = m.p[1] - eyePos[1]

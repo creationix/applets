@@ -160,6 +160,10 @@ export function controls (canvas, scene, drag) {
   })
   const resume = pause.querySelector('#resume')
   const restart = pause.querySelector('#restart')
+  if (scene.coop) {
+    restart.style.display = 'none'
+    rebuild.style.display = 'none'
+  }
   const locked = () => document.pointerLockElement === canvas
   let desktop = matchMedia('(pointer:fine)').matches
   let fallback = !canvas.requestPointerLock

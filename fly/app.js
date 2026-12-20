@@ -251,7 +251,8 @@ makeScene(gl).then(scene => {
 
   let time = performance.now(), playTime = time
 
-  const spawn = () => playground ? makePlayer(scene.solid, 14.5, 13.5 - 1.62, 23.5)
+  const seat = scene.blast?.coop?.seat || 0
+  const spawn = () => playground ? makePlayer(scene.solid, 14.5 - (seat % 4)*2, 13.5 - 1.62, 23.5 - Math.floor(seat/4))
     : makePlayer(scene.solid, 16.5, hunt ? 9 : 16 - 1.62, 25)
   let player = spawn()
 
@@ -301,7 +302,7 @@ makeScene(gl).then(scene => {
     mat4.multiply(V, P, mat4.invert(V, V))
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     const action = playground && playground(pad, player.eye, Q, width / height, now)
-    if (scene.update(player.eye, player.feet, replay, action, playTime)) {
+    if (scene.update(player.eye, player.feet, replay, action, playTime, ry + Math.PI)) {
       player = spawn()
       if (playground) flying = true
       move.rotateY = playground ? 37 : 25
