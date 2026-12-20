@@ -5,6 +5,7 @@ import { action, identity, choosePlayer, rememberPlayer, appearance, colors, col
 updateWhenIdle()
 showVersion()
 const $ = selector => document.querySelector(selector)
+const nativePad = /CraftPad/.test(navigator.userAgent)
 const account = $('#account'), editor = $('#editor'), panel = $('#friend-panel')
 let linked = false
 let owner, active, creating, saved, draft, turn = .38, render = () => {}
@@ -322,7 +323,7 @@ $('#redeem').onsubmit = async event => {
   if (submit.disabled) return
   submit.disabled = true
   try {
-    const label = $('#device-label').value.trim() || (document.body.classList.contains('tv') ? 'Android TV' : 'Guest device')
+    const label = $('#device-label').value.trim() || (document.body.classList.contains('tv') ? 'Android TV' : nativePad ? 'iPad' : 'Guest device')
     await action('link-device',{code,label})
     location.reload()
   } catch (error) { report(error); submit.disabled = false }
@@ -337,10 +338,18 @@ async function init () {
   if (owner) linkDevice.textContent='Create login code'
   if (linked) {
     $('#customize').hidden=$('#add-player').hidden=true
+    $('#party p').textContent='Choose a family player. Create or edit players on a fully signed-in device.'
     $('#friend-panel p').textContent='Manage friends on your original signed-in device.'
     $('#generate').hidden=$('#pair').hidden=true
   }
-  if (!owner && document.body.classList.contains('tv')) {
+  if (nativePad) {
+    const back = document.createElement('a')
+    back.href='/ipad-menu'
+    back.textContent='Main menu'
+    $('header').prepend(back)
+    $('#install-bar').hidden=true
+  }
+  if (!owner && (nativePad || document.body.classList.contains('tv'))) {
     account.hidden=true
     if (!me.offline) {
       $('#account-note').textContent='On a signed-in phone or laptop choose Create login code. You can also join or watch by game code below.'
@@ -372,7 +381,7 @@ async function init () {
   if (owner) {
     account.textContent='Sign out'
     $('#identity').textContent=linked ? 'Guest device' : 'Signed in with Revision'
-    $('#account-note').textContent=linked ? 'Guest access · Choose a player to play or watch. Manage profiles and friends from a full login.' : 'Your players and outfits sync with Revision. Solo worlds, gear and progress stay on this device.'
+    $('#account-note').textContent=linked ? 'Guest device · Choose a family player. Edit profiles and manage devices and friends from a full login.' : 'Your players and outfits sync with Revision. Solo worlds, gear and progress stay on this device.'
     if (me.choices) showPlayers(me.choices)
     $('#live').hidden=false
     refresh()

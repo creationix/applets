@@ -7,25 +7,15 @@ main{width:min(90vw,420px)}h1{font-size:58px;margin:0}p{font-size:17px;color:#bf
 a{display:block;color:white;background:#253a50;padding:16px;margin:14px;border-radius:10px;text-decoration:none;font-weight:700}
 a:first-of-type{background:#a6f6c2;color:#102f24}a:focus{outline:4px solid #ffce55;outline-offset:3px}
 </style>
-<main><h1>Craft</h1><p>Offline play · Saved on this device</p>
-<a autofocus href="game.html?blast">Playground</a>
+<main><h1>Craft</h1>
+<a autofocus href="https://craft.revision.site/app/">Family Games</a>
+<p>Use a login code to play or watch together.</p>
+<a href="game.html?blast">Play Solo</a>
 <a href="game.html?hunt">Star Hunt</a>
 <a href="game.html?free">Free flight</a>
-<a href="https://craft.revision.site/app/">Online lobby ↗</a>
-<p>Sign in and join friends online. Online saves are separate.</p>
+<p>Solo games work offline. Online saves are separate.</p>
+<a style="font-size:16px;padding:10px" href="https://craft.revision.site/app/?browser">Open in Safari for full sign-in ↗</a>
 </main>
 <script>
-window.tvButton=(i,down)=>{
- if(!down)return
- const list=[...document.links], n=list.indexOf(document.activeElement)
- if(i===0) (list[n]||list[0]).click()
- if(i===12||i===13)list[(n+(i===12?-1:1)+list.length)%list.length].focus()
-}
-let stick = 0
-window.tvAxes=axes=>{
- const next=Math.abs(axes[1])>.6?Math.sign(axes[1]):0
- if(next && next!==stick) window.tvButton(next>0?13:12,true)
- stick=next
-}
 document.links[0].focus()
 </script></html>

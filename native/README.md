@@ -25,4 +25,5 @@ or pauses gameplay. Back exits watching or closes a menu. Right stick orbits
 the host while watching in 3D, and R3 resets the camera.
 
 On iPad, choose a mode from the main menu and tap Pause while playing to
-return. The iPad online lobby opens in a browser.
+return. Family Games opens in WKWebView and accepts guest login codes.
+The Safari shortcut keeps full sign-in and existing browser saves accessible.
