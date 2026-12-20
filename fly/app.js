@@ -73,11 +73,12 @@ makeScene(gl).then(scene => {
   badge.onclick = toggle.onclick = toggleSharing
   if (new URLSearchParams(location.search).has('share')) toggleSharing()
   const hunt = scene.game
+  const resume = scene.state?.resume
   const playground = scene.blast && controls(canvas, scene, onDrag)
   const follow = followCamera(scene.solid)
   let face = facing()
   const camera = document.querySelector('#camera')
-  let third = !new URLSearchParams(location.search).has('first')
+  let third = resume?.desktop?.third ?? !new URLSearchParams(location.search).has('first')
   function switchView () {
     third = !third
     camera.setAttribute('aria-pressed', String(third))
@@ -89,7 +90,7 @@ makeScene(gl).then(scene => {
     camera.blur()
   }
   const survival = () => !!scene.blast?.gear?.survival
-  let flying = !hunt && !survival()
+  let flying = !hunt && !survival() && (resume?.flying ?? true)
   let groundedMode = survival()
   let replay = false
   if (hunt) document.body.classList.add('hunting')
@@ -113,8 +114,8 @@ makeScene(gl).then(scene => {
     get z() { return move.KeyW - move.KeyS + move.joyY },
     get x() { return move.KeyA - move.KeyD - move.joyX },
     get y() { return Number(!!(move.ShiftLeft || move.ShiftRight)) - move.Space - move.joyZ },
-    rotateY: playground ? 37 : 25,
-    rotateX: playground ? -21 : -12
+    rotateY: resume?.desktop?.yaw ?? (playground ? 37 : 25),
+    rotateX: resume?.desktop?.pitch ?? (playground ? -21 : -12)
   }
 
   const keys = Object.keys(move).filter(key => /^(Key|Shift|Control|Space)/.test(key))
@@ -277,7 +278,12 @@ makeScene(gl).then(scene => {
   const seat = scene.blast?.coop?.seat || 0
   const spawn = () => playground ? makePlayer(scene.solid, 14.5 - (seat % 4)*2, 13.5 - 1.62, 23.5 - Math.floor(seat/4))
     : makePlayer(scene.solid, 16.5, hunt ? 9 : 16 - 1.62, 25)
-  let player = spawn()
+  let player = resume ? makePlayer(scene.solid,...resume.feet,resume.velocity) : spawn()
+  if (scene.state) scene.state.capture = () => ({
+    feet:player.feet, velocity:player.velocity, flying,
+    desktop:{ yaw:move.rotateY, pitch:move.rotateX, third, ...playground.selection() },
+    xr:resume?.xr
+  })
 
   const T = vec3.create()
   const Q = quat.create()

@@ -273,7 +273,16 @@ export function controls (canvas, scene, drag) {
     if (digit) selectItem(Number(digit[1]) - 1)
     if (e.code === 'KeyQ') drop = true
   })
-  select('mine')
+  const saved = scene.state?.resume?.desktop
+  if (saved?.slots) slots.forEach((slot,i) => {
+    const index = materials.findIndex(m=>m.name===saved.slots[i])
+    if (index>=0) assign(slot,index)
+  })
+  selectItem(quickbar[saved?.item] ? saved.item : 0)
+  read.selection = () => ({
+    item:tool==='build' ? tools.length+active : tools.findIndex(button=>button.id===tool),
+    slots:slots.map(s=>materials[s.material].name)
+  })
   for (const button of tools) button.onclick = () => select(button.id)
   canvas.oncontextmenu = e => e.preventDefault()
   function point (e) {

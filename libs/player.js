@@ -37,13 +37,13 @@ export function makeSweep (solid, position, low, high) {
   }
 }
 
-export function makePlayer (solid, x, y, z) {
+export function makePlayer (solid, x, y, z, initialVelocity = 0) {
   const feet = [x, y, z]
   const eye = new Float64Array([x, y + 1.62, z])
   const low = [-radius, 0, -radius]
   const high = [radius, 1.62 + headroom, radius]
   const sweep = makeSweep(solid, feet, low, high)
-  let velocity = 0
+  let velocity = initialVelocity
   let grace = 0
   let buffered = 0
   let jumpHeld = false
@@ -133,5 +133,5 @@ export function makePlayer (solid, x, y, z) {
     eye[2] = feet[2]
     return landing
   }
-  return { eye, feet, move, queueJump }
+  return { eye, feet, move, queueJump, get velocity () { return velocity } }
 }

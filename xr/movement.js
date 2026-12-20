@@ -1,17 +1,21 @@
 import { makePlayer } from '../libs/player.js'
 
-export function makeMovement (solid, game, blast) {
+export function makeMovement (solid, game, blast, resume) {
   const seat = blast?.coop?.seat || 0
-  const player = blast ? makePlayer(solid, 8.5 + (seat % 4)*1.5, 9, 20.5 + Math.floor(seat/4)) : game ? makePlayer(solid, 16.5, 9, 25) : makePlayer(solid, 8.5, 9, 14.5)
+  const player = resume ? makePlayer(solid,...resume.feet,resume.velocity) : blast ? makePlayer(solid, 8.5 + (seat % 4)*1.5, 9, 20.5 + Math.floor(seat/4)) : game ? makePlayer(solid, 16.5, 9, 25) : makePlayer(solid, 8.5, 9, 14.5)
   const offset = new Float64Array(3)
   let lastX, lastZ, lastTime
-  let running = false
+  let running = !!resume?.xr?.running
   let stickHeld = false
 
   let held = false
-  let turning = false, flying = false, lastTap = -Infinity
-  let cos = 1, sin = 0
-  movement.yaw = 0
+  let turning = false, flying = !!resume?.flying && !blast?.gear?.survival, lastTap = -Infinity
+  movement.yaw = resume?.xr?.yaw ?? 0
+  let cos = Math.cos(movement.yaw), sin = Math.sin(movement.yaw)
+  movement.snapshot = () => ({
+    feet:player.feet,velocity:player.velocity,flying,
+    xr:{yaw:movement.yaw,running,selected:blast.gear.selected}
+  })
   // Rotate tracked points around the viewer, including each eye's stereo offset.
   movement.point = (out, m) => {
     const x = m[12] - lastX, z = m[14] - lastZ

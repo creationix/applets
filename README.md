@@ -110,14 +110,14 @@ temporary immunity can save your hearts while the ground still explodes.
 The Playground saves buildings, mined blocks, craters and fluid sources
 automatically in this browser for each seed, shared between Fly and XR.
 Rebuild erases this seed's solo save. Clearing site data removes local builds.
-The mode, collected blocks, gems and equipped gear persist. Loose drops,
-lit or placed TNT, active flames, creatures and player position are temporary.
+The game saves your position, velocity, flight, view, hotbar, health, burn
+and breath timers, time of day, mode, collected blocks, gems and equipped
+gear. Loose drops, lit or placed TNT, world flames and creatures are temporary.
 
 Scroll the mouse wheel to cycle through all nine hotbar items.
 Keys 1–3 select Mine, TNT and Fire. Keys 4–9 select six build slots.
 Tap a selected slot again or press E on the keyboard to replace its block
-from the palette of 50 materials. Each slot keeps its choice
-until you reload. Right-click or tap a face to add a block there. The outline shows
+from the palette of 50 materials. Each slot remembers its choice. Right-click or tap a face to add a block there. The outline shows
 where it will go. The bottom rests against the clicked face, so clicking
 a wall mounts a barrel sideways. Furnaces and benches turn toward the camera
 in quarter turns around that face. Stack walls, add glass windows, then fly up to lay a roof.
@@ -205,7 +205,7 @@ take three. TNT blasts and lava can also defeat them.
 Walk over the floating gems to collect them. Each gem restores one missing
 heart. Hoppers drop one gem and rams drop two. After losing all five hearts,
 you return to the cottage with five seconds of protection. Your buildings
-and gem count survive. Reloading returns you to spawn.
+and gem count survive. Reloading resumes where you left off.
 
 
 Lost hearts darken the edges of the view. Taking damage or standing near

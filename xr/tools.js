@@ -1,10 +1,10 @@
 import { choices } from '../libs/gear.js'
 import { materials } from '../libs/materials.js'
 
-export function makeTools (gear) {
+export function makeTools (gear, selected) {
   // TNT and fire precede the shared building palette.
   const items = ['TNT', 'Fire', ...materials.map(m => m.name)]
-  let slot = 0, cycling = 0, menuHeld = false, useHeld = false, mineHeld = false
+  let slot = Math.max(0,items.indexOf(selected)), cycling = 0, menuHeld = false, useHeld = false, mineHeld = false
   let pickHeld = false, blocked = false, resetStart
   gear.selected = items[slot]
   function select (index) {

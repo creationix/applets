@@ -1,3 +1,4 @@
+import { checkpoint } from './checkpoint.js'
 import { buildSave } from './build-save.js'
 import { makeDay } from './day.js'
 import { makeFeedback } from './feedback.js'
@@ -23,7 +24,7 @@ export default async function makeScene (gl) {
   const playground = !game && new URLSearchParams(location.search).has('blast')
   const params = new URLSearchParams(location.search)
   const hour = Number(params.get('hour') ?? 8)
-  const day = makeDay(hour >= 0 && hour < 24 ? hour : 8)
+  let day = makeDay(hour >= 0 && hour < 24 ? hour : 8)
   const seed = params.get('seed') || 'craft'
   let coop
   if (playground && params.has('coop')) {
@@ -39,11 +40,13 @@ export default async function makeScene (gl) {
   const world = await makeWorld(gl, !!game, playground, coop?.seed || seed)
   const audio = playground ? effects() : null
   const blast = playground && makeBlast(world, audio.play)
+  let state, warned = false
   function saveFailed () {
-    world.save = world.sourceChanged = null
+    if (warned) return
+    warned = true
     const warning = document.createElement('div')
     warning.style.cssText = 'position:fixed;top:0;left:0;z-index:150;background:#712;color:white;padding:8px'
-    warning.textContent = 'Build saving unavailable. Check browser storage before leaving.'
+    warning.textContent = 'Some changes cannot be saved. Check browser storage before leaving.'
     document.body.append(warning)
   }
   if (playground && (!params.has('coop') || coop?.hosting)) {
@@ -52,7 +55,12 @@ export default async function makeScene (gl) {
   }
   if (playground) {
     const role = !coop ? 'solo' : coop.hosting ? 'host' : 'guest'
-    const key = 'craft.pack.1.' + JSON.stringify([coop?.seed || seed,role])
+    const suffix = JSON.stringify([coop?.seed || seed,role])
+    const key = 'craft.pack.1.' + suffix
+    try {
+      state = checkpoint(localStorage,'craft.player.1.'+suffix,blast,saveFailed)
+      if (!params.has('hour') && Number.isFinite(state.resume?.hour)) day = makeDay(state.resume.hour)
+    } catch { saveFailed() }
     try {
       blast.gear.bind(JSON.parse(localStorage.getItem(key)), data => {
         try { localStorage.setItem(key,JSON.stringify(data)) }
@@ -68,7 +76,7 @@ export default async function makeScene (gl) {
   const feedback = (blast || game) && makeFeedback(gl, blast, game)
   const hunt = game && makeHuntView(gl, game)
   return {
-    game, blast, coop, feedback, unlockAudio: audio?.unlock,
+    game, blast, coop, feedback, state, unlockAudio: audio?.unlock,
     update (eye, feet, replay, action, now = performance.now(), yaw = 0, hands, landing) {
       day.update(now, coop?.hostHour)
       coop?.update(eye, feet, yaw, hands, !!(action?.mine || action?.build), day.hour)
@@ -76,11 +84,16 @@ export default async function makeScene (gl) {
       if (coop && action?.reset) action = null
       if (blast && action?.reset) {
         try { world.save?.reset() } catch { saveFailed() }
+        state?.reset()
+        day = makeDay(hour>=0 && hour<24 ? hour : 8)
         blast.rebuild()
         return true
       }
+      const ready = state && world.loaded(feet[0],feet[2])
+      if (ready) state.start(now)
       if (blast) blast.update(now, action, feet, eye, landing)
-      try { world.save?.flush() } catch { saveFailed() }
+      if (ready) state.tick(now,day.hour)
+      try { world.save?.flush() } catch { world.save = world.sourceChanged = null; saveFailed() }
       world.update(eye, blast?.scatter, blast?.columnReady, blast?.liquids?.columnGone)
       if (blast) {
         const stats = blast.mobs.stats
@@ -110,6 +123,7 @@ export default async function makeScene (gl) {
       hunt?.draw(viewProjection, positions)
     },
     dispose () {
+      state?.dispose()
       coop?.close()
       if (feedback) feedback.dispose()
       mobs.dispose()

@@ -96,8 +96,10 @@ async function onSessionStarted (session) {
   stream = share(true, document.querySelector('#nearby').checked, text => { roomText = text })
   previousFrame = undefined
   playTime = 0
-  tools = scene.blast && makeTools(scene.blast.gear)
-  movement = makeMovement(scene.solid, scene.game, scene.blast)
+  const saved = scene.state?.resume
+  tools = scene.blast && makeTools(scene.blast.gear,saved?.xr?.selected)
+  movement = makeMovement(scene.solid, scene.game, scene.blast,saved)
+  if (scene.state) scene.state.capture = () => ({...movement.snapshot(),desktop:saved?.desktop})
   if (scene.blast) session.addEventListener('selectstart', scene.unlockAudio)
 
   // Get a reference space, which is required for querying poses. In this
