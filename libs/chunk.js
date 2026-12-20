@@ -1,3 +1,4 @@
+import { makeFlowers } from './flowers.js'
 import { radius } from './world.js'
 import {
   createArrayTexture,
@@ -11,12 +12,14 @@ const vert = `#version 300 es
 
   uniform mat4 viewProjection;
   uniform vec3 offset;
+  uniform float cameraY;
 
   in vec4 data;
 
   out vec3 uv;
   out vec3 normal;
   out vec3 position;
+  out float elevation;
   out float ao;
   flat out int glassEdges;
 
@@ -28,6 +31,7 @@ const vert = `#version 300 es
     int ns = 1-(ni & 1)*2;
     uv = vec3((meta >> 11) & 31, (meta >> 6) & 31, meta & 63);
     normal = (ni&4)==4 ? vec3(0,0,ns) : (ni&2)==2 ? vec3(0,ns,0) : vec3(ns,0,0);
+    elevation = data.y + offset.y + cameraY;
     position = data.xyz + offset;
     ao = 0.35 + 0.65 * float((meta >> 19) & 3) / 3.0;
     glassEdges = -1;
@@ -50,6 +54,7 @@ const frag = `#version 300 es
   in vec3 uv;
   in vec3 normal;
   in vec3 position;
+  in float elevation;
   in float ao;
   flat in int glassEdges;
 
@@ -77,6 +82,12 @@ const frag = `#version 300 es
     float fog = smoothstep(36.0, 68.0, length(position.xz));
     float nearby = 1. - smoothstep(1., 7., length(position));
     color *= mix(tint,vec3(1.,.89,.73),nearby * (1.-tint.g)*.67);
+    if (elevation < 8.) {
+      float depth = 1.-smoothstep(3.,8.,elevation);
+      color *= mix(vec3(1.),vec3(.39,.29,.32)+nearby*vec3(.72,.6,.46),depth);
+    }
+    if (uv.z == 37. && textureColor.g > .46) color = textureColor.rgb;
+    if (uv.z >= 38.) color = max(color,textureColor.rgb*.96);
     outColor = vec4(mix(color, haze, fog), 1.0);
   }
 `
@@ -103,6 +114,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
   const blocks = createArrayTexture(gl, 16, 16, 32, await img)
   const worker = new Worker(new URL('./terrain-worker.js', import.meta.url), { type: 'module' })
   const columns = new Map()
+  const fields = makeFlowers(gl,columns)
   const offset = new Float32Array(3)
   const light1Pos = new Float32Array(3)
   const light2Pos = new Float32Array(3)
@@ -127,6 +139,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     if (reset) {
       for (const column of columns.values()) release(column)
       columns.clear()
+      fields.refresh()
       pending = null
       more = true
     }
@@ -148,8 +161,10 @@ export default async function makeWorld (gl, hunting, playground, seed) {
           occupancy[(bx & 15) + (bz & 15) * 16] |= 1 << by
         }
       }
-      columns.set(id, { x, z, parts, occupancy, kinds, fuel, ground })
-      columnReady?.(x, z, performance.now(), pending.pond)
+      if ((pending.flowers.length || columns.get(id)?.flowers.length) &&
+          Math.abs(x-cx)<=3 && Math.abs(z-cz)<=3) fields.refresh()
+      columns.set(id, { x, z, parts, occupancy, kinds, fuel, ground, flowers: pending.flowers })
+      columnReady?.(x, z, performance.now(), pending.pond, pending.lava)
       if (pending.fragments) scatter(x, z, pending.fragments)
       pending = null
     }
@@ -157,6 +172,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     if (x !== cx || z !== cz) {
       cx = x
       cz = z
+      fields.refresh()
       more = true
       for (const [id, column] of columns) {
         if (Math.hypot(column.x - x, column.z - z) > radius + 1) {
@@ -184,6 +200,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
       light2Pos[i] = positions.light2Pos[i] - eyePos[i]
     }
     gl.useProgram(program)
+    gl.uniform1f(uniforms.cameraY.location, eyePos[1])
     setUniforms(gl, uniforms, { viewProjection, blocks, light1Pos, light2Pos, tint, haze: fog })
     const location = attributes.data.location
     gl.enableVertexAttribArray(location)
@@ -200,9 +217,11 @@ export default async function makeWorld (gl, hunting, playground, seed) {
         gl.drawArrays(gl.TRIANGLES, 0, part.count)
       }
     }
+    fields.draw(viewProjection, eyePos, tint, cx, cz)
   }
 
   function dispose () {
+    fields.dispose()
     worker.terminate()
     for (const column of columns.values()) release(column)
     gl.deleteProgram(program)

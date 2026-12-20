@@ -144,14 +144,19 @@ export function makeLiquids (world) {
     }
     if (sources.length) sleeping.set(cx + ',' + cz, sources)
   }
-  function columnReady (cx, cz, pond) {
-    if (pond) for (const slot of pond) {
+  function addSources (cx,cz,slots,type,level) {
+    if (!slots) return
+    for (const slot of slots) {
       const x = cx*16+(slot&15), z = cz*16+((slot>>4)&15), y = slot>>8
       if (!world.solid(x,y,z) && !drained.has(key(x,y,z)) && !get(x,y,z) && cells.size < liquidLimit) {
-        cells.set(key(x,y,z), {x,y,z,type:'water',level:7,source:true,natural:true})
+        cells.set(key(x,y,z), {x,y,z,type,level,source:true,natural:true})
         version++
       }
     }
+  }
+  function columnReady (cx, cz, pond, pool) {
+    addSources(cx,cz,pond,'water',water.range)
+    addSources(cx,cz,pool,'lava',lava.range)
     const id = cx + ',' + cz
     const sources = sleeping.get(id)
     if (sources) {

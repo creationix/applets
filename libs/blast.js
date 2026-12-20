@@ -89,8 +89,8 @@ export function makeBlast (world, sound = () => {}) {
   const mobs = makeMobs(world, liquids, occupied, reward, sound)
   const gear = mobs.gear
   const fire = makeFire(world, charges, sound, liquids)
-  function columnReady (x,z,now,pond) {
-    liquids.columnReady(x,z,pond)
+  function columnReady (x,z,now,pond,lava) {
+    liquids.columnReady(x,z,pond,lava)
     fire.columnReady(x,z,game.now ?? now)
   }
   const game = { apply, burst, columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }

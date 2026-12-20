@@ -53,7 +53,13 @@ export const blocks = {
   pumpkin: [PUMPKIN_SIDE, PUMPKIN_SIDE, PUMPKIN_TOP, PUMPKIN_TOP, PUMPKIN_SIDE, PUMPKIN_SIDE],
   stone: [STONE, STONE, STONE, STONE, STONE, STONE],
   strippedOak: [STRIPPED_OAK_LOG, STRIPPED_OAK_LOG, STRIPPED_OAK_END, STRIPPED_OAK_END, STRIPPED_OAK_LOG, STRIPPED_OAK_LOG],
-  leaves: [32, 32, 32, 32, 32, 32]
+  leaves: [32, 32, 32, 32, 32, 32],
+  snow: [33, 33, 33, 33, 33, 33],
+  basalt: [34, 34, 34, 34, 34, 34],
+  sand: [35, 35, 35, 35, 35, 35],
+  fir: [36, 36, 36, 36, 36, 36],
+  crystal: [37, 37, 37, 37, 37, 37],
+  treasure: [38, 38, 39, 39, 38, 38]
 }
 
 export const transLevel = {

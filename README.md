@@ -29,6 +29,21 @@ and voxel data beyond seven. A nearby block moves into adjacent air every
 200 ms when a suitable pair exists within 20 blocks of the camera.
 These edits disappear when their voxel data is evicted.
 
+### Exploring the landscape
+
+The seed shapes the forests, open plains, flower meadows and mountain
+ridges. The starter village has a patch of dense woods to the west, a
+flower meadow to the south and a snow-capped ridge to the northwest.
+Flowers are decorative and do not block movement. Snow, basalt, sand,
+fir foliage and crystal blocks are also in the building palette.
+
+In Playground follow the village path north to the timber arch marked
+with two cyan crystals (x=16, z=2). Descend the stone steps, walk around
+the lava lake and follow the crystals into the east passage. Mine the
+gold-trimmed chest to equip an upgrade or receive a gem if you already
+have them all. The mined chest stays gone until a rebuild or new world.
+Other districts also have caves, marked with the same arch.
+
 ## Player movement
 
 Use WASD to move and Ctrl to sprint. Press Space to jump or hold Shift to
@@ -77,7 +92,7 @@ Rebuild or reloading the page clears them.
 Scroll the mouse wheel to cycle through all nine hotbar items.
 Keys 1–3 select Mine, TNT and Fire. Keys 4–9 select six build slots.
 Tap a selected slot again or press E on the keyboard to replace its block
-from the palette of 18 unlimited materials. Each slot keeps its choice
+from the palette of 23 unlimited materials. Each slot keeps its choice
 until you reload. Right-click or tap a face to add a block there. The outline shows
 where it will go. The bottom rests against the clicked face, so clicking
 a wall mounts a barrel sideways. Furnaces and benches turn toward the camera

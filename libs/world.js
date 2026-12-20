@@ -2,7 +2,7 @@ import { blocks } from './blocks.js'
 import terrain, { index } from './chunk-data.js'
 
 const wood = new Set([
-  blocks.oakLog, blocks.strippedOak, blocks.oakPlanks, blocks.leaves,
+  blocks.oakLog, blocks.strippedOak, blocks.oakPlanks, blocks.leaves, blocks.fir,
   blocks.barrel, blocks.barrelOpen, blocks.bookshelf, blocks.craftingTable,
   blocks.loom, blocks.musicBox
 ].map(block => block.index + 1))
@@ -23,7 +23,9 @@ export function createWorld (seed, mesh) {
     let entry = columns.get(id)
     if (!entry) {
       const pond = withWater ? [] : undefined
-      entry = { x, z, data: generate(x, z, pond), pond, drawn: false }
+      const flowers = []
+      const lava = withWater ? [] : undefined
+      entry = { x, z, data: generate(x, z, pond, flowers, lava), flowers, pond, lava, drawn: false }
       const saved = changes.get(id)
       if (saved) for (const [slot, value] of saved) entry.data[slot] = value
       columns.set(id, entry)
@@ -167,6 +169,14 @@ export function createWorld (seed, mesh) {
       c = column(job.x, job.z)
     } else return null
     const pond = !c.drawn ? c.pond : undefined
+    const lava = !c.drawn ? c.lava : undefined
+    const flowers = []
+    for (let i=0; i<c.flowers.length; i+=2) {
+      const slot = c.flowers[i]
+      if (c.data[slot] >> 5 === blocks.grass.index+1 && !c.data[slot+256]) {
+        flowers.push(slot,c.flowers[i+1])
+      }
+    }
     c.drawn = true
     // One bit per voxel, shared lifetime with the matching rendered column.
     const occupancy = new Uint32Array(256)
@@ -190,6 +200,6 @@ export function createWorld (seed, mesh) {
     }
     const fragments = c.fragments
     c.fragments = null
-    return { x: c.x, z: c.z, pond, occupancy, kinds, fuel, ground, fragments, meshes: [build(c, 0), build(c, 16)], more: !!(dirty.size || queue.length) }
+    return { x: c.x, z: c.z, pond, lava, flowers, occupancy, kinds, fuel, ground, fragments, meshes: [build(c, 0), build(c, 16)], more: !!(dirty.size || queue.length) }
   }
 }

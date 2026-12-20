@@ -8,7 +8,7 @@ export const recipes = [
 ]
 const wood = new Set([blocks.oakLog, blocks.strippedOak, blocks.oakPlanks, blocks.bookshelf,
   blocks.craftingTable, blocks.barrel].map(b => b.index))
-const stone = new Set([blocks.stone, blocks.cobblestone, blocks.furnace, blocks.furnaceOn].map(b => b.index))
+const stone = new Set([blocks.stone, blocks.basalt, blocks.cobblestone, blocks.furnace, blocks.furnaceOn].map(b => b.index))
 export function makeGear (stats, sound) {
   const equipped = new Set()
   const gear = { equipped, stats, message: '', until: 0, ready: 0, open: false, cursor: 0,
@@ -25,6 +25,7 @@ export function makeGear (stats, sound) {
     gear.until = now + 1600
   }
   function mine (kind, now) {
+    if (kind === blocks.treasure.index) return loot(now)
     const resource = wood.has(kind) ? 'wood' : stone.has(kind) ? 'stone' : null
     if (!resource) return
     stats[resource]++

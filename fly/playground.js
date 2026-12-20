@@ -1,3 +1,4 @@
+import { tileIcon } from '../libs/tiles.js'
 import { workbench } from './workbench.js'
 import { materials } from '../libs/materials.js'
 import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
@@ -61,8 +62,8 @@ export function controls (canvas, scene, drag) {
     }
     const texture = faces[5]
     el.style.backgroundPosition = '0 ' + (100 * texture / 31) + '%'
-    el.style.backgroundImage = texture === 32 ? 'repeating-conic-gradient(#548443 0 25%,#3c7139 0 50%)' : ''
-    el.style.backgroundSize = texture === 32 ? '10px 10px' : ''
+    el.style.backgroundImage = texture >= 32 ? tileIcon(texture) : ''
+    el.style.backgroundSize = texture >= 32 ? '100% 100%' : ''
   }
   function selectSlot (index) {
     active = index

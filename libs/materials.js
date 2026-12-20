@@ -13,3 +13,8 @@ export const materials = [
 ].map(([name, faces]) => ({ name, faces, kind: faces.index }))
 
 materials.push({ name: 'Water', liquid: 'water' }, { name: 'Lava', liquid: 'lava' })
+
+for (const [name,faces] of [['Snow',blocks.snow],['Basalt',blocks.basalt],
+  ['Sand',blocks.sand],['Fir',blocks.fir],['Crystal',blocks.crystal]]) {
+  materials.push({ name, faces, kind: faces.index })
+}
