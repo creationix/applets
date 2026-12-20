@@ -83,7 +83,10 @@ export async function connect (code, seed) {
       charges: game.charges.map(q => [q.p, Number.isFinite(q.due) ? q.due - game.now : null, !!q.sweep]),
       flames: Array.from(game.flames.values(), f => [f.p, game.now - f.start, f.surface])
     }
-    if (full || version !== game.liquids.version) data.water = Array.from(game.liquids.cells.values())
+    if (full || version !== game.liquids.version) {
+      data.water = Array.from(game.liquids.cells.values()).filter(cell => !cell.natural)
+      data.drained = Array.from(game.liquids.drained)
+    }
     return data
   }
   function receiveState (data) {
@@ -98,8 +101,9 @@ export async function connect (code, seed) {
       if (cell(f?.[0]) && Number.isFinite(f[1])) game.flames.set(f[0].join(), { p: f[0], start: now-f[1], surface: validPoint(f[2]) ? f[2] : null })
     }
     if (Array.isArray(data.water)) {
-      game.liquids.reset()
+      game.liquids.replace(Array.isArray(data.drained) ? data.drained : [])
       for (const w of data.water.slice(0,3072)) {
+        if (game.liquids.cells.size >= 3072) break
         if (w && cell([w.x,w.y,w.z]) && Number.isFinite(w.level)) game.liquids.cells.set([w.x,w.y,w.z].join(), w)
       }
     }

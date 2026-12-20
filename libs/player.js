@@ -50,7 +50,7 @@ export function makePlayer (solid, x, y, z) {
   }
 
   // dx/dz include physical room movement. A numeric flight delta disables gravity.
-  function move (seconds, dx, dz, jump, flight = null, height = 1.62, sneak = false, current) {
+  function move (seconds, dx, dz, jump, flight = null, height = 1.62, sneak = false, current, swimming = false) {
     if (current) {
       dx += current[0] * seconds
       dz += current[2] * seconds
@@ -83,7 +83,10 @@ export function makePlayer (solid, x, y, z) {
       feet[2] += sweep(2, dz / steps)
       if (guard && sweep(1, -0.0001) !== 0) feet[2] = oldZ
       const previous = velocity
-      if (flight === null) velocity = Math.max(-32, velocity - gravity * dt)
+      if (flight === null) {
+        if (swimming && jump) velocity = Math.max(velocity - gravity*dt, 4.8)
+        else velocity = Math.max(swimming ? -2.4 : -32, velocity - gravity * dt)
+      }
       const requested = (flight === null ? (previous + velocity) * 0.5 * dt : flight / steps) +
         (current?.[1] || 0) * dt
       const dy = sweep(1, requested)

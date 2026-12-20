@@ -70,7 +70,7 @@ export function makeMovement (solid, game, blast) {
     const flight = flying ? (Number(jump) - Number(sneak)) * dt * 3 : null
     if (!game || game.phase === 'play') {
       player.move(dt, cos * dx + sin * dz, -sin * dx + cos * dz, jump, flight,
-        m[13] - (sneak && !flying ? 0.25 : 0), sneak && !flying, blast?.mobs?.stats.current)
+        m[13] - (sneak && !flying ? 0.25 : 0), sneak && !flying, blast?.mobs?.stats.current, blast?.mobs?.stats.swimming)
     }
     // Translation at the center of the head.
     for (let i = 0; i < 3; i++) offset[i] = player.eye[i] - m[i + 12]

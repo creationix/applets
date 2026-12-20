@@ -149,7 +149,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
         }
       }
       columns.set(id, { x, z, parts, occupancy, kinds, fuel, ground })
-      columnReady?.(x, z, performance.now())
+      columnReady?.(x, z, performance.now(), pending.pond)
       if (pending.fragments) scatter(x, z, pending.fragments)
       pending = null
     }

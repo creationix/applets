@@ -16,13 +16,14 @@ export function createWorld (seed, mesh) {
   const dirty = new Set()
   // Sparse playground edits survive streaming until Rebuild or page reload.
   const changes = new Map()
-  let cx, cz, queue
+  let cx, cz, queue, withWater
 
   function column (x, z) {
     const id = key(x, z)
     let entry = columns.get(id)
     if (!entry) {
-      entry = { x, z, data: generate(x, z), drawn: false }
+      const pond = withWater ? [] : undefined
+      entry = { x, z, data: generate(x, z, pond), pond, drawn: false }
       const saved = changes.get(id)
       if (saved) for (const [slot, value] of saved) entry.data[slot] = value
       columns.set(id, entry)
@@ -151,6 +152,7 @@ export function createWorld (seed, mesh) {
   }
 
   return function next (eye, chaos, hunting, edits, playground) {
+    withWater = playground
     const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
     if (x !== cx || z !== cz) center(x, z)
     if (edits) for (const edit of edits) editWorld(edit)
@@ -164,6 +166,7 @@ export function createWorld (seed, mesh) {
       queue.pop()
       c = column(job.x, job.z)
     } else return null
+    const pond = !c.drawn ? c.pond : undefined
     c.drawn = true
     // One bit per voxel, shared lifetime with the matching rendered column.
     const occupancy = new Uint32Array(256)
@@ -187,6 +190,6 @@ export function createWorld (seed, mesh) {
     }
     const fragments = c.fragments
     c.fragments = null
-    return { x: c.x, z: c.z, occupancy, kinds, fuel, ground, fragments, meshes: [build(c, 0), build(c, 16)], more: !!(dirty.size || queue.length) }
+    return { x: c.x, z: c.z, pond, occupancy, kinds, fuel, ground, fragments, meshes: [build(c, 0), build(c, 16)], more: !!(dirty.size || queue.length) }
   }
 }

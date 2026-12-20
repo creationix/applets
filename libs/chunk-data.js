@@ -69,10 +69,33 @@ export default function terrain (seed) {
     return Math.round(site.y + (ridge(x, z) - site.y) * t * t * (3 - 2 * t))
   }
 
-  return function generate (cx, cz) {
+  // Each district has a basin on the opposite side from its landmark.
+  // Pad the banks so a spring cannot immediately flood the valley below.
+  function pondsNear (left, back) {
+    const result = []
+    function add (x,z,y,r) {
+      if (x >= left-13 && x <= left+28 && z >= back-13 && z <= back+28) {
+        result.push({ x,z,y,r, stretch: .82 + random(x,z,85)*.17 })
+      }
+    }
+    add(21,21,8,4.25)
+    add(-9,-7,8,3.7)
+    const cx = Math.round(left/64), cz = Math.round(back/64)
+    for (let i=cx-1; i<=cx+1; i++) for (let j=cz-1; j<=cz+1; j++) {
+      if ((!i && !j) || random(i,j,80) > .68) continue
+      const x = i*64 + 8 + (random(i,j,1) < .5 ? 19 : -19)
+      const z = j*64 + 8 + (random(i,j,2) < .5 ? 19 : -19)
+      if (x >= -22 && x <= 47 && z >= -22 && z <= 52) continue
+      add(x,z,Math.max(5,Math.round(ridge(x,z))),3.1 + random(i,j,81)*1.3)
+    }
+    return result
+  }
+
+  return function generate (cx, cz, water) {
     const data = new Uint16Array(8192)
     const left = cx * 16
     const back = cz * 16
+    const ponds = water ? pondsNear(left, back) : []
     function put (x, y, z, value) {
       if (x >= left && x < left + 16 && z >= back && z < back + 16 && y >= 0 && y < 32) {
         data[index(x, y, z)] = value
@@ -81,7 +104,16 @@ export default function terrain (seed) {
     for (let z = back; z < back + 16; z++) {
       for (let x = left; x < left + 16; x++) {
         const site = landmark(x, z)
-        const h = height(x, z, site)
+        let h = height(x, z, site)
+        let depth = 0
+        for (const pond of ponds) {
+          const distance = Math.hypot((x-pond.x)*pond.stretch,z-pond.z)
+          if (distance >= 10) continue
+          const t = Math.max(0,(distance-5.5)/4.5)
+          depth = Math.min(4,Math.max(0,Math.ceil(pond.r-distance)))
+          h = Math.round(pond.y + (h-pond.y)*t*t*(3-2*t)) - depth
+          for (let y=h+1; y<=h+depth; y++) water.push(index(x,y,z))
+        }
         const a = x - site.x, b = z - site.z
         const u = site.turn === 1 ? -b : site.turn === 2 ? -a : site.turn === 3 ? b : a
         const v = site.turn === 1 ? a : site.turn === 2 ? -b : site.turn === 3 ? -a : b
@@ -90,7 +122,7 @@ export default function terrain (seed) {
           (Math.abs(z-27) <= 1 && x >= 1 && x <= 29))
         const path = lane || (site.type === 0 && v >= 3 && v < 14 && Math.abs(u - Math.round(Math.sin((v - 3) / 3))) <= 1)
         for (let y = 0; y <= h; y++) {
-          data[index(x, y, z)] = y < h - 2 ? stone : y < h || path ? dirt : grass
+          data[index(x, y, z)] = y < h - 2 ? stone : y < h || path || depth ? dirt : grass
         }
         if (Math.abs(u) <= 6 && Math.abs(v) <= 6) {
           const stack = (y, value) => put(x, site.y + y, z, value)
@@ -108,6 +140,7 @@ export default function terrain (seed) {
         const z = j * 8 + 1 + Math.floor(random(i, j, 6) * 6)
         const site = landmark(x, z)
         if (Math.hypot(x - 15, z - 22) < 10) continue
+        if (ponds.some(p => Math.hypot(x-p.x,z-p.z) < 10)) continue
         if (Math.hypot(x - site.x, z - site.z) < 12 || (Math.abs(x - site.x) < 5 && z > site.z && z < site.z + 18)) continue
         const h = height(x, z, site)
         const top = h + 5 + Math.floor(random(i, j, 7) * 4)

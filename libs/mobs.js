@@ -104,6 +104,9 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     gear.reset()
     stats.burning = 0
     stats.current = null
+    stats.air = 1
+    stats.airUntil = null
+    stats.swimming = false
     stats.hearts = maxHearts
     stats.gems = stats.immune = stats.respawn = stats.hit = stats.pickup = stats.swing = 0
     last = undefined

@@ -89,8 +89,8 @@ export function makeBlast (world, sound = () => {}) {
   const mobs = makeMobs(world, liquids, occupied, reward, sound)
   const gear = mobs.gear
   const fire = makeFire(world, charges, sound, liquids)
-  function columnReady (x,z,now) {
-    liquids.columnReady(x,z)
+  function columnReady (x,z,now,pond) {
+    liquids.columnReady(x,z,pond)
     fire.columnReady(x,z,game.now ?? now)
   }
   const game = { apply, burst, columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
@@ -244,6 +244,18 @@ export function makeBlast (world, sound = () => {}) {
     }
     if (feet && eye && !mobs.stats.respawn &&
         liquids.contact(mobs.stats, feet, .28, eye[1]-feet[1]+.16, now)) mobs.hurtPlayer(now)
+    if (feet && eye) {
+      const stats = mobs.stats
+      stats.swimming = !stats.respawn && liquids.underwater(feet, .15)
+      if (!stats.respawn && liquids.underwater(eye)) {
+        stats.airUntil ??= now + 10000
+        stats.air = Math.max(0, (stats.airUntil-now)/10000)
+        if (!stats.air) mobs.hurtPlayer(now)
+      } else {
+        stats.airUntil = null
+        stats.air = 1
+      }
+    }
     if (!game.coop && world.columns && eye) mobs.update(now, eye, materials[input?.material]?.name === 'Grass', feet, game.night)
     if (mobs.stats.respawn) {
       game.mining = game.target = null
@@ -269,8 +281,14 @@ export function makeBlast (world, sound = () => {}) {
     const { origin, mine, plant, ignite, camera } = input
     let { direction } = input
     const targetSources = input.pick || mine || (!plant && !ignite && input.material === undefined)
+    // Once submerged, aim through pond water to the bank or bed. Otherwise
+    // a mining ray would always stop inside the player's own head.
+    const immersed = targetSources && liquids.cells.size && liquids.underwater(origin)
     const solid = targetSources && liquids.cells.size
-      ? (x,y,z) => liquids.source(x,y,z) || occupied(x,y,z)
+      ? (x,y,z) => {
+          const cell = liquids.get(x,y,z)
+          return (cell?.source && !(immersed && cell.natural)) || occupied(x,y,z)
+        }
       : occupied
     if (camera) {
       // Find the surface under the cursor, then cast again from the player's

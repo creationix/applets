@@ -74,7 +74,7 @@ export default async function makeScene (gl) {
       mobs.draw(viewProjection, positions, day)
       if (view) {
         view.draw(viewProjection, positions)
-        liquids.draw(viewProjection, positions)
+        liquids.draw(viewProjection, positions, day)
       }
       if (feedback) feedback.draw(positions.projection)
       if (combat) combat.draw(viewProjection, positions)

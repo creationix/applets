@@ -124,6 +124,12 @@ leaving lava. The first damage tick comes after 0.65 seconds, then every
 1.5 seconds. Currents push players and mobs downhill. Water moves them
 faster than lava. Falling streams push down. Source blocks are still.
 
+Playground ponds have stepped banks and centers up to four blocks deep.
+The nearest pond is east of the village spawn around x=21, z=21.
+When your eyes go underwater you have ten seconds of air. After that,
+you lose hearts until you surface. Hold Space, A or the upward touch
+control to swim toward the surface. Breathing air refills the meter.
+
 The simulation processes a bounded queue per liquid and caps active liquid
 at 3,072 cells. Unloaded terrain keeps only its sources until it streams back.
 

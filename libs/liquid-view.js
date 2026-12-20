@@ -38,6 +38,8 @@ in float depth;
 flat in float kind;
 flat in float shade;
 uniform float time;
+uniform vec3 tint;
+uniform vec3 haze;
 out vec4 color;
 void main() {
   bool lava = kind < 0.;
@@ -52,7 +54,8 @@ void main() {
   vec2 d = abs(fract(pixel) - .5);
   if (abs(kind) > 1. && max(d.x, d.y) == .3125) c = mix(c, vec3(1.), .58);
   float fog = smoothstep(36., 68., depth);
-  color = vec4(mix(c*shade, vec3(.74, .84, .92), fog), lava ? 1. : .68);
+  if (!lava) c *= tint;
+  color = vec4(mix(c*shade, haze, fog), lava ? 1. : .68);
 }`
 
 export function makeLiquidView (gl, game) {
@@ -86,7 +89,7 @@ export function makeLiquidView (gl, game) {
       data[n++] = face
       data[n++] = bottom
       data[n++] = top
-      data[n++] = (cell.type === 'water' ? 1 : -1) * (cell.source ? 2 : 1)
+      data[n++] = (cell.type === 'water' ? 1 : -1) * (cell.source && !cell.natural ? 2 : 1)
     }
     for (const cell of flow.cells.values()) {
       const { x, y, z } = cell
@@ -104,7 +107,7 @@ export function makeLiquidView (gl, game) {
     if (n) gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n)
     version = flow.version
   }
-  function draw (vp, { eyePos }) {
+  function draw (vp, { eyePos }, sky) {
     if (!flow.cells.size) return
     if (version !== flow.version) rebuild(eyePos)
     if (!n) return
@@ -112,6 +115,8 @@ export function makeLiquidView (gl, game) {
     gl.bindVertexArray(vao)
     gl.uniformMatrix4fv(uniforms.vp.location, false, vp)
     gl.uniform3f(uniforms.eye.location, eyePos[0]-origin[0], eyePos[1], eyePos[2]-origin[2])
+    gl.uniform3fv(uniforms.tint.location, sky.tint)
+    gl.uniform3fv(uniforms.haze.location, sky.fog)
     gl.uniform1f(uniforms.time.location, (game.now % 60000) / 1000)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)

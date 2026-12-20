@@ -287,10 +287,12 @@ export function makeCombatView (gl, game) {
     gl.bindVertexArray(vao)
     gl.bindTexture(gl.TEXTURE_2D, panel)
     const notice = gear.until > game.now && !dead && !hurt ? gear.message : ''
-    const key = [dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, stats.wood, stats.stone, gear.selected].join()
+    const air = stats.airUntil != null && !dead ? Math.ceil(stats.air*10) : -1
+    const key = [air, dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, stats.wood, stats.stone, gear.selected].join()
     if (key !== last) {
       last = key
-      if (gear.selected && ctx.canvas.height !== 120) ctx.canvas.height = 120
+      const height = 74 + (gear.selected ? 46 : 0) + (air >= 0 ? 46 : 0)
+      if (ctx.canvas.height !== height) ctx.canvas.height = height
       ctx.fillStyle = hurt ? '#ad2238' : healed ? '#13685f' : '#142332'
       ctx.fillRect(0,0,420,74)
       ctx.lineWidth = 3
@@ -325,6 +327,20 @@ export function makeCombatView (gl, game) {
         ctx.font = 'bold 32px system-ui'
         ctx.fillText('‹   ' + gear.selected + '   ›', 210, 96)
       }
+      if (air >= 0) {
+        const y = height - 23
+        ctx.fillStyle = air <= 3 ? '#852936' : '#123952'
+        ctx.fillRect(0,y-23,420,46)
+        ctx.fillStyle = '#ffffff'
+        ctx.font = 'bold 28px system-ui'
+        ctx.fillText('AIR', 49, y)
+        for (let i = 0; i < 10; i++) {
+          ctx.fillStyle = i < air ? '#94eeff' : '#071c30'
+          ctx.beginPath()
+          ctx.arc(104+i*32, y, 12, 0, Math.PI*2)
+          ctx.fill()
+        }
+      }
       if (gear.open) {
         menu ??= canvas(720, 520)
         paintGear(menu, gear)
@@ -338,7 +354,7 @@ export function makeCombatView (gl, game) {
         projection[0]*.53, projection[5]*.53*ctx.canvas.height/420)
     } else {
       const w = Math.min(210, gl.drawingBufferWidth*.46)
-      const h = w*74/420
+      const h = w*ctx.canvas.height/420
       const sx = w/gl.drawingBufferWidth, sy = h/gl.drawingBufferHeight
       gl.uniform4f(uniforms.panel.location, dead ? 0 : -1+sx+20/gl.drawingBufferWidth,
         dead ? 0 : 1-sy-20/gl.drawingBufferHeight, sx*2, sy*2)

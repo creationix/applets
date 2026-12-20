@@ -13,6 +13,7 @@ export function makeLiquids (world) {
   const cells = new Map()
   // Keep only player-placed sources outside the streamed area.
   const sleeping = new Map()
+  const drained = new Set()
   const water = { queue: new Map(), range: 7, delay: 100, next: 0 }
   const lava = { queue: new Map(), range: 3, delay: 360, next: 0 }
   let version = 0
@@ -67,6 +68,11 @@ export function makeLiquids (world) {
     }
     return false
   }
+  function underwater (p, offset = 0) {
+    const y = Math.floor(p[1]+offset)
+    const cell = get(Math.floor(p[0]), y, Math.floor(p[2]))
+    return cell?.type === 'water' && p[1]+offset < y+height(cell)
+  }
   function touches (x, y, z, type) {
     for (const [a, b, c] of neighbors) {
       if (get(x + a, y + b, z + c)?.type === type) return true
@@ -86,6 +92,7 @@ export function makeLiquids (world) {
   function remove (x, y, z) {
     const old = get(x, y, z)
     if (!old) return
+    if (old.natural) drained.add(key(x,y,z))
     cells.delete(key(x, y, z))
     version++
     wake(old)
@@ -127,7 +134,7 @@ export function makeLiquids (world) {
     const sources = []
     for (const cell of cells.values()) {
       if ((cell.x >> 4) !== cx || (cell.z >> 4) !== cz) continue
-      if (cell.source) sources.push(cell)
+      if (cell.source && !cell.natural) sources.push(cell)
       for (const [a, , c] of horizontal) {
         const n = get(cell.x + a, cell.y, cell.z + c)
         if (n && world.loaded(n.x, n.z)) schedule(n.type === 'water' ? water : lava, n.x, n.y, n.z)
@@ -137,7 +144,14 @@ export function makeLiquids (world) {
     }
     if (sources.length) sleeping.set(cx + ',' + cz, sources)
   }
-  function columnReady (cx, cz) {
+  function columnReady (cx, cz, pond) {
+    if (pond) for (const slot of pond) {
+      const x = cx*16+(slot&15), z = cz*16+((slot>>4)&15), y = slot>>8
+      if (!world.solid(x,y,z) && !drained.has(key(x,y,z)) && !get(x,y,z) && cells.size < liquidLimit) {
+        cells.set(key(x,y,z), {x,y,z,type:'water',level:7,source:true,natural:true})
+        version++
+      }
+    }
     const id = cx + ',' + cz
     const sources = sleeping.get(id)
     if (sources) {
@@ -200,7 +214,18 @@ export function makeLiquids (world) {
     step(water, 'water', now, fire, feet, eye)
     step(lava, 'lava', now, fire, feet, eye)
   }
+  // Guests reconstruct unmodified ponds from the seed, just like terrain.
+  function replace (removed) {
+    drained.clear()
+    for (const id of removed) if (typeof id === 'string') drained.add(id)
+    for (const [id,cell] of cells) if (!cell.natural || drained.has(id)) cells.delete(id)
+    water.queue.clear()
+    lava.queue.clear()
+    sleeping.clear()
+    version++
+  }
   function reset () {
+    drained.clear()
     cells.clear()
     sleeping.clear()
     water.queue.clear()
@@ -208,7 +233,7 @@ export function makeLiquids (world) {
     water.next = lava.next = 0
     version++
   }
-  return { cells, get, height, contact, source, pour, remove, columnReady, columnGone, update, reset,
+  return { cells, underwater, drained, replace, get, height, contact, source, pour, remove, columnReady, columnGone, update, reset,
     get version () { return version },
     wet: (x, y, z) => touches(x, y, z, 'water'),
     hot: (x, y, z) => touches(x, y, z, 'lava') || get(x, y, z)?.type === 'lava' }
