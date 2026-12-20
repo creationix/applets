@@ -26,7 +26,10 @@ export function makeSweep (solid, position, low, high) {
       cell[axis] = sign > 0 ? plane : plane - 1
       for (cell[a] = Math.floor(position[a] + low[a] + epsilon); cell[a] < position[a] + high[a] - epsilon; cell[a]++) {
         for (cell[b] = Math.floor(position[b] + low[b] + epsilon); cell[b] < position[b] + high[b] - epsilon; cell[b]++) {
-          if (solid(cell[0], cell[1], cell[2])) return plane - edge
+          if (solid(cell[0], cell[1], cell[2])) {
+          sweep.hit = cell
+          return plane - edge
+        }
         }
       }
     }
@@ -66,6 +69,7 @@ export function makePlayer (solid, x, y, z) {
     const growth = Math.max(0.2, height) + headroom - high[1]
     high[1] += growth > 0 ? sweep(1, growth) : growth
     const steps = Math.max(1, Math.ceil(seconds * 90), Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) * 4))
+    let landing
     const dt = seconds / steps
     for (let i = 0; i < steps; i++) {
       // Accept a tap just before landing or within 70 ms of leaving a ledge.
@@ -91,12 +95,17 @@ export function makePlayer (solid, x, y, z) {
         (current?.[1] || 0) * dt
       const dy = sweep(1, requested)
       feet[1] += dy
-      if (flight === null && dy !== requested && requested < 0) grace = 0.07
+      if (flight === null && dy !== requested && requested < 0) {
+        grace = 0.07
+        // Capture the supporting voxel before another substep reuses it.
+        if (!swimming && velocity <= -15) landing = { speed: -velocity, p: sweep.hit.slice() }
+      }
       if (dy !== requested) velocity = 0
     }
     eye[0] = feet[0]
     eye[1] = feet[1] + high[1] - headroom
     eye[2] = feet[2]
+    return landing
   }
   return { eye, feet, move, queueJump }
 }

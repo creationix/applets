@@ -40,9 +40,9 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     } else sound('smack')
   }
 
-  function hurtPlayer (now) {
+  function hurtPlayer (now, damage = 1) {
     if (stats.respawn || now < stats.immune || gear.block(now)) return
-    stats.hearts--
+    stats.hearts = Math.max(0, stats.hearts - damage)
     stats.hit = now + 450
     stats.immune = now + 1450
     if (!stats.hearts) {

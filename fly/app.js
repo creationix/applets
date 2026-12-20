@@ -312,8 +312,9 @@ makeScene(gl).then(scene => {
     vec3.rotateY(T, T, [0, 0, 0], ry)
     const stats = scene.blast?.mobs?.stats
     const swimUp = !!stats?.swimming && !!(move.Space || pad.lift > 0 || move.joyZ > .1)
+    let landing
     if (!hunt || hunt.phase === 'play') {
-      player.move(delta / 1000, T[0] * dist, T[2] * dist, swimUp, flying ? T[1] * dist : null,
+      landing = player.move(delta / 1000, T[0] * dist, T[2] * dist, swimUp, flying ? T[1] * dist : null,
         sneak ? 1.32 : 1.62, sneak, stats?.current, stats?.swimming)
     }
 
@@ -331,7 +332,7 @@ makeScene(gl).then(scene => {
     const action = playground && playground(pad, player.eye, Q, width / height, now)
     if (action && position !== player.eye) action.camera = position
     const yaw = face(playTime, delta, ry + Math.PI, third, T, action)
-    if (scene.update(player.eye, player.feet, replay, action, playTime, yaw)) {
+    if (scene.update(player.eye, player.feet, replay, action, playTime, yaw, undefined, landing)) {
       face = facing()
       player = spawn()
       position = player.eye

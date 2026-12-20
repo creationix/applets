@@ -7,7 +7,7 @@ const validBlock = (kind, rotation) => materials.some(m => m.kind === kind && !m
   Number.isInteger(rotation) && rotation >= 0 && rotation <= 24
 function validEdit (e) {
   return Array.isArray(e) && cell(e.slice(0, 3)) &&
-    (e.length === 4 ? e[3] === 0 || e[3] === 4 : e.length === 6 && e[3] === 0 && validBlock(e[4], e[5]))
+    (e.length === 4 ? Number.isInteger(e[3]) && e[3] >= 0 && e[3] <= 4 : e.length === 6 && e[3] === 0 && validBlock(e[4], e[5]))
 }
 
 // A play code grants editing rights. Never announce it in the spectator list.
@@ -118,11 +118,13 @@ export async function connect (code, seed) {
         if (player && overlapsPlayer(x,y,z,player.feet,player.eye)) return
       }
     }
+    if (op === 'impact' && (!Number.isInteger(a) || a < 1 || a > 3)) return
     if (op === 'place' && !validBlock(a,b)) return
     if (op === 'pour' && a !== 'water' && a !== 'lava') return
     if (op === 'fire' && (!validPoint(a) || !a.every(Number.isInteger) ||
       Math.abs(a[0]-x)+Math.abs(a[1]-y)+Math.abs(a[2]-z) !== 1)) return
     if (!world.loaded(x,z)) {
+      if (op === 'impact') world.edits.push([...p,a])
       if (op === 'mine') world.edits.push([...p,0])
       if (op === 'place') world.edits.push([...p,0,a,b])
       return

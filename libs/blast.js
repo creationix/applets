@@ -161,7 +161,10 @@ export function makeBlast (world, sound = () => {}) {
   // Only the host runs chain reactions, fire and fluid simulation.
   function apply (op, p, a, b) {
     const [x,y,z] = p
-    if (op === 'mine') {
+    if (op === 'impact') {
+      world.edits.push([...p,a])
+      burst(p, game.now, true)
+    } else if (op === 'mine') {
       fire.remove(x,y,z)
       world.edits.push([...p,0])
     } else if (op === 'drain') liquids.remove(x,y,z)
@@ -200,10 +203,18 @@ export function makeBlast (world, sound = () => {}) {
       toss('gem', [x, y+.6, z], [i ? -.42 : .42, 1.7, .12], now)
     }
   }
-  function update (now, input, feet, eye) {
+  function update (now, input, feet, eye, landing) {
     game.preview = null
     if (!input?.mine) interacting = false
     game.now = now
+    if (landing && !mobs.stats.respawn && !liquids.underwater(feet)) {
+      const { speed, p } = landing
+      if (world.loaded(p[0],p[2])) {
+        mobs.hurtPlayer(now, speed >= 29 ? 3 : speed >= 22 ? 2 : 1)
+        // Kinetic shock throws debris without setting the landing site on fire.
+        if (p[1] > 0 && speed >= 19) command('impact', p, speed >= 31 ? 3 : speed >= 25 ? 2 : 1)
+      }
+    }
     // Creative supplies are unlimited. Toss a small, inert copy of the item.
     if (input?.drop) toss(input.drop, input.origin, input.direction, now)
     for (let i = drops.length - 1; i >= 0; i--) {

@@ -181,7 +181,7 @@ function onXRFrame (time, frame) {
     const avatar = { xr: true, seat: scene.blast?.coop?.seat || 0, eye: Array.from(eyePos), feet: movement.feet, yaw, hands }
     const action = scene.blast && tools(frame, xrRefSpace, movement, playTime)
     if (!(scene.blast && scene.blast.gear.open) &&
-        scene.update(eyePos, movement.feet, movement.replay, action, playTime, yaw, hands)) {
+        scene.update(eyePos, movement.feet, movement.replay, action, playTime, yaw, hands, movement.landing)) {
       movement = makeMovement(scene.solid, scene.game, scene.blast)
       return
     }

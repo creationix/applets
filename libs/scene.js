@@ -42,7 +42,7 @@ export default async function makeScene (gl) {
   const hunt = game && makeHuntView(gl, game)
   return {
     game, blast, coop, feedback, unlockAudio: audio?.unlock,
-    update (eye, feet, replay, action, now = performance.now(), yaw = 0, hands) {
+    update (eye, feet, replay, action, now = performance.now(), yaw = 0, hands, landing) {
       day.update(now, coop?.hostHour)
       coop?.update(eye, feet, yaw, hands, !!(action?.mine || action?.build), day.hour)
       if (blast) blast.night = day.night
@@ -51,7 +51,7 @@ export default async function makeScene (gl) {
         blast.rebuild()
         return true
       }
-      if (blast) blast.update(now, action, feet, eye)
+      if (blast) blast.update(now, action, feet, eye, landing)
       world.update(eye, blast?.scatter, blast?.columnReady, blast?.liquids?.columnGone)
       if (blast) {
         const stats = blast.mobs.stats
