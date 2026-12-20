@@ -59,7 +59,32 @@ export const blocks = {
   sand: [35, 35, 35, 35, 35, 35],
   fir: [36, 36, 36, 36, 36, 36],
   crystal: [37, 37, 37, 37, 37, 37],
-  treasure: [38, 38, 39, 39, 38, 38]
+  treasure: [38, 38, 39, 39, 38, 38],
+  stoneBrick: Array(6).fill(40),
+  mossBrick: Array(6).fill(41),
+  slateBrick: Array(6).fill(42),
+  redBrick: Array(6).fill(43),
+  spruce: Array(6).fill(44),
+  cherry: Array(6).fill(45),
+  quartz: Array(6).fill(46),
+  copper: Array(6).fill(47),
+  patina: Array(6).fill(48),
+  gold: Array(6).fill(49),
+  checker: Array(6).fill(50),
+  parquet: Array(6).fill(51),
+  lantern: Array(6).fill(52),
+  aquaLamp: Array(6).fill(53),
+  roseTile: Array(6).fill(54),
+  starTile: Array(6).fill(55),
+  ruby: Array(6).fill(56),
+  tangerine: Array(6).fill(57),
+  lemon: Array(6).fill(58),
+  lime: Array(6).fill(59),
+  teal: Array(6).fill(60),
+  blue: Array(6).fill(61),
+  violet: Array(6).fill(62),
+  pink: Array(6).fill(63),
+  stair: [44, 44, 51, 44, 44, 44]
 }
 
 export const transLevel = {

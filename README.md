@@ -97,7 +97,7 @@ Fire, TNT, creatures, gear and player state are temporary.
 Scroll the mouse wheel to cycle through all nine hotbar items.
 Keys 1–3 select Mine, TNT and Fire. Keys 4–9 select six build slots.
 Tap a selected slot again or press E on the keyboard to replace its block
-from the palette of 23 unlimited materials. Each slot keeps its choice
+from the palette of 50 unlimited materials. Each slot keeps its choice
 until you reload. Right-click or tap a face to add a block there. The outline shows
 where it will go. The bottom rests against the clicked face, so clicking
 a wall mounts a barrel sideways. Furnaces and benches turn toward the camera

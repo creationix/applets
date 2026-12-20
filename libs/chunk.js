@@ -1,3 +1,4 @@
+import { blocks as kindsByName } from './blocks.js'
 import { makeFlowers } from './flowers.js'
 import { radius } from './world.js'
 import {
@@ -87,7 +88,7 @@ const frag = `#version 300 es
       color *= mix(vec3(1.),vec3(.39,.29,.32)+nearby*vec3(.72,.6,.46),depth);
     }
     if (uv.z == 37. && textureColor.g > .46) color = textureColor.rgb;
-    if (uv.z >= 38.) color = max(color,textureColor.rgb*.96);
+    if ((uv.z >= 38. && uv.z <= 39.) || uv.z == 52. || uv.z == 53.) color = max(color,textureColor.rgb*.96);
     outColor = vec4(mix(color, haze, fog), 1.0);
   }
 `
@@ -242,6 +243,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     const column = columns.get((x >> 4) + ',' + (z >> 4))
     return column.kinds[(x & 15) + (z & 15) * 16 + y * 256] - 1
   }
+  solid.step = (x,y,z) => playground && loaded(x,z) && kindAt(x,y,z) === kindsByName.stair.index
   function place (x, y, z, kind, rotation) {
     // Reserve the new cell immediately so movement and rapid stacking see it.
     const column = columns.get((x >> 4) + ',' + (z >> 4))

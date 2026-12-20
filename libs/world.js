@@ -4,7 +4,7 @@ import terrain, { index } from './chunk-data.js'
 const wood = new Set([
   blocks.oakLog, blocks.strippedOak, blocks.oakPlanks, blocks.leaves, blocks.fir,
   blocks.barrel, blocks.barrelOpen, blocks.bookshelf, blocks.craftingTable,
-  blocks.loom, blocks.musicBox
+  blocks.loom, blocks.musicBox, blocks.spruce, blocks.cherry, blocks.parquet, blocks.stair
 ].map(block => block.index + 1))
 
 export const radius = 5

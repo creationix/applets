@@ -53,6 +53,17 @@ export function makePlayer (solid, x, y, z) {
     buffered = 0.1
   }
 
+  function walk (axis, delta, canStep) {
+    const travel = sweep(axis, delta)
+    if (travel === delta || !canStep || !solid.step?.(...sweep.hit)) return travel
+    const rise = sweep.hit[1]+1-feet[1]
+    if (rise <= 0 || rise > 1 || sweep(1,-.001) !== 0 || sweep(1,rise) !== rise) return travel
+    feet[1] += rise
+    if (sweep(axis,delta) === delta) return delta
+    feet[1] -= rise
+    return travel
+  }
+
   // dx/dz include physical room movement. A numeric flight delta disables gravity.
   function move (seconds, dx, dz, jump, flight = null, height = 1.62, sneak = false, current, swimming = false) {
     if (current) {
@@ -91,9 +102,10 @@ export function makePlayer (solid, x, y, z) {
       // While sneaking, retain support on each axis so we can slide along ledges.
       const guard = sneak && velocity <= 0 && sweep(1, -0.0001) === 0
       const oldX = feet[0], oldZ = feet[2]
-      feet[0] += sweep(0, dx / steps)
+      const canStep = flight === null && !sneak && velocity === 0
+      feet[0] += walk(0, dx / steps, canStep)
       if (guard && sweep(1, -0.0001) !== 0) feet[0] = oldX
-      feet[2] += sweep(2, dz / steps)
+      feet[2] += walk(2, dz / steps, canStep)
       if (guard && sweep(1, -0.0001) !== 0) feet[2] = oldZ
       const previous = velocity
       if (flight === null) {

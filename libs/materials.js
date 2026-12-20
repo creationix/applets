@@ -15,6 +15,31 @@ export const materials = [
 materials.push({ name: 'Water', liquid: 'water' }, { name: 'Lava', liquid: 'lava' })
 
 for (const [name,faces] of [['Snow',blocks.snow],['Basalt',blocks.basalt],
-  ['Sand',blocks.sand],['Fir',blocks.fir],['Crystal',blocks.crystal]]) {
+  ['Sand',blocks.sand],['Fir',blocks.fir],['Crystal',blocks.crystal],
+  ['Loom',blocks.loom], ['Jukebox',blocks.musicBox],
+  ['Masonry',blocks.stoneBrick],
+  ['Moss',blocks.mossBrick],
+  ['Slate',blocks.slateBrick],
+  ['Brick',blocks.redBrick],
+  ['Spruce',blocks.spruce],
+  ['Cherry',blocks.cherry],
+  ['Quartz',blocks.quartz],
+  ['Copper',blocks.copper],
+  ['Patina',blocks.patina],
+  ['Gold',blocks.gold],
+  ['Checker',blocks.checker],
+  ['Parquet',blocks.parquet],
+  ['Lantern',blocks.lantern],
+  ['IceLight',blocks.aquaLamp],
+  ['Rosette',blocks.roseTile],
+  ['Stars',blocks.starTile],
+  ['Ruby',blocks.ruby],
+  ['Orange',blocks.tangerine],
+  ['Yellow',blocks.lemon],
+  ['Lime',blocks.lime],
+  ['Teal',blocks.teal],
+  ['Blue',blocks.blue],
+  ['Violet',blocks.violet],
+  ['Pink',blocks.pink], ['Step',blocks.stair]]) {
   materials.push({ name, faces, kind: faces.index })
 }

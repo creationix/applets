@@ -39,6 +39,56 @@ export const extraTiles = [
   tile((x,y,n) => chest(x,y,n,false)),
   tile((x,y,n) => chest(x,y,n,true))
 ]
+// Architectural finishes, in the same order as the appended block IDs.
+function brick (base, joint, moss = false) {
+  return tile((x,y,n) => {
+    const a = (x + (y&4))%8
+    if (moss && (x*3+y*5+n)%17 < 6 && (y<5 || x>10)) return shade(0x476038,n)
+    if (!a || !(y%4)) return shade(joint,n*.34)
+    return shade(base,n*.55 + (a===1 || y%4===1 ? 14 : 0))
+  })
+}
+function board (base) {
+  return tile((x,y,n) => shade(base, !((x+4*(y>>2))%16) || !(y%4) ? -31 : (y%4===1 ? 17 : 0)+n*.4))
+}
+function panel (base) {
+  return tile((x,y,n) => {
+    const a=x%8,b=y%8
+    return shade(base, a===0 || b===0 ? -32 : a===1 || b===1 ? 33 : n*.45)
+  })
+}
+function lamp (core, edge) {
+  return tile((x,y,n) => {
+    const d=Math.max(Math.abs(x-7.5),Math.abs(y-7.5))
+    if (d>6 || (d>3 && (x===y || x+y===15))) return 0x46314a
+    if (d>5 || x===3 || x===12) return edge
+    return shade(core,n*.24)
+  })
+}
+extraTiles.push(
+  brick(0x85848a,0x535561), brick(0x797f78,0x454f43,true),
+  brick(0x373649,0x202031), brick(0xb4503c,0xcc9475),
+  board(0x70482e), board(0xe69498),
+  tile((x,y,n) => shade(0xddd6cf, !x || !y ? -24 : n*.55)),
+  panel(0xb56038), panel(0x339784), panel(0xd89d24),
+  tile((x,y,n) => shade(((x>>3)^(y>>3)) ? 0xe0dbcc : 0x272538,n*.36)),
+  tile((x,y,n) => {
+    const a=(x+y)&15,b=(x-y)&15
+    return shade(0x974622, !a || !b ? -20 : ((a<8) === (b<8) ? a : b)*2+n*.55)
+  }),
+  lamp(0xffdb79,0xcf7335), lamp(0x80f4ef,0x2a8caa),
+  tile((x,y) => {
+    const a=Math.abs(x-7.5), b=Math.abs(y-7.5)
+    if (a+b===7 || a===b || a>7 || b>7) return 0x292238
+    return a+b<4 ? 0xffce69 : a+b<7 ? 0xe9466a : 0x4661bd
+  }),
+  tile((x,y) => {
+    const a=Math.abs(x-7.5),b=Math.abs(y-7.5)
+    return a*b<5 && a+b<8 ? 0xffde72 : a+b===9 ? 0x4877c0 : 0x282456
+  }),
+  ...[0xce2738,0xe87523,0xf0c52b,0x76b630,0x20b7b7,0x315dc2,0x8742bf,0xe16eaa]
+    .map(rgb => tile((x,y,n) => shade(rgb,n*.55-10+((x+y)&1)*5)))
+)
 const icons = new Map()
 export function tileIcon (layer) {
   if (!icons.has(layer)) {

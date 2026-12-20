@@ -7,8 +7,8 @@ export const recipes = [
   { id: 'magnet', name: 'Loot magnet', effect: 'Collect loot within 5 blocks', icon: '🧲', cost: { gems: 2 } }
 ]
 const wood = new Set([blocks.oakLog, blocks.strippedOak, blocks.oakPlanks, blocks.bookshelf,
-  blocks.craftingTable, blocks.barrel].map(b => b.index))
-const stone = new Set([blocks.stone, blocks.basalt, blocks.cobblestone, blocks.furnace, blocks.furnaceOn].map(b => b.index))
+  blocks.craftingTable, blocks.barrel, blocks.spruce, blocks.cherry, blocks.parquet, blocks.stair, blocks.loom, blocks.musicBox].map(b => b.index))
+const stone = new Set([blocks.stone, blocks.stoneBrick, blocks.mossBrick, blocks.slateBrick, blocks.basalt, blocks.cobblestone, blocks.furnace, blocks.furnaceOn].map(b => b.index))
 export function makeGear (stats, sound) {
   const equipped = new Set()
   const gear = { equipped, stats, message: '', until: 0, ready: 0, open: false, cursor: 0,

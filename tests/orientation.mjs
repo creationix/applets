@@ -39,3 +39,15 @@ for (const [top, normal] of axes.entries()) {
 }
 assert.equal(seen.size, 24)
 console.log('All 24 orientations passed for barrel, bench and furnace meshes')
+
+for (const faces of Object.values(blocks)) {
+  input[1+18+324] = ((faces.index+1)<<5)|24
+  const count = generate_mesh()
+  assert.equal(count, 144)
+  const data = new Float32Array(memory.buffer, mesh_ptr(), count)
+  for (let i=3; i<count; i+=4) {
+    const meta = data[i]
+    assert.equal(meta>>23 ? 16 : meta&63, faces[(meta>>16)&7])
+  }
+}
+console.log('Every block face matches its Wasm texture')
