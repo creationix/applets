@@ -32,7 +32,7 @@ export function makeMobView (gl, game) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
   const vao = gl.createVertexArray()
   const buffer = gl.createBuffer()
-  const data = new Float32Array((mobLimit * 36 + 32 * 7 + (game.coop ? 32 * 9 : 0)) * 11)
+  const data = new Float32Array((mobLimit * 42 + 32 * 7 + (game.coop ? 32 * 15 : 0)) * 11)
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
@@ -57,6 +57,15 @@ export function makeMobView (gl, game) {
     data[n++] = (color & 255) / 255
     data[n++] = c
     data[n++] = s
+  }
+  function flames (height) {
+    for (let i = 0; i < 3; i++) {
+      const phase = game.now*.009 + i*2.094
+      const a = .4*Math.sin(phase*.5+i), d = .4*Math.cos(phase*.5+i)
+      const h = height*(.6+.25*Math.sin(phase))
+      box(a,h*.5,d,.22,h,.22,0xff731d)
+      box(a,h*.28,d,.23,h*.55,.23,0xffdc52)
+    }
   }
   function monster (m, wave) {
     const now = game.now
@@ -118,7 +127,7 @@ export function makeMobView (gl, game) {
     n = 0
     if (game.coop) {
       const now = performance.now()
-      for (const { feet, from, eye, yaw, color, at } of game.coop.players.values()) {
+      for (const { feet, from, eye, yaw, color, at, burning } of game.coop.players.values()) {
         const t = Math.min(1, (now-at)/100)
         x = from[0] + (feet[0]-from[0])*t - eyePos[0]
         y = from[1] + (feet[1]-from[1])*t - eyePos[1]
@@ -128,6 +137,7 @@ export function makeMobView (gl, game) {
         s = Math.sin(yaw)
         const head = Math.max(.65, eye[1]-feet[1])
         const step = Math.sin(now*.013)*Math.min(.15,Math.hypot(feet[0]-from[0],feet[2]-from[2]))
+        if (burning) flames(head)
         box(0,head,0,.52,.47,.5,color)
         box(0,head,.25,.45,.18,.05,0x132639)
         box(0,head*.62,0,.5,head*.47,.34,color)
@@ -144,6 +154,7 @@ export function makeMobView (gl, game) {
       z = m.p[2] - eyePos[2]
       c = Math.cos(m.yaw)
       s = Math.sin(m.yaw)
+      if (!m.dead && m.burning > game.now) flames(m.height)
       const wave = Math.sin(m.stride) * Math.min(1, m.speed * 1.5)
       if (m.hostile) {
         monster(m, wave)

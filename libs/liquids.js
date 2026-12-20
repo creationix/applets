@@ -18,6 +18,55 @@ export function makeLiquids (world) {
   let version = 0
   const get = (x, y, z) => cells.get(key(x, y, z))
   const source = (x, y, z) => !!get(x, y, z)?.source
+  function height (cell) {
+    if (!cell) return 0
+    if (get(cell.x, cell.y + 1, cell.z)) return 1
+    return .22 + .68 * cell.level / (cell.type === 'water' ? 7 : 3)
+  }
+  // Sample the actual filled part of each cell touched by the body. Water
+  // wins at a mixed boundary. Currents run down the local level gradient.
+  function contact (actor, p, radius, size, now) {
+    let wet = false, lava = false, dx = 0, dz = 0, down = 0, speed = 0
+    if (cells.size) {
+      for (let x = Math.floor(p[0]-radius); x < p[0]+radius; x++) {
+        for (let z = Math.floor(p[2]-radius); z < p[2]+radius; z++) {
+          for (let y = Math.floor(p[1]); y < p[1]+size; y++) {
+            const cell = get(x,y,z)
+            if (!cell || y + height(cell) <= p[1]) continue
+            const water = cell.type === 'water'
+            if (water) wet = true
+            else lava = true
+            if (cell.source) continue
+            const rate = water ? 2.3 : 1.05
+            speed = Math.max(speed, rate)
+            if (get(x,y+1,z) && !world.solid(x,y-1,z)) down = -rate
+            for (const [a,,b] of horizontal) {
+              const n = get(x+a,y,z+b)
+              if (n?.type !== cell.type) continue
+              const slope = cell.level - n.level
+              dx += a*slope
+              dz += b*slope
+            }
+          }
+        }
+      }
+    }
+    const scale = speed / Math.max(1, Math.hypot(dx,dz))
+    actor.current ??= [0,0,0]
+    actor.current[0] = dx * scale
+    actor.current[1] = down
+    actor.current[2] = dz * scale
+    if (wet) actor.burning = 0
+    else if (lava) {
+      if (!(actor.burning > now)) actor.nextBurn = now + 650
+      actor.burning = now + 3400
+    }
+    if (actor.burning > now && now >= actor.nextBurn) {
+      actor.nextBurn = now + 1500
+      return true
+    }
+    return false
+  }
   function touches (x, y, z, type) {
     for (const [a, b, c] of neighbors) {
       if (get(x + a, y + b, z + c)?.type === type) return true
@@ -159,7 +208,7 @@ export function makeLiquids (world) {
     water.next = lava.next = 0
     version++
   }
-  return { cells, get, source, pour, remove, columnReady, columnGone, update, reset,
+  return { cells, get, height, contact, source, pour, remove, columnReady, columnGone, update, reset,
     get version () { return version },
     wet: (x, y, z) => touches(x, y, z, 'water'),
     hot: (x, y, z) => touches(x, y, z, 'lava') || get(x, y, z)?.type === 'lava' }

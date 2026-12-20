@@ -110,8 +110,11 @@ lava spreads three, more slowly. Both fall down openings and fan out again
 when they land. Build a dam, then mine or blast a hole to release the flow.
 
 Water touching wood puts out flames and protects the wet block. Lava lights
-wood and TNT. Lava touching water turns to stone. You can walk through both
-liquids. Swimming and liquid damage to the player are disabled.
+wood and TNT. Lava touching water turns to stone. Lava sets players and mobs on fire.
+Water puts them out immediately. Burning continues for 3.4 seconds after
+leaving lava. The first damage tick comes after 0.65 seconds, then every
+1.5 seconds. Currents push players and mobs downhill. Water moves them
+faster than lava. Falling streams push down. Source blocks are still.
 
 The simulation processes a bounded queue per liquid and caps active liquid
 at 3,072 cells. Unloaded terrain keeps only its sources until it streams back.
@@ -140,6 +143,11 @@ heart. Hoppers drop one gem and rams drop two. After losing all five hearts,
 you return to the cottage with five seconds of protection. Your buildings
 and gem count survive. Rebuild or reloading the page resets the world.
 
+
+Lost hearts darken the edges of the view. Taking damage or standing near
+an explosion briefly shakes the screen. XR and reduced-motion displays
+keep the camera steady. Supported controllers also vibrate on impacts.
+TNT itself does not cost the player hearts.
 
 ### Gear and crafting
 

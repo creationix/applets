@@ -289,7 +289,7 @@ makeScene(gl).then(scene => {
     const l = vec3.length(vec3.set(T, move.x - pad.x, flying ? move.y - pad.lift : 0, move.z + pad.z))
     if (l > 1) vec3.scale(T, T, 1 / l)
     vec3.rotateY(T, T, [0, 0, 0], ry)
-    if (!hunt || hunt.phase === 'play') player.move(delta / 1000, T[0] * dist, T[2] * dist, false, flying ? T[1] * dist : null, sneak ? 1.32 : 1.62, sneak)
+    if (!hunt || hunt.phase === 'play') player.move(delta / 1000, T[0] * dist, T[2] * dist, false, flying ? T[1] * dist : null, sneak ? 1.32 : 1.62, sneak, scene.blast?.mobs?.stats.current)
 
     quat.identity(Q)
     quat.rotateY(Q, Q, ry)

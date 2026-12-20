@@ -50,7 +50,11 @@ export function makePlayer (solid, x, y, z) {
   }
 
   // dx/dz include physical room movement. A numeric flight delta disables gravity.
-  function move (seconds, dx, dz, jump, flight = null, height = 1.62, sneak = false) {
+  function move (seconds, dx, dz, jump, flight = null, height = 1.62, sneak = false, current) {
+    if (current) {
+      dx += current[0] * seconds
+      dz += current[2] * seconds
+    }
     if (flight !== null) {
       velocity = grace = buffered = 0
     } else if (jump && !jumpHeld) queueJump()
@@ -80,7 +84,8 @@ export function makePlayer (solid, x, y, z) {
       if (guard && sweep(1, -0.0001) !== 0) feet[2] = oldZ
       const previous = velocity
       if (flight === null) velocity = Math.max(-32, velocity - gravity * dt)
-      const requested = flight === null ? (previous + velocity) * 0.5 * dt : flight / steps
+      const requested = (flight === null ? (previous + velocity) * 0.5 * dt : flight / steps) +
+        (current?.[1] || 0) * dt
       const dy = sweep(1, requested)
       feet[1] += dy
       if (flight === null && dy !== requested && requested < 0) grace = 0.07

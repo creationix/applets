@@ -129,7 +129,7 @@ export async function connect (code, seed) {
     if (!game || !online || !data) return
     if (data.feet && validPoint(data.feet) && validPoint(data.eye) && Number.isFinite(data.yaw)) {
       const old = players.get(id)
-      players.set(id, { feet: data.feet, eye: data.eye, yaw: data.yaw, at: performance.now(),
+      players.set(id, { feet: data.feet, eye: data.eye, yaw: data.yaw, burning: !!data.burning, at: performance.now(),
         from: old?.feet || data.feet, color: old?.color || [0x57dbcd,0xffb555,0xc694fc,0x68abff][players.size % 4] })
       if (!old) status()
     } else if (hosting) {
@@ -160,7 +160,7 @@ export async function connect (code, seed) {
     const now = performance.now()
     if (!online || now < next || !synced) return
     next = now + 100
-    room.broadcast({ eye: Array.from(eye), feet: Array.from(feet), yaw })
+    room.broadcast({ eye: Array.from(eye), feet: Array.from(feet), yaw, burning: game.mobs.stats.burning > game.now })
     if (hosting && players.size) {
       const data = state(false)
       const key = JSON.stringify([data.charges,data.flames])

@@ -74,11 +74,7 @@ export function makeLiquidView (gl, game) {
   const sides = [[0, 1], [0, -1], [1, 0], [-1, 0]]
   let version = -1, n = 0
   const origin = [0, 0, 0]
-  function height (cell) {
-    if (!cell) return 0
-    if (flow.get(cell.x, cell.y + 1, cell.z)) return 1
-    return .22 + .68 * cell.level / (cell.type === 'water' ? 7 : 3)
-  }
+  const height = flow.height
   function rebuild (eye) {
     n = 0
     origin[0] = Math.floor(eye[0])

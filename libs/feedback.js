@@ -27,6 +27,7 @@ precision mediump float;
 in vec2 uv;
 uniform vec3 effect;
 uniform vec2 center;
+uniform float heat;
 out vec4 color;
 void main() {
   float loss = effect.x;
@@ -35,6 +36,14 @@ void main() {
   float edge = smoothstep(.83 - .65 * loss, 1.25 - .3 * loss, radius);
   float shade = edge * min(.94, loss * 1.14 + pulse * .5);
   vec3 tint = mix(vec3(.018,.02,.045), vec3(.68,.14,.08), effect.z);
+  if (heat > 0.) {
+    vec2 pixel = floor((uv + center) * 38.) / 38.;
+    float h = pixel.y + 1. - .18*abs(pixel.x);
+    float flame = .11 + .065*sin(pixel.x*24. + heat) + .04*sin(pixel.x*53. - heat);
+    float glow = 1. - smoothstep(flame, flame+.15, h);
+    tint = mix(tint, vec3(1., .32 + .48*glow, .05), glow);
+    shade = max(shade, .82 * glow);
+  }
   color = vec4(tint, shade);
 }`
 
@@ -92,8 +101,10 @@ export function makeFeedback (gl, blast, game) {
   function draw (projection) {
     const flash = Math.max(0, 1 - (now-hit)/430)
     const pulse = Math.max(flash, strength() * .5)
-    if (!loss && pulse <= .075) return
+    const burning = stats.burning > now
+    if (!loss && pulse <= .075 && !burning) return
     gl.useProgram(program)
+    gl.uniform1f(uniforms.heat.location, burning ? (reduced.matches ? 1 : 1 + (now*.007) % (2*Math.PI)) : 0)
     gl.uniform2f(uniforms.center.location, projection?.[8] || 0, projection?.[9] || 0)
     gl.uniform3f(uniforms.effect.location, loss, pulse, flash)
     gl.disable(gl.DEPTH_TEST)
