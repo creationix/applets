@@ -139,6 +139,7 @@ const light2Pos = new Float32Array(3)
 // Called every time the XRSession requests that a new frame be drawn.
 function onXRFrame (time, frame) {
   const session = frame.session
+  if (session !== xrSession) return
 
   // Inform the session that we're ready for the next frame.
   session.requestAnimationFrame(onXRFrame)

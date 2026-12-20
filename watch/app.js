@@ -4,7 +4,8 @@ import { setBusy } from '../update.js'
 const get = selector => document.querySelector(selector)
 const video = get('img'), status = get('header span'), rooms = get('#rooms')
 const test = new URLSearchParams(location.search).has('roomtest')
-let room, stop, timer, pending = false
+const canvas = get('canvas')
+let room, stop, timer, closeScene, pending = false
 setBusy(() => !!room)
 const api = import('/_revision/room.js')
 async function discover () {
@@ -27,7 +28,10 @@ function leave (message = '') {
   const old = room
   room = null
   clearInterval(timer)
-  old?.close()
+  if (closeScene) closeScene()
+  else old?.close()
+  closeScene = null
+  canvas.hidden = true
   video.hidden = true
   video.removeAttribute('src')
   get('section').hidden = true
@@ -60,6 +64,23 @@ async function watch (code) {
     room = session
     get('main').hidden = true
     get('section').hidden = false
+    if (session.info.follow && typeof session.info.seed==='string') {
+      status.textContent='Loading world…'
+      canvas.hidden=false
+      try {
+        const {followHost}=await import('./follow.js')
+        if (room!==session) return
+        const dispose=await followHost(canvas,session,
+          text=>{ if (room===session) status.textContent=text },
+          ()=>{ if (room===session) leave('The host stopped sharing.') })
+        if (room!==session) dispose()
+        else closeScene=dispose
+        return
+      } catch {
+        if (room===session) leave('Could not render this world. Check WebGL 2 and try again.')
+        return
+      }
+    }
     let connected = true, last = Date.now()
     const request = () => {
       if (room !== session || !connected) return
@@ -100,7 +121,7 @@ async function watch (code) {
 get('form').onsubmit = e => { e.preventDefault(); watch(get('input').value.trim()) }
 get('#leave').onclick = () => leave()
 get('#full').hidden = !video.requestFullscreen
-get('#full').onclick = () => { if (!video.hidden) video.requestFullscreen() }
+get('#full').onclick = () => { if (!canvas.hidden) canvas.requestFullscreen(); else if (!video.hidden) video.requestFullscreen() }
 window.addEventListener('pagehide', () => { stop?.(); room?.close() })
 discover()
 const query = new URLSearchParams(location.search)

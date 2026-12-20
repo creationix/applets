@@ -20,17 +20,17 @@ window.addEventListener('wheel', event => {
   if (event.ctrlKey || event.metaKey) event.preventDefault()
 }, { passive: false, capture: true })
 
-export default async function makeScene (gl) {
-  const account = identity()
+export default async function makeScene (gl, observer) {
+  const account = observer ? null : identity()
   const sky = await makeSky(gl, '../imgs/blue-sky.webp')
-  const game = new URLSearchParams(location.search).has('hunt') ? makeHunt() : null
-  const playground = !game && new URLSearchParams(location.search).has('blast')
+  const game = !observer && new URLSearchParams(location.search).has('hunt') ? makeHunt() : null
+  const playground = !!observer || !game && new URLSearchParams(location.search).has('blast')
   const params = new URLSearchParams(location.search)
   const hour = Number(params.get('hour') ?? 8)
   let day = makeDay(hour >= 0 && hour < 24 ? hour : 8)
   const seed = params.get('seed') || 'craft'
-  let coop
-  if (playground && params.has('coop')) {
+  let coop = observer
+  if (!observer && playground && params.has('coop')) {
     try {
       const { connect } = await import('./coop.js')
       coop = await connect(params.get('coop'), seed)
@@ -40,8 +40,8 @@ export default async function makeScene (gl) {
     }
   }
   const world = await makeWorld(gl, !!game, playground, coop?.seed || seed)
-  const audio = playground ? effects() : null
-  const blast = playground && makeBlast(world, audio.play)
+  const audio = playground && !observer ? effects() : null
+  const blast = playground && makeBlast(world, audio?.play)
   let state, warned = false
   function saveFailed () {
     if (warned) return
@@ -51,11 +51,11 @@ export default async function makeScene (gl) {
     warning.textContent = 'Some changes cannot be saved. Check browser storage before leaving.'
     document.body.append(warning)
   }
-  if (playground && (!params.has('coop') || coop?.hosting)) {
+  if (playground && !observer && (!params.has('coop') || coop?.hosting)) {
     try { world.save = buildSave(localStorage, seed, !!coop, world, blast.liquids) }
     catch { saveFailed() }
   }
-  if (playground) {
+  if (playground && !observer) {
     const {owner,localOwner,slot,look} = await account
     const saveOwner = owner || localOwner
     blast.account = account
@@ -100,15 +100,23 @@ export default async function makeScene (gl) {
     document.querySelector('#players').hidden = true
   }
   const view = playground && makeBlastView(gl, blast, world.blocks)
-  const combat = playground && makeCombatView(gl, blast)
+  const combat = playground && !observer ? makeCombatView(gl, blast) : null
   const mobs = makeMobView(gl, blast || undefined)
   const liquids = playground && makeLiquidView(gl, blast, world)
-  const feedback = (blast || game) && makeFeedback(gl, blast, game)
+  const feedback = !observer && (blast || game) && makeFeedback(gl, blast, game)
   const hunt = game && makeHuntView(gl, game)
   return {
     game, blast, account, host, stopHosting, get coop () { return coop }, feedback, state, unlockAudio: audio?.unlock,
     update (eye, feet, replay, action, now = performance.now(), yaw = 0, hands, landing, framebuffer = null) {
       day.update(now, coop?.hostHour)
+      if (observer) {
+        blast.now = now
+        while (blast.fragments.length && now-blast.fragments[0].born>1400) blast.fragments.shift()
+        while (blast.debris.length && now-blast.debris[0].born>1100) blast.debris.shift()
+        world.update(eye,blast.scatter,blast.columnReady,blast.liquids.columnGone)
+        world.cast?.(now,day,{feet,observer:true},framebuffer,mobs)
+        return
+      }
       coop?.update(eye, feet, yaw, hands, !!(action?.mine || action?.build), day.hour)
       if (blast) blast.night = day.night
       if (coop && action?.reset) {
@@ -164,10 +172,10 @@ export default async function makeScene (gl) {
       if (feedback) feedback.dispose()
       mobs.dispose()
       if (view) {
-        combat.dispose()
+        combat?.dispose()
         liquids.dispose()
         view.dispose()
-        audio.dispose()
+        audio?.dispose()
       }
       hunt?.dispose()
       world.dispose()

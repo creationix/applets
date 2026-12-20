@@ -325,11 +325,12 @@ Preview and production have separate sign-ins and databases.
 
 A shared Playground has one game code. In the lobby enter it and
 choose Play or Watch. Anyone with the code can edit the world.
-Watch shows the host’s view and leaves the player count unchanged.
-The nearby list on /watch/ offers video only and keeps the game code
-private. Only low-resolution game frames are captured for waiting viewers,
-without sound, browser UI, camera or microphone. Star Hunt and Fly support
-watching only.
+Watch follows the Playground host in 3D, with the viewer's device
+rendering the world. Drag to orbit and double-click to recenter.
+Spectators send no pose or edits and do not join the player count.
+Nearby discovery uses a separate read-only room. Spectators receive
+the world seed and build edits, while the game code stays private.
+Star Hunt, Free flight, guest feeds and older hosts use silent video.
 
 Host a separate world from the lobby or use your current Playground.
 Signed-in Playgrounds are automatically available to your other devices

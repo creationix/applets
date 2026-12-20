@@ -46,14 +46,14 @@ async function guestSlot (seed, seat) {
   return { role:role(seat) }
 }
 
-// The game code grants editing rights. Nearby discovery only lists a separate video feed.
-export async function connect (code, seed) {
+// The game code grants editing rights. Nearby discovery lists a separate read-only feed.
+export async function connect (code, seed, observer) {
   const { create, join } = await import('/_revision/room.js')
-  const hosting = code === 'new'
-  const info = { type: 'craft-build', game:'Playground', video:true, seed, test: new URLSearchParams(location.search).has('roomtest') }
-  const room = hosting ? await create({ info }) : await join(roomCode(code))
+  const hosting = !observer && code === 'new'
+  const info = { type: 'craft-build', game:'Playground', video:true, follow:true, seed, test: new URLSearchParams(location.search).has('roomtest') }
+  const room = observer?.room ?? (hosting ? await create({ info }) : await join(roomCode(code)))
   if (hosting) room.setInfo({ ...info, host: room.id })
-  if (room.info?.type !== info.type || typeof room.info.seed !== 'string' ||
+  if ((!observer && room.info?.type !== info.type) || typeof room.info.seed !== 'string' ||
       (!hosting && !room.members.has(room.info.host))) {
     room.close()
     const reason = room.info?.type === 'craft-view' ? 'watch' : 'left'
@@ -61,7 +61,7 @@ export async function connect (code, seed) {
   }
   const host = room.info.host
   const seat = hosting ? 0 : Math.max(1, room.members.size - 1)
-  const slot = hosting ? { role:'host' } : await guestSlot(room.info.seed,seat)
+  const slot = observer ? {role:'observer'} : hosting ? { role:'host' } : await guestSlot(room.info.seed,seat)
   let online = true, synced = hosting, closed = false, next = 0, version = -1
   let unlist, world, game, local, lastState, hostHour, offset = 0
   const players = new Map(), log = []
@@ -76,6 +76,7 @@ export async function connect (code, seed) {
   }
   const badge = document.querySelector('#players')
   function status (text) {
+    if (observer) return observer.status(text || 'Live · Following host')
     showModes()
     badge.hidden = false
     badge.textContent = text || 'Game ' + room.code + ' · ' + (players.size + 1)
@@ -95,7 +96,8 @@ export async function connect (code, seed) {
   function finish () {
     if (closed) return
     close()
-    status('Room ended · Home')
+    if (observer) observer.end()
+    else status('Room ended · Home')
   }
   function away (id) {
     players.delete(id)
@@ -103,7 +105,7 @@ export async function connect (code, seed) {
     status(synced ? '' : 'Waiting for host…')
   }
   function sync () {
-    if (!hosting && online && game && !room.members.get(host)?.away) room.send(host, { sync: offset })
+    if (!hosting && online && game && !room.members.get(host)?.away) room.send(host, observer ? { follow:offset } : { sync:offset })
   }
   room.on('away', away)
   room.on('leave', id => id === host ? finish() : away(id))
@@ -121,12 +123,31 @@ export async function connect (code, seed) {
     status(hosting ? '' : 'Syncing…')
     sync()
   })
+  // Nearby viewers use a distinct room with no path to command().
+  const feeds = new Map()
+  const watching = () => [...feeds.values()].some(ids => ids.size)
+  function mirror (message) {
+    for (const [feed,ids] of feeds) if (ids.size && feed !== room) feed.broadcast(message)
+  }
+  function subscribe (feed, ids) {
+    feeds.set(feed,ids)
+    return () => { if (feeds.get(feed) === ids) feeds.delete(feed) }
+  }
+  function snapshot (feed,id,start) {
+    if (!hosting || !Number.isInteger(start) || start<0 || start>log.length) return
+    for (let i=start;i<log.length;i+=512) feed.send(id,{start:i,edits:log.slice(i,i+512)})
+    feed.send(id,{...state(true),ready:true,count:log.length})
+  }
   function record (edits) {
     if (!hosting || !edits.length) return
     const start = log.length
     for (const e of edits) log.push(e.length === 6 && e[5] === undefined ? [...e.slice(0,5),24] : e)
     if (online) {
-      for (let i = start; i < log.length; i += 512) room.broadcast({ start: i, edits: log.slice(i,i+512) })
+      for (let i = start; i < log.length; i += 512) {
+        const message = { start:i, edits:log.slice(i,i+512) }
+        room.broadcast(message)
+        mirror(message)
+      }
     }
   }
   function state (full) {
@@ -160,6 +181,7 @@ export async function connect (code, seed) {
     }
   }
   function command (op, p, a, b) {
+    if (observer) return
     if (!hosting) {
       if (online && synced) room.send(host, { op, p, a, b })
       return
@@ -185,8 +207,21 @@ export async function connect (code, seed) {
   }
   room.on('message', (id, data) => {
     if (!game || !online || !data) return
+    if (observer && room.info.type==='craft-view' && id!==host) return
+    if (observer && id===host && data.resetView) {
+      offset = 0
+      game.rebuild()
+      return
+    }
     if (data.feet && validPoint(data.feet) && validPoint(data.eye) && Number.isFinite(data.yaw)) {
       if (id === host && Number.isFinite(data.hour)) hostHour = data.hour
+      if (observer && id===host && Array.isArray(data.animals)) {
+        game.mobs.animals = data.animals.slice(0,24).filter(m=>validPoint(m?.p))
+        game.drops.length = 0
+        for (const d of (Array.isArray(data.loot) ? data.loot.slice(0,32) : [])) {
+          if (validPoint(d?.p)) game.drops.push(d)
+        }
+      }
       const old = players.get(id)
       const hands = Array.isArray(data.hands) ? data.hands.slice(0,2).map(h =>
         Array.isArray(h) && h.length === 6 && h.every(Number.isFinite) &&
@@ -201,8 +236,7 @@ export async function connect (code, seed) {
       else if (old.survival !== data.survival || old.look?.name !== data.look?.name) showModes()
     } else if (hosting) {
       if (Number.isInteger(data.sync) && data.sync >= 0 && data.sync <= log.length) {
-        for (let i = data.sync; i < log.length; i += 512) room.send(id, { start: i, edits: log.slice(i,i+512) })
-        room.send(id, { ...state(true), ready: true, count: log.length })
+        snapshot(room,id,data.sync)
       } else if (data.op && (data.op==='impact' ? impactCell : cell)(data.p)) {
         if (data.op === 'impact' && !validImpact(data.a)) return
         const player = players.get(id)
@@ -212,7 +246,7 @@ export async function connect (code, seed) {
       if (Array.isArray(data.edits) && data.start === offset && data.edits.every(validEdit)) {
         for (const e of data.edits) {
           world.edits.push(e)
-          if (synced && e.length === 4 && e[3] === 4) game.detonate(e.slice(0,3), game.now)
+          if (!observer && synced && e.length === 4 && e[3] === 4) game.detonate(e.slice(0,3), game.now)
           else if (synced && e[3]) game.burst(e.slice(0,3), game.now, true)
         }
         offset += data.edits.length
@@ -225,15 +259,31 @@ export async function connect (code, seed) {
     }
   })
   function update (eye, feet, yaw, hands, using, hour) {
+    if (observer) return
     local = { eye, feet }
     const now = performance.now()
-    if (!online || now < next || !synced || (hosting && room.members.size === 1)) return
+    if (!online || now < next || !synced) return
+    const watched = hosting && watching()
+    if (hosting && room.members.size===1 && !watched) return
     next = now + 100
-    room.broadcast({ hour, look:game.look, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now })
-    if (hosting && players.size) {
+    const pose = { hour, look:game.look, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now }
+    if (watched) {
+      pose.animals = game.mobs.animals.filter(m=>!m.dead).map(m=>({
+        p:m.p, type:m.type, x:m.x, yaw:m.yaw, stride:m.stride, speed:m.speed,
+        hostile:m.hostile, aquatic:m.aquatic, grounded:m.grounded, hp:m.hp, r:m.r, height:m.height,
+        burning:m.burning>game.now ? 1e12 : 0, warning:m.warning>game.now ? 1e12 : 0
+      }))
+      pose.loot = game.drops.map(({item,p})=>({item,p}))
+      mirror(pose)
+    }
+    if (room.members.size>1) room.broadcast(pose)
+    if (hosting && (players.size || watched)) {
       const data = state(false)
       const key = JSON.stringify([data.charges,data.flames])
-      if (key !== lastState || data.water) room.broadcast(data)
+      if (key !== lastState || data.water) {
+        if (room.members.size>1) room.broadcast(data)
+        mirror(data)
+      }
       lastState = key
       version = game.liquids.version
     }
@@ -258,7 +308,16 @@ export async function connect (code, seed) {
     }
     sync()
   }
-  return { room, players, clearLog () { log.length = 0 }, role:slot.role, seed: room.info.seed, attach, update, close, hosting,
+  function clearLog () {
+    log.length = 0
+    if (watching()) {
+      room.broadcast({resetView:true})
+      mirror({resetView:true})
+    }
+  }
+  return { room, players, subscribe, snapshot, clearLog,
+    get subject () { return synced && players.get(host) },
+    role:slot.role, seed: room.info.seed, attach, update, close, hosting,
     get hostHour () { return hostHour },
     get label () { return badge.textContent } }
 }

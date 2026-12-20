@@ -68,7 +68,7 @@ export function makeShadows (gl) {
     gl.uniformMatrix4fv(uniforms.vp.location,false,vp)
     terrain(vp,origin,attributes.data.location,uniforms.offset.location,span+24)
     gl.disable(gl.POLYGON_OFFSET_FILL)
-    mobs.draw(vp,{eyePos:origin,avatar:body,casting:true},day)
+    mobs.draw(vp,{eyePos:origin,avatar:body.observer ? null : body,casting:true},day)
     gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer)
     // XR sets the viewport for each eye directly after this shared pass.
     if (!framebuffer) gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)

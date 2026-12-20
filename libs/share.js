@@ -1,13 +1,14 @@
 import { advertise } from './profile.js'
 
-// One JPEG per frame, even when both code and nearby viewers are watching.
-// Nearby discovery uses a video-only room and never publishes the game code.
+// Playground followers request a world snapshot. Only video clients ask for
+// JPEG frames. Nearby discovery never publishes the editable game code.
 export function share (xr, nearby, status, coop, account) {
   let room, unlist, retry, stopped = false, next = 0, encoding = false
   const feeds = new Map()
   const test = new URLSearchParams(location.search).has('roomtest')
   const info = { type: 'craft-view', xr, test, game: location.search.includes('blast') ? 'Playground' :
     location.search.includes('hunt') ? 'Star Hunt' : 'Fly' }
+  if (coop?.hosting) Object.assign(info,{follow:true,seed:coop.seed})
   function update () {
     if (stopped) return
     let count = 0
@@ -19,7 +20,11 @@ export function share (xr, nearby, status, coop, account) {
     const viewers = new Set(), ready = new Set()
     const feed = { viewers, ready, online:true, off:[] }
     feeds.set(host,feed)
+    const followers = new Set()
+    const unsubscribe = coop?.hosting && coop.subscribe(host,followers)
+    if (unsubscribe) feed.off.push(unsubscribe)
     function remove (id) {
+      followers.delete(id)
       ready.delete(id)
       if (viewers.delete(id)) update()
     }
@@ -32,8 +37,12 @@ export function share (xr, nearby, status, coop, account) {
     }
     feed.off.push(
       host.on('message', (id, data) => {
-        if (data !== 'watch' || !feed.online) return
-        ready.add(id)
+        if (!feed.online) return
+        if (coop?.hosting && Number.isInteger(data?.follow)) {
+          followers.add(id)
+          coop.snapshot(host,id,data.follow)
+        } else if (data === 'watch') ready.add(id)
+        else return
         if (!viewers.has(id)) {
           viewers.add(id)
           update()
@@ -43,12 +52,14 @@ export function share (xr, nearby, status, coop, account) {
       host.on('away',remove),
       host.on('reconnecting', () => {
         feed.online = false
+        followers.clear()
         ready.clear()
         viewers.clear()
         update()
       }),
       host.on('reconnected',connected),
       host.on('closed', () => {
+        if (unsubscribe) unsubscribe()
         feeds.delete(host)
         if (host === room) reconnect()
         else update()
