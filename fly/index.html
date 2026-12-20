@@ -473,7 +473,7 @@
 </head>
 
 <body>
-  <a id="players" href="/" hidden style="position:fixed;z-index:125;right:10px;bottom:8px;background:#142332;color:#afffce;padding:6px 10px;border-radius:8px;font:bold 15px system-ui;text-decoration:none" title="Leave world">Joining…</a>
+  <a id="players" href="/app/" hidden style="position:fixed;z-index:125;right:10px;bottom:8px;background:#142332;color:#afffce;padding:6px 10px;border-radius:8px;font:bold 15px system-ui;text-decoration:none" title="Leave world">Joining…</a>
   <script type="module" src="app.js"></script>
   <button type="button" hidden id="mouse-mode" aria-keyshortcuts="M">Capture mouse · M</button>
   <button id="camera" aria-label="Third-person camera" title="Switch camera · V or F5" aria-keyshortcuts="V F5">
@@ -492,6 +492,7 @@
   </dialog>
   <dialog id="pause" aria-labelledby="pause-title">
     <h2 id="pause-title">Paused</h2>
+    <a style="color:#afffce" href="/app/">← Game lobby</a>
     <p></p>
     <button id="resume" type="button" autofocus>Back to game</button>
     <button id="share" type="button">Share nearby</button>

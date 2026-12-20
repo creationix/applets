@@ -1,0 +1,28 @@
+* { box-sizing:border-box }
+body { margin:0; background:#101923; color:#f6fbfa; font:17px/1.55 system-ui,sans-serif }
+header,.guide,.hero div { width:min(88%,1200px); margin:auto }
+header, strong, .play { display:flex; align-items:center; gap:12px }
+header { justify-content:space-between; min-height:82px; font-size:15px; font-weight:700 }
+strong { font-size:32px; font-weight:900; letter-spacing:-1.5px }
+a, h1 span { color:#a6f6c2 }
+header a { text-decoration:none }
+.hero { position:relative; isolation:isolate; overflow:hidden; padding:clamp(52px,6vw,105px) 0 }
+.hero img,.hero::after { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:69% 44%; z-index:-2 }
+.hero::after { content:''; z-index:-1; background:linear-gradient(90deg,#07121efc,#07121ebe 34%,transparent 69%) }
+h1 { font-size:clamp(52px,6.2vw,94px); line-height:.99; letter-spacing:-.055em; font-weight:950; margin:0 }
+.hero p { max-width:22em; font-size:clamp(18px,1.55vw,23px); margin:24px 0 30px }
+.play { background:#a6f6c2; box-shadow:0 5px #30966f; width:fit-content; padding:10px 28px; border-radius:10px; color:#0b2925; font-size:22px; font-weight:850; text-decoration:none; gap:36px }
+.play span { font-size:28px }
+.play:hover { background:#ccffdc }
+small { display:block; margin-top:20px }
+.guide { display:grid; grid-template-columns:repeat(3,1fr); gap:5%; padding:50px 0 }
+h2 { margin:0; font-size:23px; letter-spacing:-.03em }
+.guide p { margin:.55em 0 0; color:#c5d1dc }
+@media(max-width:760px) {
+  header { min-height:68px }
+  .hero { padding:55vw 0 24px }
+  .hero img { height:75vw; object-position:84% center }
+  .hero::after { background:linear-gradient(transparent 32vw,#101923 74vw) }
+  h1 { font-size:clamp(40px,12vw,68px) }
+  .guide { grid-template-columns:1fr; gap:26px; padding-top:26px }
+}

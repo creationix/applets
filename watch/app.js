@@ -1,3 +1,4 @@
+import { detectVR } from '../app/device.js'
 import { roomCode, roomError } from '../libs/room-code.js'
 import { setBusy } from '../update.js'
 const get = selector => document.querySelector(selector)
@@ -48,12 +49,10 @@ async function watch (code) {
       const error = get('#error')
       if (session.info?.type === 'craft-build' && session.members.has(host)) {
         error.textContent = 'This host needs to reload Craft to support watching. '
-        for (const [path,text] of [['fly','Join on screen'],['xr','Join in VR']]) {
-          const link = document.createElement('a')
-          link.href = '/'+path+'/?blast&coop='+code
-          link.textContent = text
-          error.append(link,' ')
-        }
+        const link = document.createElement('a')
+        link.textContent = 'Join game'
+        detectVR(navigator,vr => { link.href = (vr ? '/xr/' : '/fly/')+'?blast&coop='+code })
+        error.append(link)
       } else error.textContent = roomError('left')
       return
     }

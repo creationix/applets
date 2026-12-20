@@ -1,5 +1,5 @@
 const updates = window.appUpdate
-navigator.serviceWorker?.register('/_revision/sw.js', { scope: '/' }).catch(() => {})
+navigator.serviceWorker?.register('/_revision/sw.js?skip=tests/', { scope: '/' }).catch(() => {})
 
 /** Whether someone is in the middle of something a reload would interrupt. The app says. */
 let busy = () => false

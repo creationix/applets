@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Craft · Game lobby</title>
+  <script type="module" src="/app/launch.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101923">
+  <meta name="app-update" content="manual">
+  <meta name="release" content="dev">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/180.png">
+  <link rel="stylesheet" href="/home.css">
+  <script type="module" src="/home.js"></script>
+</head>
+<body>
+  <main inert>
+    <header>
+      <h1><svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true"><path fill="#abf3a6" d="M18 0 36 10 18 20 0 10Z"/><path fill="#46c795" d="M0 10 18 20V40L0 30Z"/><path fill="#23977f" d="M36 10 18 20V40L36 30Z"/></svg>Craft</h1>
+      <button id="account" disabled>Sign in</button>
+    </header>
+    <div class="bar" id="install-bar">
+      <small id="cache" role="status"></small>
+      <button id="install">Install Craft</button>
+    </div>
+    <dialog id="instructions">
+      <h2>Install Craft</h2>
+      <p>On iPhone or iPad, open this page in Safari and choose Share → Add to Home Screen.</p>
+      <p>In Chrome or Edge, look for Install in the address bar or browser menu. On Android, look for Add to Home screen.</p>
+      <p>Wait for “Ready offline” before disconnecting. Only solo play works offline.</p>
+      <form method="dialog"><button>Done</button></form>
+    </dialog>
+    <section class="intro">
+      <div id="portrait"><canvas width="420" height="420" aria-label="Your explorer"></canvas></div>
+      <div class="welcome">
+        <p class="eyebrow" id="identity">Guest profile</p>
+        <h2 id="name">Explorer</h2>
+        <div class="profile-actions">
+          <button id="switch" hidden>Switch player</button>
+          <button id="customize" disabled>Edit avatar</button>
+        </div>
+      </div>
+      <div class="start">
+        <a class="primary" href="/fly/?blast">Play now</a>
+      </div>
+    </section>
+    <label id="sharing" hidden><input id="nearby" type="checkbox" checked> Share VR nearby so others can watch</label>
+    <a id="players" hidden href="/app/">Leave world</a>
+    <p id="account-note">Sign in with Revision to find your games and pair with friends.</p>
+    <div id="notice" role="status"></div>
+    <section class="card" id="live" hidden>
+      <div class="bar"><h2>Live games</h2><button id="friends">Friends</button></div>
+      <div id="games"></div>
+      <small>You and your friends can see your active games. Friends can edit your Playground. Builds stay on the host device.</small>
+    </section>
+    <section class="card" id="multiplayer">
+      <h2>Join a game</h2>
+      <form method="get" action="/fly/" class="join">
+        <input type="hidden" name="blast" value="">
+        <input aria-label="Game code" name="coop" placeholder="Game code" required minlength="4" maxlength="16" autocomplete="off">
+        <button class="primary">Play</button>
+        <button formaction="/watch/">Watch</button>
+      </form>
+      <p><a href="/fly/?blast&amp;coop=new">Host a shared Playground</a>. Anyone with the code can edit.</p>
+      <a href="/watch/">Watch nearby games →</a>
+    </section>
+    <section class="card">
+      <h2>More ways to play</h2>
+      <div class="row"><b>Star Hunt</b><a href="/fly/?hunt">Play</a></div>
+      <div class="row"><b>Free flight</b><a href="/fly/">Fly</a></div>
+      <p id="screen-share">Share nearby so others can watch in
+        <a href="/fly/?blast&amp;share">Playground</a>,
+        <a href="/fly/?hunt&amp;share">Star Hunt</a> or
+        <a href="/fly/?share">Fly</a>.</p>
+    </section>
+  </main>
+  <dialog id="party" aria-labelledby="party-title">
+    <div class="bar"><h2 id="party-title">Who’s playing?</h2><button data-close>Done</button></div>
+    <p>Pick a player for this tab. Other devices keep their own choice.</p>
+    <div id="profiles"></div>
+    <button id="add-player" class="primary">+ Add player</button>
+    <p role="status"></p>
+  </dialog>
+  <dialog id="editor" aria-labelledby="edit-title">
+    <form id="look">
+      <div class="bar"><h2 id="edit-title">Your explorer</h2><button type="button" data-close>Cancel</button></div>
+      <div class="layout">
+        <div class="studio"><div id="preview"></div><button type="button" id="turn">↻ Turn</button></div>
+        <div class="options">
+          <label>Player name<input id="nickname" required maxlength="18" autocomplete="off"></label>
+          <small>Visible to players. Use a nickname.</small>
+          <fieldset><legend>Jacket</legend><div id="coat"></div></fieldset>
+          <fieldset><legend>Scarf &amp; details</legend><div id="trim"></div></fieldset>
+          <label>Headwear<select id="hat"></select></label>
+          <label>Backpack<select id="pack"></select></label>
+        </div>
+      </div>
+      <p role="status"></p>
+      <button class="primary">Save profile</button>
+    </form>
+  </dialog>
+  <dialog id="friend-panel" aria-labelledby="friend-title">
+    <div class="bar"><h2 id="friend-title">Friends</h2><button data-close>Done</button></div>
+    <p>Pair once to share games across both accounts, including every player profile. Only share your friend code with people you trust.</p>
+    <button id="generate">Create friend code</button>
+    <output id="invite"></output>
+    <form id="pair" class="join">
+      <input aria-label="Friend code" placeholder="Friend code" required maxlength="16" autocomplete="off">
+      <button class="primary">Pair</button>
+    </form>
+    <p role="status"></p>
+    <div id="people"></div>
+  </dialog>
+</body>
+</html>

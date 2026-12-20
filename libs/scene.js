@@ -56,11 +56,12 @@ export default async function makeScene (gl) {
     catch { saveFailed() }
   }
   if (playground) {
-    const {owner,slot,look} = await account
+    const {owner,localOwner,slot,look} = await account
+    const saveOwner = owner || localOwner
     blast.account = account
     blast.look = look
     const role = owner && coop && !coop.hosting ? 'guest' : coop?.role || 'solo'
-    const suffix = JSON.stringify(owner ? [coop?.seed || seed,role,owner,slot] : [coop?.seed || seed,role])
+    const suffix = JSON.stringify(saveOwner ? [coop?.seed || seed,role,saveOwner,slot] : [coop?.seed || seed,role])
     const key = 'craft.pack.1.' + suffix
     try {
       state = checkpoint(localStorage,'craft.player.1.'+suffix,blast,saveFailed)

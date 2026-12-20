@@ -4,6 +4,13 @@ Chunk meshing is compiled from Encantis (`libs/mesh.ents`) to `libs/mesh.wasm`.
 
 The Revision project slug is `craft`. After deploy, main is served at https://craft.revision.site/
 
+The public page at `/` links to the player lobby at `/app/`. Install
+Craft there and wait for **Ready offline** before disconnecting.
+Revision caches the game, including the worker, WebAssembly and textures.
+Solo play uses local saves. Sign-in, sharing and multiplayer need a connection.
+Play checks for immersive VR, requests it from the Play gesture and falls
+back to screen controls if unavailable. Direct game links still work.
+
 View in a browser with touch or keyboard+mouse or gamepad controls at `/fly/`.
 
 The screen camera orbits independently with the mouse, right stick or
@@ -311,15 +318,15 @@ Preview and production have separate sign-ins and databases.
 
 ## Watching and building together
 
-A shared Playground has one game code. On the home page enter it and
-choose Play, Play in VR or Watch. Anyone with the code can edit the world.
+A shared Playground has one game code. In the lobby enter it and
+choose Play or Watch. Anyone with the code can edit the world.
 Watch shows the host’s view and leaves the player count unchanged.
 The nearby list on /watch/ offers video only and keeps the game code
 private. Only low-resolution game frames are captured for waiting viewers,
 without sound, browser UI, camera or microphone. Star Hunt and Fly support
 watching only.
 
-Host a separate world from the home page or use your current Playground.
+Host a separate world from the lobby or use your current Playground.
 Signed-in Playgrounds are automatically available to your other devices
 and friends. Guests can start hosting from the pause menu. When hosting
 your current world, friends’ edits persist in your solo save. VR shares automatically until exit. Clear the nearby checkbox before

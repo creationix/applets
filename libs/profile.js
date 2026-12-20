@@ -27,10 +27,19 @@ export function choosePlayer (owner,slot) {
   localStorage.setItem(key,String(slot))
 }
 
+// Only a local save namespace and avatar. Never use cached data to sign in.
+export function rememberPlayer (owner,slot,look) {
+  try {
+    localStorage.setItem('craft.offline-owner',owner)
+    localStorage.setItem('craft.look.'+owner+'.'+slot,JSON.stringify(appearance(look)))
+  } catch {}
+}
+
 export async function identity () {
   let guest
   try { guest = JSON.parse(localStorage.getItem('craft.guest-look')) } catch {}
   try {
+    if (navigator.onLine === false) throw new Error('Offline')
     // Some browsers discard the final request when navigating. Finish
     // removing that tab's listing before reading the next lobby.
     let previous
@@ -49,9 +58,20 @@ export async function identity () {
       try { selected = Number(sessionStorage.getItem(key) || localStorage.getItem(key)) } catch {}
       const row = profiles.find(p=>p.slot===selected) || profiles[0]
       try { sessionStorage.setItem(key,String(row.slot)) } catch {}
+      rememberPlayer(owner,row.slot,row)
       return { owner, slot:row.slot, look:appearance(row) }
     }
-  } catch { return { look:guest && appearance(guest), offline:true } }
+    try { localStorage.removeItem('craft.offline-owner') } catch {}
+  } catch {
+    try {
+      const localOwner = localStorage.getItem('craft.offline-owner')
+      const key = 'craft.active.'+localOwner
+      const slot = Number(sessionStorage.getItem(key) || localStorage.getItem(key) || 1)
+      const look = JSON.parse(localStorage.getItem('craft.look.'+localOwner+'.'+slot))
+      if (localOwner && look) return {localOwner,slot,look:appearance(look),offline:true}
+    } catch {}
+    return { look:guest && appearance(guest), offline:true }
+  }
   return { look:guest && appearance(guest) }
 }
 

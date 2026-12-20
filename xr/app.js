@@ -8,10 +8,7 @@ import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
 import { setBusy, updateWhenIdle } from '../update.js'
 import { keepAwake, preventBrowserZoom, watchUpdates } from '../phone.js'
 
-preventBrowserZoom()
-keepAwake()
-watchUpdates()
-setBusy(() => !!xrSession)
+import { detectVR, requestVR } from '../app/device.js'
 
 // XR globals.
 const xrButton = document.getElementById('xr-button')
@@ -23,50 +20,37 @@ let xrRefSpace = null
 /** @type {WebGL2RenderingContext} */
 let gl = null
 
-// Checks to see if WebXR is available and, if so, requests an XRDevice
-// that is connected to the system and tests it to ensure it supports the
-// desired session options.
-function initXR () {
-  // Is WebXR available on this UA?
-  if (navigator.xr) {
-    // If the device allows creation of exclusive sessions set it as the
-    // target of the 'Enter XR' button.
-    navigator.xr.isSessionSupported('immersive-vr').then((supported) => {
-      if (supported) {
-        // Updates the button to start an XR session when clicked.
-        xrButton.addEventListener('click', onButtonClicked)
-        xrButton.textContent = 'Enter VR'
-        xrButton.disabled = false
-      }
-    })
+if (xrButton) {
+  preventBrowserZoom()
+  keepAwake()
+  watchUpdates()
+  setBusy(() => !!xrSession)
+  const screen = () => location.replace('/fly/'+location.search)
+  xrButton.onclick = () => {
+    if (xrSession) return xrSession.end()
+    requestVR().then(onSessionStarted).catch(screen)
   }
-}
-
-// Called when the user clicks the button to enter XR. If we don't have a
-// session we'll request one, and if we do have a session we'll end it.
-function onButtonClicked () {
-  if (!xrSession) {
-    navigator.xr.requestSession('immersive-vr', {
-      requiredFeatures: ['local-floor'],
-      optionalFeatures: ['bounded-floor']
-    }).then(onSessionStarted)
-  } else {
-    xrSession.end()
-  }
+  detectVR(navigator,supported => {
+    if (supported && !xrSession) {
+      xrButton.textContent = 'Enter VR'
+      xrButton.disabled = false
+    }
+  })?.then(() => { if (xrButton.disabled) screen() })
+  if (!navigator.xr?.requestSession) screen()
 }
 
 let scene, movement, previousFrame, playTime
 let tools, stream, label, roomText
 const spectator = mat4.perspective(mat4.create(), Math.PI / 2.6, 16 / 9, 0.1, 1000)
-if (new URLSearchParams(location.search).has('blast')) {
+if (xrButton && new URLSearchParams(location.search).has('blast')) {
   document.querySelector('main p').textContent += ' Aim with your right hand. Right trigger mines or attacks. Right grip uses the selected item. Left trigger and grip cycle items. X picks a block. Y opens crafting. Hold the right stick down for 1.2 seconds to rebuild.'
 }
 
 // Called when we've successfully acquired a XRSession. In response we
 // will set up the necessary session state and kick off the frame loop.
-async function onSessionStarted (session) {
+export async function onSessionStarted (session) {
   xrSession = session
-  xrButton.textContent = 'Exit VR'
+  if (xrButton) xrButton.textContent = 'Exit VR'
 
   // Listen for the sessions 'end' event so we can respond if the user
   // or UA ends the session for any reason.
@@ -106,7 +90,8 @@ async function onSessionStarted (session) {
     if (session === xrSession) stream = share(true,nearby,text => { roomText = text },scene.coop,scene.account)
   }
   // A slow room connection must not block headset rendering.
-  startSharing()
+  if (navigator.onLine) startSharing()
+  else roomText = 'Offline'
   previousFrame = undefined
   playTime = 0
   const saved = scene.state?.resume
@@ -130,7 +115,8 @@ async function onSessionStarted (session) {
 // discarded.
 function onSessionEnded (event) {
   xrSession = null
-  xrButton.textContent = 'Enter VR'
+  if (xrButton) xrButton.textContent = 'Enter VR'
+  else if (!document.querySelector('#join-error')) location.replace('/app/')
   updateWhenIdle()
 
   // In this simple case discard the WebGL context too, since we're not
@@ -233,4 +219,3 @@ function onXRFrame (time, frame) {
 
 // Start the XR application.
 updateWhenIdle()
-initXR()

@@ -32,7 +32,7 @@ export function showJoinError (error, code) {
     #join-error form { margin:1.4rem 0 }
   </style>
   <section>
-    <a href="/">← Craft</a>
+    <a href="/app/">← Craft</a>
     <h1></h1>
     <p role="alert"></p>
     <a id="watch-room" hidden>Watch this game →</a>

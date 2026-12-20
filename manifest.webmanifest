@@ -2,13 +2,13 @@
   "id": "/",
   "name": "Craft",
   "short_name": "Craft",
-  "description": "Hand-written voxel engine for browsers and WebXR.",
-  "start_url": "/",
+  "description": "Explore, build and survive in a block world alone or with friends.",
+  "start_url": "/app/",
   "scope": "/",
   "display": "standalone",
   "display_override": ["fullscreen", "standalone"],
   "background_color": "#000000",
-  "theme_color": "#2f2f2f",
+  "theme_color": "#101923",
   "icons": [
     {
       "src": "/icons/192.png",

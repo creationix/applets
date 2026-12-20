@@ -1,6 +1,6 @@
 import { updateWhenIdle } from './update.js'
 import { showVersion } from './phone.js'
-import { action, identity, choosePlayer, appearance, colors, colorNames, hats, packs } from './libs/profile.js'
+import { action, identity, choosePlayer, rememberPlayer, appearance, colors, colorNames, hats, packs } from './libs/profile.js'
 
 updateWhenIdle()
 showVersion()
@@ -60,6 +60,7 @@ const party = $('#party')
 function usePlayer (p) {
   active = p.slot
   saved = appearance(p)
+  if (owner) rememberPlayer(owner,active,saved)
   draft = {...saved}
   $('#name').textContent = saved.name
   turn = .38
@@ -158,14 +159,13 @@ function gameRow (game) {
   }
   if (game.kind==='Playground') {
     link('Play','/fly/?blast&coop=')
-    link('VR','/xr/?blast&coop=')
   }
   link('Watch','/watch/#')
   return line
 }
 let previous = '', pending = 0
 async function refresh () {
-  if (!owner || document.hidden) return
+  if (!owner || document.hidden || !navigator.onLine || location.pathname.startsWith('/xr/')) return
   const request = ++pending
   try {
     const rows = await action('lobby')
@@ -229,13 +229,21 @@ async function init () {
   usePlayer({...me.look,slot:me.slot})
   $('#switch').hidden = !owner
   $('#customize').disabled=false
-  if (me.offline) $('#notice').textContent='Playing locally. Reload to reconnect to Revision.'
+  if (me.offline) {
+    $('#notice').textContent='Playing offline. Reconnect for multiplayer and sign-in.'
+    $('#account-note').hidden = account.hidden = true
+    if (me.localOwner) {
+      $('#identity').textContent='Offline player'
+      $('#customize').hidden=true
+    }
+  }
   account.disabled=false
   account.onclick=async()=>{
     try {
       const {signIn,signOut}=await import('/_revision/user.js')
       if (!owner) return signIn()
       await signOut()
+      localStorage.removeItem('craft.offline-owner')
       location.reload()
     } catch (error) { report(error) }
   }

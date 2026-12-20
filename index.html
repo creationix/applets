@@ -9,95 +9,34 @@
   <meta name="release" content="dev">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/180.png">
-  <link rel="stylesheet" href="home.css">
-  <script type="module" src="home.js"></script>
+  <meta name="description" content="Build a village, explore caves and survive the night in Craft. Play solo offline or share a world with friends.">
+  <link rel="stylesheet" href="/landing/style.css">
+  <script>
+    if (navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches)
+      location.replace('/app/' + location.search + location.hash)
+  </script>
+  <script type="module" src="/update.js"></script>
 </head>
 <body>
+  <header>
+    <strong><svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true"><path fill="#abf3a6" d="M18 0 36 10 18 20 0 10Z"/><path fill="#46c795" d="M0 10 18 20V40L0 30Z"/><path fill="#23977f" d="M36 10 18 20V40L36 30Z"/></svg>Craft</strong>
+    <a href="#install">How to install ↓</a>
+  </header>
   <main>
-    <header>
-      <h1><svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true"><path fill="#abf3a6" d="M18 0 36 10 18 20 0 10Z"/><path fill="#46c795" d="M0 10 18 20V40L0 30Z"/><path fill="#23977f" d="M36 10 18 20V40L36 30Z"/></svg>Craft</h1>
-      <button id="account" disabled>Sign in</button>
-    </header>
-    <section class="intro">
-      <div id="portrait"><canvas width="420" height="420" aria-label="Your explorer"></canvas></div>
-      <div class="welcome">
-        <p class="eyebrow" id="identity">Guest profile</p>
-        <h2 id="name">Explorer</h2>
-        <div class="profile-actions">
-          <button id="switch" hidden>Switch player</button>
-          <button id="customize">Edit avatar</button>
-        </div>
-      </div>
-      <div class="start">
-        <a class="primary" href="/fly/?blast">Play now</a>
-        <a href="/xr/?blast">Enter VR</a>
+    <section class="hero">
+      <img src="/landing/village.jpg" fetchpriority="high" alt="A teal explorer among the wooden houses, sheep and flowers of a Craft village">
+      <div>
+        <h1>Build it.<br>Blast it.<br><span>Build it bigger.</span></h1>
+        <p>Dig into a mountain, build a hideout and see what comes out after dark.</p>
+        <a class="play" href="/app/">Play Craft <span>→</span></a>
+        <small>Play as a guest or sign in with Revision.</small>
       </div>
     </section>
-    <p id="account-note">Sign in with Revision to find your games and pair with friends.</p>
-    <div id="notice" role="status"></div>
-    <section class="card" id="live" hidden>
-      <div class="bar"><h2>Live games</h2><button id="friends">Friends</button></div>
-      <div id="games"></div>
-      <small>You and your friends can see your active games. Friends can edit your Playground. Builds stay on the host device.</small>
-    </section>
-    <section class="card">
-      <h2>Join a game</h2>
-      <form method="get" action="/fly/" class="join">
-        <input type="hidden" name="blast" value="">
-        <input aria-label="Game code" name="coop" placeholder="Game code" required minlength="4" maxlength="16" autocomplete="off">
-        <button class="primary">Play</button>
-        <button formaction="/xr/">Play in VR</button>
-        <button formaction="/watch/">Watch</button>
-      </form>
-      <p>Host a shared Playground <a href="/fly/?blast&amp;coop=new">on screen</a> or <a href="/xr/?blast&amp;coop=new">in VR</a>. Anyone with the code can edit.</p>
-      <a href="/watch/">Watch nearby games →</a>
-    </section>
-    <section class="card">
-      <h2>More ways to play</h2>
-      <div class="row"><b>Star Hunt</b><a href="/fly/?hunt">Play</a><a href="/xr/?hunt">VR</a></div>
-      <div class="row"><b>Free flight</b><a href="/fly/">Fly</a><a href="/xr/">VR</a></div>
-      <p>VR shares nearby by default. Share nearby on screen in
-        <a href="/fly/?blast&amp;share">Playground</a>,
-        <a href="/fly/?hunt&amp;share">Star Hunt</a> or
-        <a href="/fly/?share">Fly</a>.</p>
+    <section class="guide">
+      <div><h2>Pick your adventure</h2><p>Mine stone and craft tools in Survival. Switch to Creative for unlimited blocks, flight and all the TNT you can carry.</p></div>
+      <div><h2>Bring a friend</h2><p>Host a world and share its code. Friends can join in or watch from another screen, even when you’re playing in VR.</p></div>
+      <div id="install"><h2>Take it offline</h2><p>Open the <a href="/app/">game lobby</a> and choose Install Craft. On iPad, use Share → Add to Home Screen in Safari. Wait for “Ready offline” before leaving Wi-Fi. Multiplayer needs a connection.</p></div>
     </section>
   </main>
-  <dialog id="party" aria-labelledby="party-title">
-    <div class="bar"><h2 id="party-title">Who’s playing?</h2><button data-close>Done</button></div>
-    <p>Pick a player for this tab. Other devices keep their own choice.</p>
-    <div id="profiles"></div>
-    <button id="add-player" class="primary">+ Add player</button>
-    <p role="status"></p>
-  </dialog>
-  <dialog id="editor" aria-labelledby="edit-title">
-    <form id="look">
-      <div class="bar"><h2 id="edit-title">Your explorer</h2><button type="button" data-close>Cancel</button></div>
-      <div class="layout">
-        <div class="studio"><div id="preview"></div><button type="button" id="turn">↻ Turn</button></div>
-        <div class="options">
-          <label>Player name<input id="nickname" required maxlength="18" autocomplete="off"></label>
-          <small>Visible to players. Use a nickname.</small>
-          <fieldset><legend>Jacket</legend><div id="coat"></div></fieldset>
-          <fieldset><legend>Scarf &amp; details</legend><div id="trim"></div></fieldset>
-          <label>Headwear<select id="hat"></select></label>
-          <label>Backpack<select id="pack"></select></label>
-        </div>
-      </div>
-      <p role="status"></p>
-      <button class="primary">Save profile</button>
-    </form>
-  </dialog>
-  <dialog id="friend-panel" aria-labelledby="friend-title">
-    <div class="bar"><h2 id="friend-title">Friends</h2><button data-close>Done</button></div>
-    <p>Pair once to share games across both accounts, including every player profile. Only share your friend code with people you trust.</p>
-    <button id="generate">Create friend code</button>
-    <output id="invite"></output>
-    <form id="pair" class="join">
-      <input aria-label="Friend code" placeholder="Friend code" required maxlength="16" autocomplete="off">
-      <button class="primary">Pair</button>
-    </form>
-    <p role="status"></p>
-    <div id="people"></div>
-  </dialog>
 </body>
 </html>
