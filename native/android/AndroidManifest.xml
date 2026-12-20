@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.roama.craft" android:versionCode="1" android:versionName="0.1">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+  <uses-feature android:name="android.software.leanback" android:required="false"/>
+  <application android:label="Craft" android:icon="@drawable/craft" android:banner="@drawable/banner"
+    android:appCategory="game" android:allowBackup="false" android:hardwareAccelerated="true"
+    android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+    <activity android:name=".Main" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTask">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

@@ -1,5 +1,6 @@
 {
   "exclude": [
+    "native",
     "fly/app.bundle.js",
     "fly/app.bundle.min.js",
     "fly/app.bundle.min.js.map",

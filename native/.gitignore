@@ -1,0 +1,5 @@
+dist/
+*.apk
+*.ipa
+*.app/
+*.idsig

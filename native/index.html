@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Craft</title>
+<style>
+body{margin:0;display:grid;place-items:center;min-height:100vh;background:#101923;color:white;font:20px system-ui;text-align:center}
+main{width:min(90vw,420px)}h1{font-size:58px;margin:0}p{font-size:17px;color:#bfcede}
+a{display:block;color:white;background:#253a50;padding:16px;margin:14px;border-radius:10px;text-decoration:none;font-weight:700}
+a:first-of-type{background:#a6f6c2;color:#102f24}a:focus{outline:4px solid #ffce55;outline-offset:3px}
+</style>
+<main><h1>Craft</h1><p>Offline play · Saved on this device</p>
+<a autofocus href="game.html?blast">Playground</a>
+<a href="game.html?hunt">Star Hunt</a>
+<a href="game.html?free">Free flight</a>
+<a href="https://craft.revision.site/app/">Online lobby ↗</a>
+<p>Sign in and join friends online. Online saves are separate.</p>
+</main>
+<script>
+window.tvButton=(i,down)=>{
+ if(!down)return
+ const list=[...document.links], n=list.indexOf(document.activeElement)
+ if(i===0) (list[n]||list[0]).click()
+ if(i===12||i===13)list[(n+(i===12?-1:1)+list.length)%list.length].focus()
+}
+document.links[0].focus()
+</script></html>
