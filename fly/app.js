@@ -325,7 +325,7 @@ makeScene(gl).then(scene => {
     const action = playground && playground(pad, player.eye, Q, width / height, now)
     if (action && position !== player.eye) action.camera = position
     const yaw = face(playTime, delta, ry + Math.PI, third, T, action)
-    if (scene.update(player.eye, player.feet, replay, action, playTime, yaw, undefined, landing)) {
+    if (scene.update(player.eye, player.feet, replay, action, playTime, yaw, undefined, landing, null, ry, rx)) {
       face = facing()
       player = spawn()
       position = player.eye

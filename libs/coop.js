@@ -226,7 +226,9 @@ export async function connect (code, seed, observer) {
       const hands = Array.isArray(data.hands) ? data.hands.slice(0,2).map(h =>
         Array.isArray(h) && h.length === 6 && h.every(Number.isFinite) &&
         Math.hypot(h[0]-data.eye[0], h[1]-data.eye[1], h[2]-data.eye[2]) < 3 ? h : null) : null
-      players.set(id, { feet: data.feet, eye: data.eye, yaw: data.yaw, at: performance.now(),
+      const viewYaw = Number.isFinite(data.viewYaw) ? data.viewYaw : data.yaw - Math.PI
+      const viewPitch = Number.isFinite(data.viewPitch) ? Math.max(-Math.PI/2,Math.min(Math.PI/2,data.viewPitch)) : -.32
+      players.set(id, { viewYaw,viewPitch, feet: data.feet, eye: data.eye, yaw: data.yaw, at: performance.now(),
         from: old?.feet || data.feet, oldEye: old?.eye || data.eye, oldYaw: old?.yaw ?? data.yaw,
         hands, oldHands: old?.hands, seat: Number.isInteger(data.seat) ? Math.abs(data.seat) : 0,
         look: data.look ? appearance(data.look) : undefined,
@@ -258,7 +260,7 @@ export async function connect (code, seed, observer) {
       if (synced) receiveState(data)
     }
   })
-  function update (eye, feet, yaw, hands, using, hour) {
+  function update (eye, feet, yaw, hands, using, hour, viewYaw, viewPitch) {
     if (observer) return
     local = { eye, feet }
     const now = performance.now()
@@ -268,6 +270,8 @@ export async function connect (code, seed, observer) {
     next = now + 100
     const pose = { hour, look:game.look, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now }
     if (watched) {
+      pose.viewYaw = viewYaw
+      pose.viewPitch = viewPitch
       pose.animals = game.mobs.animals.filter(m=>!m.dead).map(m=>({
         p:m.p, type:m.type, x:m.x, yaw:m.yaw, stride:m.stride, speed:m.speed,
         hostile:m.hostile, aquatic:m.aquatic, grounded:m.grounded, hp:m.hp, r:m.r, height:m.height,

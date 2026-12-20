@@ -6,6 +6,12 @@ body{margin:0;display:grid;place-items:center;min-height:100vh;background:#10192
 main{width:min(90vw,420px)}h1{font-size:58px;margin:0}p{font-size:17px;color:#bfcede}
 a{display:block;color:white;background:#253a50;padding:16px;margin:14px;border-radius:10px;text-decoration:none;font-weight:700}
 a:first-of-type{background:#a6f6c2;color:#102f24}a:focus{outline:4px solid #ffce55;outline-offset:3px}
+@media(max-height:540px){
+ main{width:min(90vw,640px);display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ h1,p,a:first-of-type,a:last-of-type{grid-column:1/-1;margin:0}
+ h1{font-size:30px} p{font-size:14px} a{font-size:17px;margin:0;padding:11px}
+ a[href$="free"]{grid-column:1/-1}
+}
 </style>
 <main><h1>Craft</h1>
 <a autofocus href="https://craft.revision.site/app/">Family Games</a>
@@ -14,7 +20,7 @@ a:first-of-type{background:#a6f6c2;color:#102f24}a:focus{outline:4px solid #ffce
 <a href="game.html?hunt">Star Hunt</a>
 <a href="game.html?free">Free flight</a>
 <p>Solo games work offline. Online saves are separate.</p>
-<a style="font-size:16px;padding:10px" href="https://craft.revision.site/app/?browser">Open in Safari for full sign-in ↗</a>
+<a style="font-size:16px;padding:10px" href="https://craft.revision.site/app/?browser">Open in browser for full sign-in ↗</a>
 </main>
 <script>
 document.links[0].focus()

@@ -347,7 +347,9 @@ Preview and production have separate sign-ins and databases.
 A shared Playground has one game code. In the lobby enter it and
 choose Play or Watch. Anyone with the code can edit the world.
 Watch follows the Playground host in 3D, with the viewer's device
-rendering the world. Drag to orbit and double-click to recenter.
+rendering the world. The camera follows the host’s view direction even
+when the avatar turns to strafe or use a tool. Drag to orbit and double-click
+to recenter.
 Spectators send no pose or edits and do not join the player count.
 Nearby discovery uses a separate read-only room. Spectators receive
 the world seed and build edits, while the game code stays private.

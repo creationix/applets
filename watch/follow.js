@@ -1,5 +1,5 @@
 import * as mat4 from '../vendor/gl-matrix-3.3.0/mat4.js'
-import { followCamera } from '../fly/camera.js'
+import { followCamera, spectatorRotation } from '../fly/camera.js'
 import { connect } from '../libs/coop.js'
 import makeScene from '../libs/scene.js'
 
@@ -17,7 +17,8 @@ export async function followHost (canvas, room, status, end) {
   const camera = followCamera(scene.solid)
   const basis = mat4.create(), projection = mat4.create(), vp = mat4.create()
   const eye = [0,0,0]
-  let frame, last, yaw, orbit = 0, pitch = -.32, drag
+  const rotation = spectatorRotation()
+  let frame, last, orbit = 0, tilt = 0, drag
   canvas.onpointerdown = e => {
     canvas.setPointerCapture(e.pointerId)
     drag = e
@@ -26,10 +27,10 @@ export async function followHost (canvas, room, status, end) {
   canvas.onpointermove = e => {
     if (drag?.pointerId !== e.pointerId) return
     orbit -= (e.clientX-drag.clientX)*.006
-    pitch = Math.min(.6,Math.max(-1.42,pitch-(e.clientY-drag.clientY)*.006))
+    tilt = Math.min(Math.PI,Math.max(-Math.PI,tilt-(e.clientY-drag.clientY)*.006))
     drag = e
   }
-  canvas.ondblclick = () => { orbit=0; pitch=-.32 }
+  canvas.ondblclick = () => { orbit=0; tilt=0 }
   function render (now) {
     frame = requestAnimationFrame(render)
     const p = observer.subject
@@ -37,7 +38,7 @@ export async function followHost (canvas, room, status, end) {
     const dt = Math.min(100,now-(last ?? now-16))
     last = now
     if (Math.abs(canvas.orbitX) > .18) orbit -= canvas.orbitX * dt * .0025
-    if (Math.abs(canvas.orbitY) > .18) pitch = Math.min(.6,Math.max(-1.42,pitch-canvas.orbitY*dt*.002))
+    if (Math.abs(canvas.orbitY) > .18) tilt = Math.min(Math.PI,Math.max(-Math.PI,tilt-canvas.orbitY*dt*.002))
     const width = canvas.clientWidth, height = canvas.clientHeight
     if (!height || !width) return
     if (canvas.width!==width || canvas.height!==height) {
@@ -48,11 +49,10 @@ export async function followHost (canvas, room, status, end) {
     }
     const t = Math.max(0,Math.min(1,(now-p.at)/100))
     for (let i=0;i<3;i++) eye[i]=p.oldEye[i]+(p.eye[i]-p.oldEye[i])*t
-    yaw ??= p.yaw
-    const delta = p.yaw-yaw
-    yaw += Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt/170))
-    mat4.fromYRotation(basis,yaw-Math.PI+orbit)
-    mat4.rotateX(basis,basis,pitch)
+    const view = rotation(p,t)
+    tilt = Math.max(-Math.PI/2-view.pitch,Math.min(Math.PI/2-view.pitch,tilt))
+    mat4.fromYRotation(basis,view.yaw+orbit)
+    mat4.rotateX(basis,basis,view.pitch+tilt)
     const position = camera(eye,basis,dt,width/height)
     mat4.invert(vp,basis)
     mat4.multiply(vp,projection,vp)

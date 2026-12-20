@@ -5,7 +5,9 @@ import { action, identity, choosePlayer, rememberPlayer, appearance, colors, col
 updateWhenIdle()
 showVersion()
 const $ = selector => document.querySelector(selector)
-const nativePad = /CraftPad/.test(navigator.userAgent)
+const nativeDevice = {CraftPad:'iPad',CraftMac:'Mac',CraftPhone:'Android phone'}[
+  navigator.userAgent.match(/Craft(?:Pad|Mac|Phone)\b/)?.[0]
+]
 const account = $('#account'), editor = $('#editor'), panel = $('#friend-panel')
 let linked = false
 let owner, active, creating, saved, draft, turn = .38, render = () => {}
@@ -323,7 +325,7 @@ $('#redeem').onsubmit = async event => {
   if (submit.disabled) return
   submit.disabled = true
   try {
-    const label = $('#device-label').value.trim() || (document.body.classList.contains('tv') ? 'Android TV' : nativePad ? 'iPad' : 'Guest device')
+    const label = $('#device-label').value.trim() || (document.body.classList.contains('tv') ? 'Android TV' : nativeDevice || 'Guest device')
     await action('link-device',{code,label})
     location.reload()
   } catch (error) { report(error); submit.disabled = false }
@@ -342,14 +344,14 @@ async function init () {
     $('#friend-panel p').textContent='Manage friends on your original signed-in device.'
     $('#generate').hidden=$('#pair').hidden=true
   }
-  if (nativePad) {
+  if (nativeDevice) {
     const back = document.createElement('a')
-    back.href='/ipad-menu'
+    back.href=nativeDevice==='iPad' ? '/ipad-menu' : '/native-menu'
     back.textContent='Main menu'
     $('header').prepend(back)
     $('#install-bar').hidden=true
   }
-  if (!owner && (nativePad || document.body.classList.contains('tv'))) {
+  if (!owner && (nativeDevice || document.body.classList.contains('tv'))) {
     account.hidden=true
     if (!me.offline) {
       $('#account-note').textContent='On a signed-in phone or laptop choose Create login code. You can also join or watch by game code below.'

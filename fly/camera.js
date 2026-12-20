@@ -69,3 +69,22 @@ export function facing () {
     return yaw
   }
 }
+
+// Poses arrive at 10 Hz. Interpolate from the last displayed view, even if
+// a new packet arrives early. The avatar can turn without moving the camera.
+export function spectatorRotation () {
+  const view = { yaw:0, pitch:0 }
+  let previous, yaw, pitch, turn
+  return (pose, t) => {
+    if (pose !== previous) {
+      yaw = previous ? view.yaw : pose.viewYaw
+      pitch = previous ? view.pitch : pose.viewPitch
+      const delta = pose.viewYaw - yaw
+      turn = Math.atan2(Math.sin(delta), Math.cos(delta))
+      previous = pose
+    }
+    view.yaw = yaw + turn*t
+    view.pitch = pitch + (pose.viewPitch-pitch)*t
+    return view
+  }
+}

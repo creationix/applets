@@ -3,6 +3,8 @@ package studio.roama.craft;
 import android.app.Activity;
 import android.os.Bundle;
 import android.net.Uri;
+import android.content.Intent;
+import android.content.res.Configuration;
 import android.view.*;
 import android.webkit.*;
 import android.util.Log;
@@ -12,7 +14,8 @@ import static android.view.MotionEvent.*;
 public final class Main extends Activity {
   private WebView view;
   private static final String ROOT = "file:///android_asset/";
-  private static final String HOME = ROOT + "tv.html";
+  private boolean tv;
+  private String menuUrl;
   private static final String SITE = "https://craft.revision.site";
   private boolean menu, controls;
 
@@ -22,7 +25,7 @@ public final class Main extends Activity {
   }
   private void home() {
     view.stopLoading();
-    view.loadUrl(HOME);
+    view.loadUrl(menuUrl);
   }
   private void unavailable() {
     android.widget.Toast.makeText(this,"Could not connect. Try again or choose Play Solo.",1).show();
@@ -31,6 +34,9 @@ public final class Main extends Activity {
 
   public void onCreate(Bundle state) {
     super.onCreate(state);
+    tv = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
+      || getPackageManager().hasSystemFeature("android.software.leanback");
+    menuUrl = ROOT + (tv ? "tv.html" : "index.html");
     view = new WebView(this);
     WebSettings settings = view.getSettings();
     settings.setJavaScriptEnabled(true);
@@ -39,7 +45,7 @@ public final class Main extends Activity {
     settings.setAllowFileAccess(false);
     settings.setAllowContentAccess(false);
     settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-    settings.setUserAgentString(settings.getUserAgentString() + " CraftTV");
+    settings.setUserAgentString(settings.getUserAgentString() + (tv ? " CraftTV" : " CraftPhone"));
     view.setSoundEffectsEnabled(false);
     view.setSystemUiVisibility(5894);
     view.setWebViewClient(new WebViewClient() {
@@ -47,7 +53,15 @@ public final class Main extends Activity {
         if (!r.isForMainFrame()) return false;
         Uri uri = r.getUrl();
         String url = uri.toString();
-        if (url.equals(SITE + "/tv-menu")) {
+        if (!tv && menu && url.equals(SITE + "/app/?browser")) {
+          Intent browser = new Intent(Intent.ACTION_VIEW,Uri.parse(SITE + "/app/"));
+          try { startActivity(browser); }
+          catch (android.content.ActivityNotFoundException e) {
+            android.widget.Toast.makeText(Main.this,"Open craft.revision.site/app/ in your browser",1).show();
+          }
+          return true;
+        }
+        if (url.equals(SITE + "/tv-menu") || url.equals(SITE + "/native-menu")) {
           home();
           return true;
         }
@@ -55,7 +69,7 @@ public final class Main extends Activity {
         if (!"https".equals(uri.getScheme()) || uri.getPort()!=-1) return true;
         String host = uri.getHost();
         if ("craft.revision.site".equals(host)) return false;
-        android.widget.Toast.makeText(Main.this,"This link is unavailable on TV",0).show();
+        android.widget.Toast.makeText(Main.this,"This link is unavailable in Craft",0).show();
         return true;
       }
       public void onPageStarted(WebView web, String url, android.graphics.Bitmap icon) {
@@ -71,7 +85,7 @@ public final class Main extends Activity {
       }
       public void onPageFinished(WebView web, String url) {
         if (!url.equals(web.getUrl())) return;
-        menu = url.equals(HOME);
+        menu = url.equals(menuUrl);
         controls = craftPage(url);
         if (menu) web.clearHistory();
         Log.i("CraftTV",menu ? "Home" : controls ? "Craft page" : "Account page");
@@ -94,6 +108,7 @@ public final class Main extends Activity {
     });
   }
   public boolean dispatchKeyEvent(KeyEvent e) {
+    if (!tv) return super.dispatchKeyEvent(e);
     if (!controls) {
       if (e.getKeyCode()==KEYCODE_BUTTON_B) {
         if (e.getAction()==KeyEvent.ACTION_UP) onBackPressed();
@@ -140,7 +155,7 @@ public final class Main extends Activity {
   private boolean pending;
   private final float[] axes = new float[6];
   public boolean dispatchGenericMotionEvent(MotionEvent e) {
-    if (!controls || !e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.getDevice()==null) return super.dispatchGenericMotionEvent(e);
+    if (!tv || !controls || !e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.getDevice()==null) return super.dispatchGenericMotionEvent(e);
     float x=e.getAxisValue(AXIS_HAT_X), y=e.getAxisValue(AXIS_HAT_Y);
     updateHat((y<-.5?1:y>.5?2:0) | (x<-.5?4:x>.5?8:0));
     axes[0]=e.getAxisValue(AXIS_X); axes[1]=e.getAxisValue(AXIS_Y);
@@ -158,7 +173,7 @@ public final class Main extends Activity {
   public void onWindowFocusChanged(boolean focus) {
     super.onWindowFocusChanged(focus);
     if (!focus) hat=0;
-    if (!focus && view!=null) send("tvClear?.()");
+    if (tv && !focus && view!=null) send("tvClear?.()");
   }
   protected void onPause() { view.onPause(); super.onPause(); }
   protected void onResume() { super.onResume(); view.onResume(); }

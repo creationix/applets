@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { followCamera, facing } from '../fly/camera.js'
+import { followCamera, facing, spectatorRotation } from '../fly/camera.js'
 import { makeBlast } from '../libs/blast.js'
 
 const eye = [.5, 2.5, .5]
@@ -55,3 +55,14 @@ const beforeJump = jump(eye,basis,16,1.6)[1]
 const lifted = jump([.5,3,.5],basis,16,1.6)[1]
 assert.ok(lifted > beforeJump && lifted < beforeJump+.5)
 console.log('Independent orbit, tool facing and jump damping passed')
+
+const watch = spectatorRotation()
+const look = { viewYaw:Math.PI-.1, viewPitch:-.25, yaw:0 }
+watch(look,0)
+assert.deepEqual(watch({...look,yaw:Math.PI},1),{yaw:look.viewYaw,pitch:look.viewPitch})
+const across = {...look, viewYaw:-Math.PI+.1, viewPitch:.25}
+assert.ok(Math.abs(watch(across,.5).yaw-Math.PI)<1e-6)
+assert.equal(watch(across,.5).pitch,0)
+assert.equal(watch(look,0).pitch,0)
+assert.equal(watch(look,1).pitch,-.25)
+console.log('Spectator ignores body turns, interpolates pitch and crosses yaw wrap smoothly')

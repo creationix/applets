@@ -1,11 +1,25 @@
 // Shared by the Android assets and the hosted Craft pages.
 ;(() => {
-  if (!/CraftTV/.test(navigator.userAgent)) return
-  document.body.classList.add('tv')
+  const tv = /CraftTV/.test(navigator.userAgent)
+  if (!tv && !/CraftPhone/.test(navigator.userAgent)) return
   const pause = document.querySelector('#pause')
   const bench = document.querySelector('#workbench')
   const local = location.protocol === 'file:'
-  const home = local ? 'tv.html' : '/tv-menu'
+  const home = tv ? (local ? 'tv.html' : '/tv-menu') : (local ? 'index.html' : '/native-menu')
+  window.tvBack = () => {
+    const dialog = document.querySelector('dialog.pad-keys[open]') || document.querySelector('dialog[open]')
+    if (dialog === pause && pause) pause.querySelector('#resume').click()
+    else if (dialog === bench && bench) document.getElementById('craft').click()
+    else if (dialog) dialog.close()
+    else if (document.body.classList.contains('playground')) {
+      window.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape'}))
+    } else if (document.querySelector('#leave')?.getClientRects().length) document.getElementById('leave').click()
+    else if (local && !pause) return false
+    else location.href = home
+    return true
+  }
+  if (!tv) return
+  document.body.classList.add('tv')
   const style = document.createElement('style')
   style.textContent = '#install-bar,#fullscreen,#mouse-mode,#full{display:none!important} #pause a{display:block;padding:10px} .pad-keys{max-width:88vw} #players{font-size:1.6vw!important}'
   document.head.append(style)
@@ -46,18 +60,6 @@
       #pause:not(.confirming) #gamepad { display:flex; justify-content:center; flex-wrap:wrap }
       #pause.confirming #gamepad { display:none }
     `
-  }
-  window.tvBack = () => {
-    const dialog = document.querySelector('dialog.pad-keys[open]') || document.querySelector('dialog[open]')
-    if (dialog === pause && pause) pause.querySelector('#resume').click()
-    else if (dialog === bench && bench) document.getElementById('craft').click()
-    else if (dialog) dialog.close()
-    else if (document.body.classList.contains('playground')) {
-      window.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape'}))
-    } else if (document.querySelector('#leave')?.getClientRects().length) document.getElementById('leave').click()
-    else if (local && !pause) return false
-    else location.href = home
-    return true
   }
   const pad={index:0,id:'Android TV',connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({value:0,pressed:false}))}
   // Keep taps that start and end between rendered frames.
