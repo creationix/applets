@@ -424,6 +424,7 @@
       cursor: pointer;
       font: bold 16px system-ui;
     }
+    #pause button[hidden] { display:none }
     #pause #resume { background: #326d4c; }
     #pause.confirming #restart { background: #98391d; }
     #aim {
@@ -495,6 +496,7 @@
     <a style="color:#afffce" href="/app/">← Game lobby</a>
     <p></p>
     <button id="resume" type="button" autofocus>Back to game</button>
+    <button id="fullscreen" type="button" hidden>Fullscreen · F</button>
     <button id="share" type="button">Share nearby</button>
     <button id="restart" type="button">Rebuild world</button>
   </dialog>

@@ -69,7 +69,10 @@ the blue carpet. Step blocks also work in your own Playground builds.
 
 ## Player movement
 
-Use WASD to move and Ctrl to sprint. Press Space to jump or hold Shift to
+Use WASD to move and Ctrl to sprint. Press F or choose Fullscreen
+from the pause menu to enter game fullscreen. In supported browsers
+Craft then captures W so Ctrl+W can sprint without closing the tab.
+Exit fullscreen to restore the browser shortcut. Press Space to jump or hold Shift to
 sneak along ledges. In Creative or free exploration, double-tap Space to toggle flight.
 In flight, hold Space to rise or Shift to descend. All movement respects solid
 blocks, including glass and foliage. Unloaded columns block movement until

@@ -150,6 +150,25 @@ makeScene(gl).then(scene => {
   }
 
   const keys = Object.keys(move).filter(key => /^(Key|Shift|Control|Space)/.test(key))
+  // Browser shortcuts can only be captured in app-requested fullscreen.
+  // Leave Escape and other browser controls available.
+  const fullscreen = document.getElementById('fullscreen')
+  function syncFullscreen () {
+    const active = !!document.fullscreenElement
+    fullscreen.textContent = active ? 'Exit fullscreen · F' : 'Fullscreen · F'
+    if (!active) navigator.keyboard?.unlock?.()
+    else navigator.keyboard?.lock?.(['KeyW']).catch(() => {})
+  }
+  if (document.fullscreenEnabled) {
+    fullscreen.hidden = false
+    fullscreen.onclick = () => {
+      const change = document.fullscreenElement
+        ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+      change.catch(() => { fullscreen.textContent = 'Fullscreen unavailable' })
+    }
+    document.addEventListener('fullscreenchange',syncFullscreen)
+  }
+
   let lastSpace = -Infinity
   function releaseKeys () {
     for (const key of keys) move[key] = 0
@@ -157,6 +176,10 @@ makeScene(gl).then(scene => {
   }
   window.onkeydown = evt => {
     if ((playground && playground.blocked()) || evt.altKey || evt.metaKey) return
+    if (evt.code === 'KeyF' && !evt.ctrlKey && !evt.repeat && document.fullscreenEnabled) {
+      fullscreen.click()
+      return
+    }
     if (evt.code === 'F5' || evt.code === 'KeyV') {
       evt.preventDefault()
       if (!evt.repeat) switchView()
