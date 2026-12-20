@@ -241,7 +241,7 @@ export function makeBlast (world, sound = () => {}) {
         sound('fuse')
       }
     } else if (ignite) {
-      if (fire.ignite(...p, now)) sound('fuse')
+      if (fire.ignite(...p, now, near)) sound('fuse')
     } else if ((!lastMine || !same(lastMine, p)) && p[1] > 0 && p[1] < 32) {
       game.mining = { p, start: now, source: liquids.source(...p) }
       sound('hit')

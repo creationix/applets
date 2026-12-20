@@ -26,11 +26,13 @@ export function makeFire (world, charges, sound, liquids) {
   }
   let nextTick = 0
 
-  function ignite (x, y, z, now) {
-    if (!world.flammable?.(x, y, z) || flames.size >= fireLimit) return false
+  function ignite (x, y, z, now, face) {
+    // Only the player's Fire tool can make a harmless surface flame.
+    const surface = world.flammable?.(x, y, z) ? null : face
+    if (surface === undefined || flames.size >= fireLimit) return false
     const id = key(x, y, z)
     if (flames.has(id) || liquids?.wet(x,y,z)) return false
-    flames.set(id, { p: [x, y, z], start: now, spread: false })
+    flames.set(id, { p: [x, y, z], start: now, spread: false, surface })
     return true
   }
 
@@ -58,6 +60,12 @@ export function makeFire (world, charges, sound, liquids) {
     nextTick = now + 150
     for (const [id, flame] of flames) {
       const [x, y, z] = flame.p
+      if (flame.surface) {
+        if (now - flame.start >= 1000 || !world.loaded(x, z) || !world.solid(x, y, z) ||
+            liquids?.wet(x, y, z)) flames.delete(id)
+        else nextTick = Math.min(nextTick, flame.start + 1000)
+        continue
+      }
       if (!world.loaded(x, z)) defer(x, y, z)
       if (!world.flammable(x, y, z) || liquids?.wet(x,y,z)) {
         flames.delete(id)
@@ -81,7 +89,7 @@ export function makeFire (world, charges, sound, liquids) {
       if (charge.due !== Infinity) continue
       const [x, y, z] = charge.p
       if (!world.loaded(x,z)) continue
-      if (liquids?.hot(x,y,z) || steps.some(([a,b,c]) => flames.has(key(x+a,y+b,z+c)))) {
+      if (liquids?.hot(x,y,z) || steps.some(([a,b,c]) => flames.get(key(x+a,y+b,z+c))?.surface === null)) {
         charge.due = now + 1200
         sound('fuse')
       }

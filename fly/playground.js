@@ -98,7 +98,7 @@ export function controls (canvas, scene, drag) {
         ? ' · Tap to pour · Mine the source to drain'
         : ' · Tap a face to place · Tap slot again to swap'),
       tnt: 'Place TNT · Use Mine or Fire to light it',
-      fire: 'Tap wood or TNT to light it'
+      fire: 'Light wood or TNT · Other blocks burn for 1 second'
     }[name]
   }
   const pick = mine.querySelector('svg').cloneNode(true)
@@ -110,6 +110,23 @@ export function controls (canvas, scene, drag) {
     if (index < tools.length) select(tools[index].id)
     else selectSlot(index - tools.length)
   }
+  function cycleItem (step) {
+    const index = tool === 'build' ? tools.length + active : tools.findIndex(button => button.id === tool)
+    selectItem((index + step + quickbar.length) % quickbar.length)
+  }
+  // Detented wheels usually send one large delta. Accumulate fine trackpad motion.
+  let wheel = 0, lastWheel = -Infinity
+  window.addEventListener('wheel', e => {
+    if (!palette.hidden || !e.deltaY || e.ctrlKey || e.metaKey) return
+    e.preventDefault()
+    if (e.timeStamp - lastWheel > 180 || wheel * e.deltaY < 0) wheel = 0
+    lastWheel = e.timeStamp
+    wheel += e.deltaY
+    if (e.deltaMode === 0 && Math.abs(wheel) < 32) return
+    padMode = false
+    cycleItem(Math.sign(wheel))
+    wheel = 0
+  }, { passive: false })
   quickbar.forEach((button, i) => {
     button.dataset.key = i + 1
     button.setAttribute('aria-keyshortcuts', String(i + 1))
@@ -188,10 +205,7 @@ export function controls (canvas, scene, drag) {
       swing = scene.blast.mining
       pick.classList.toggle('swing', !!swing)
     }
-    if (pad.step) {
-      const index = tool === 'build' ? tools.length + active : tools.findIndex(button => button.id === tool)
-      selectItem((index + pad.step + quickbar.length) % quickbar.length)
-    }
+    if (pad.step) cycleItem(pad.step)
     if (pad.mine || pad.use || pad.step || pad.inventory || pad.lookX || pad.lookY) padMode = true
     if (pad.inventory) {
       const open = palette.hidden

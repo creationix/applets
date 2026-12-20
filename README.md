@@ -63,6 +63,7 @@ four and five blocks away lights in place. The bottom layer stays intact.
 No player damage. Buildings and terrain edits survive trips out of view.
 Rebuild or reloading the page clears them.
 
+Scroll the mouse wheel to cycle through all nine hotbar items.
 Keys 1–3 select Mine, TNT and Fire. Keys 4–9 select six build slots.
 Tap a selected slot again or press B on the keyboard to replace its block
 from the palette of 18 unlimited materials. Each slot keeps its choice
@@ -85,7 +86,8 @@ Use Mine to remove mistakes. New wood can catch fire.
   TNT and B rebuilds.
 
 The Fire tool (3, gamepad LT with Fire selected or XR right grip) ignites wood, leaves and TNT.
-Flames spread to blocks sharing a face every 0.75 seconds. Burning wood
+On nonflammable surfaces the tool makes a harmless one-second flame.
+Wood fires spread to blocks sharing a face every 0.75 seconds. Burning wood
 lights touching TNT and burns away after about 3.5 seconds. Mining removes
 the burning block. Blasts can start new fires just outside the crater.
 

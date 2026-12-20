@@ -59,3 +59,17 @@ world.loaded = () => true
 game.columnReady(1, 0, 13100)
 assert.ok(game.flames.has('16,9,0'))
 console.log('Fire crosses a delayed chunk boundary even after the original wood burns out')
+
+game.rebuild()
+const crate = { p: [14,9,0], due: Infinity }
+game.charges.push(crate)
+game.update(14000, input)
+assert.deepEqual(game.flames.get('15,9,0').surface, [15,10,0])
+game.update(14999, null)
+assert.equal(game.flames.size, 1)
+assert.equal(crate.due, Infinity)
+game.update(15000, null)
+assert.equal(game.flames.size, 0)
+assert.deepEqual(world.edits, [])
+assert.ok(wood.has('16,9,0'))
+console.log('Surface fire expires after one second without damaging blocks or igniting neighbors')

@@ -192,9 +192,20 @@ export function makeBlastView (gl, game, terrain) {
         }
       }
     }
-    for (const { p, start } of game.flames.values()) {
+    for (const { p, start, surface } of game.flames.values()) {
       const age = (now - start) / 1000
       const phase = age * 6 + (p[0] * 3 + p[2] * 7 + p[1]) % 17
+      if (surface) {
+        const size = 0.52 * Math.min(1, (1 - age) * 4)
+        if (size <= 0) continue
+        const offset = 0.5 + size * 0.49
+        const x = (surface[0] - p[0]) * offset
+        const y = (surface[1] - p[1]) * offset
+        const z = (surface[2] - p[2]) * offset
+        cube(p, size, -1, phase, x, y, z)
+        cube(p, size * 0.38, 2, 0, x, y, z)
+        continue
+      }
       cube(p, 1.018, -1, phase)
       for (let i = 0; i < 3; i++) {
         const rise = (phase * 0.15 + i / 3 + 3) % 1
