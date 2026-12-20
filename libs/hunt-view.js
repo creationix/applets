@@ -218,7 +218,7 @@ export function makeHuntView (gl, game) {
       gl.uniform4f(uniforms.panel.location, -projection[8], -projection[9] + (play ? 0.39 : 0),
         projection[0] * 0.84, projection[5] * 0.84 * 210 / 640)
     } else {
-      const width = Math.min(play ? 372 : 460, gl.drawingBufferWidth * (play ? 1.15 : 0.96), gl.drawingBufferHeight * 1.25)
+      const width = Math.min(play ? (document.body.classList.contains('tv') ? 238 : 372) : 460, gl.drawingBufferWidth * (play ? 1.15 : 0.96), gl.drawingBufferHeight * 1.25)
       const height = width * 210 / 640
       gl.uniform4f(uniforms.panel.location, 0, play ? 1 - (height + 20) / gl.drawingBufferHeight : 0,
         width * 2 / gl.drawingBufferWidth, height * 2 / gl.drawingBufferHeight)
@@ -273,6 +273,7 @@ export function makeCombatView (gl, game) {
   const panel = gl.createTexture()
   const vao = gl.createVertexArray()
   const ctx = canvas(420, 74)
+  const hudScale = document.body.classList.contains('tv') ? .68 : 1
   const stats = game.mobs.stats
   const gear = game.gear
   let menu
@@ -406,7 +407,7 @@ export function makeCombatView (gl, game) {
     } else {
       const age = game.now - Math.max(gear.rewardUntil-4200,gear.gemUntil-2500)
       const pop = age >= 0 && age < 320 ? .12*Math.sin(Math.PI*age/320) : 0
-      const w = Math.min((reward || gems ? 296 : 210)*(1+pop), gl.drawingBufferWidth*.52)
+      const w = Math.min((reward || gems ? 296 : 210)*(1+pop)*hudScale, gl.drawingBufferWidth*.52)
       const h = w*ctx.canvas.height/420
       const sx = w/gl.drawingBufferWidth, sy = h/gl.drawingBufferHeight
       gl.uniform4f(uniforms.panel.location, dead ? 0 : -1+sx+20/gl.drawingBufferWidth,
