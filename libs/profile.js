@@ -56,10 +56,15 @@ export async function identity () {
       const key = 'craft.active.'+owner
       let selected
       try { selected = Number(sessionStorage.getItem(key) || localStorage.getItem(key)) } catch {}
-      const row = profiles.find(p=>p.slot===selected) || profiles[0]
-      try { sessionStorage.setItem(key,String(row.slot)) } catch {}
+      const previousPlayer = profiles.find(p=>p.slot===selected)
+      const row = previousPlayer || profiles[0]
+      try {
+        sessionStorage.setItem(key,String(row.slot))
+        if (!previousPlayer && profiles.length===1) localStorage.setItem(key,String(row.slot))
+      } catch {}
       rememberPlayer(owner,row.slot,row)
-      return { owner, slot:row.slot, look:appearance(row) }
+      return { owner, slot:row.slot, look:appearance(row),
+        choices:!previousPlayer && profiles.length>1 ? profiles : null }
     }
     try { localStorage.removeItem('craft.offline-owner') } catch {}
   } catch {

@@ -72,12 +72,13 @@ function switchTo (p) {
   previous = ''
   refresh()
 }
-$('#switch').onclick = async () => {
+$('#switch').onclick = () => showPlayers()
+async function showPlayers (choices) {
   $('#profiles').replaceChildren()
   $('#party [role=status]').textContent = 'Loading players…'
   party.showModal()
   try {
-    const profiles = await action('profile')
+    const profiles = choices || await action('profile')
     if (profiles[0]?.owner!==owner) { location.reload(); return }
     $('#party [role=status]').textContent = ''
     for (const p of profiles) {
@@ -85,8 +86,8 @@ $('#switch').onclick = async () => {
       line.style.setProperty('--coat','#'+colors[p.coat].toString(16).padStart(6,'0'))
       line.style.setProperty('--trim','#'+colors[p.trim].toString(16).padStart(6,'0'))
       const button = document.createElement('button')
-      button.textContent = p.slot===active ? 'Playing' : 'Select'
-      button.disabled = p.slot===active
+      button.disabled = !choices && p.slot===active
+      button.textContent = button.disabled ? 'Playing' : 'Select'
       button.onclick = () => {
         try { switchTo(p); party.close() } catch (error) { report(error) }
       }
@@ -250,7 +251,8 @@ async function init () {
   if (owner) {
     account.textContent='Sign out'
     $('#identity').textContent='Signed in with Revision'
-    $('#account-note').hidden=true
+    $('#account-note').textContent='Your players and outfits sync with Revision. Solo worlds, gear and progress stay on this device.'
+    if (me.choices) showPlayers(me.choices)
     $('#live').hidden=false
     refresh()
     setInterval(refresh,10000)

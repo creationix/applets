@@ -302,11 +302,12 @@ from [Impact Sounds](https://kenney.nl/assets/impact-sounds),
 
 Sign in with the same Revision account on each device. Under Switch player,
 choose Add player to create a profile or select an existing player. Each
-tab remembers who is playing. New tabs start with the device’s last choice.
+tab remembers who is playing. On a new device, accounts with several
+players open the picker. New tabs start with the device’s last choice.
 Choose Edit avatar to change a nickname, jacket, trim, headwear or backpack.
 
 For a family game, start a Playground on one device. On the others, select
-different players and choose Play or VR beside the host under Live games.
+different players and choose Play beside the host under Live games.
 Names and outfits follow the account. Each player’s inventory, position,
 mode and hotbar stay separate on that device. The host provides the shared
 world. Guest profiles stay in their browser.
