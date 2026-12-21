@@ -1,3 +1,4 @@
+import { stackLimit } from './salvage.js'
 import { editable, floorY, ceiling, slotY } from './height.js'
 import { strikePose } from './held-tool.js'
 import { handTools } from './gear.js'
@@ -182,6 +183,7 @@ export async function connect (code, seed, observer, shared = true) {
   }
   function state (full) {
     const data = {
+      piles: game.piles.map(({kind,p,count})=>({kind,p,count})),
       charges: game.charges.map(q => [q.p, Number.isFinite(q.due) ? q.due - game.now : null, !!q.sweep]),
       flames: Array.from(game.flames.values(), f => [f.p, game.now - f.start, f.surface])
     }
@@ -194,6 +196,12 @@ export async function connect (code, seed, observer, shared = true) {
   function receiveState (data) {
     if (!Array.isArray(data.charges) || !Array.isArray(data.flames)) return
     const now = game.now || 0
+    if (Array.isArray(data.piles)) {
+      game.piles.length = 0
+      for (const d of data.piles.slice(0,stackLimit)) {
+        if (cell(d?.p) && validBlock(d.kind,24) && Number.isSafeInteger(d.count) && d.count>0) game.piles.push(d)
+      }
+    }
     game.charges.length = 0
     for (const q of data.charges.slice(0,maxCharges)) {
       if (validPoint(q?.[0])) game.charges.push({ p: q[0], due: Number.isFinite(q[1]) ? now + q[1] : Infinity, sweep: !!q[2] })
@@ -252,6 +260,7 @@ export async function connect (code, seed, observer, shared = true) {
       hands, oldHands: old?.hands, seat: Number.isInteger(data.seat) ? Math.abs(data.seat) : 0,
       look: data.look ? appearance(data.look) : undefined,
       survival: typeof data.survival === 'boolean' ? data.survival : undefined,
+      magnet: !!data.magnet, respawning: !!data.respawning,
       using: !!data.using, burning: !!data.burning })
     if (!old && !observer) status()
     else if (old && (old.survival !== data.survival || old.look?.name !== data.look?.name)) showModes()
@@ -294,6 +303,7 @@ export async function connect (code, seed, observer, shared = true) {
         if (player && Math.hypot(...data.p.map((n,i) => n-player.eye[i])) < 27) command(data.op, data.p, data.a, data.b)
       }
     } else if (id === host) {
+      if (!observer && data.award) game.grant(data.award.kind,data.award.count)
       if (Array.isArray(data.edits) && data.start === offset && data.edits.every(validEdit)) {
         for (const e of data.edits) {
           world.edits.push(e)
@@ -320,6 +330,8 @@ export async function connect (code, seed, observer, shared = true) {
     if (hosting && room.members.size===1 && !watched) return
     next = now + 100
     const pose = { count:hosting ? log.length : undefined, strike:strikePose(game,eye,yaw), hour, viewYaw, viewPitch, look:game.look, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now }
+    pose.magnet = game.gear.equipped.has('magnet')
+    pose.respawning = !!game.mobs.stats.respawn
     if (watched) {
       pose.animals = game.mobs.animals.filter(m=>!m.dead).map(m=>({
         p:m.p, type:m.type, x:m.x, yaw:m.yaw, stride:m.stride, speed:m.speed,
@@ -342,7 +354,7 @@ export async function connect (code, seed, observer, shared = true) {
     if (room.members.size>1) room.broadcast(pose)
     if (hosting && (players.size || watched)) {
       const data = state(false)
-      const key = JSON.stringify([data.charges,data.flames])
+      const key = JSON.stringify([data.charges,data.flames,data.piles])
       if (key !== lastState || data.water) {
         if (room.members.size>1) room.broadcast(data)
         mirror(data)
@@ -354,7 +366,11 @@ export async function connect (code, seed, observer, shared = true) {
   function attach (terrain, blast, saved = terrain.saved) {
     world = terrain
     game = blast
-    game.coop = { hosting, players, command, seat, get waiting () { return !hosting && !synced } }
+    world.remote = !hosting
+    game.coop = { hosting, players, command, seat,
+      award (id,kind,count) { room.send(id,{award:{kind,count}}) },
+      get waiting () { return !hosting && !synced }
+    }
     const xr = location.pathname.startsWith('/xr/')
     if (!observer) closeView = share({room,hosting,subscribe,snapshot},game.account,xr)
     if (hosting) {

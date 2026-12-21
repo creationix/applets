@@ -127,6 +127,9 @@ Place or stack unlit TNT, then use Fire on a red crate to start
 a chain reaction. Nearby crates fly outward, bounce off terrain and explode
 after 1.2 seconds. Blasts remove blocks within four blocks. TNT between
 four and five blocks away lights in place. The bottom layer stays intact.
+Each building block TNT destroys has a one-in-three chance to drop.
+Walk over the little stacks in Survival to collect them within 30 seconds.
+The loot magnet works too. In co-op the closest eligible player gets the stack.
 Flight is safe. Release climb to hover or double-tap jump to disable flight.
 In Survival, drops up to three blocks are safe. Four blocks cost half a
 heart, five cost one, thirteen cost two and twenty-five cost three. A six-block fall punches a one-block hole.

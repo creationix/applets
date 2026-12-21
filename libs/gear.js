@@ -88,10 +88,10 @@ export function makeGear (stats, sound) {
     }
   }
   function count (name) { return inventory.get(name) || 0 }
-  function collect (name,now) {
-    inventory.set(name,count(name)+1)
+  function collect (name,now,amount=1) {
+    inventory.set(name,count(name)+amount)
     if (gear.survival) recount()
-    notice('+1 '+name+'  ·  '+count(name)+' total',now)
+    notice('+'+amount+' '+name+'  ·  '+count(name)+' total',now)
     save()
     sound('pickup')
   }

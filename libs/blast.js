@@ -1,3 +1,4 @@
+import { salvage } from './salvage.js'
 import { editable, slotY, floorY } from './height.js'
 import { powderStores } from './powder.js'
 import { miningPlan, materialSound } from './mining.js'
@@ -124,7 +125,8 @@ export function makeBlast (world, sound = () => {}) {
     burst(p, now, true)
   }
   const pendingMines = new Map()
-  const game = { confirmMine, apply, burst, detonate, columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
+  const game = { piles:[], confirmMine, apply, burst, detonate, columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
+  const updatePiles = salvage(world,game)
   let lastMine = null, interacting = false
   function reset () {
     stores?.reset()
@@ -134,7 +136,7 @@ export function makeBlast (world, sound = () => {}) {
     mobs.reset()
     fire.reset()
     liquids.reset()
-    drops.length = charges.length = debris.length = fragments.length = 0
+    game.piles.length = drops.length = charges.length = debris.length = fragments.length = 0
     game.mining = game.target = game.preview = null
     lastMine = null
   }
@@ -276,6 +278,7 @@ export function makeBlast (world, sound = () => {}) {
         toss(input.drop,input.origin,input.direction,now,gear.survival ? name : undefined)
       }
     }
+    updatePiles(now,feet)
     for (let i = drops.length - 1; i >= 0; i--) {
       const d = drops[i]
       if (now < d.due) advance(d, now)

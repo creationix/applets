@@ -153,8 +153,9 @@ export default async function makeWorld (gl, seed) {
   const edits = []
 
   worker.onmessage = ({ data }) => {
-    pending = data
-    more = !!data?.more
+    pending = data.result
+    more = !!pending?.more
+    if (!reset && data.salvage?.length) api.salvage(data.salvage)
     busy = false
   }
 
@@ -240,7 +241,7 @@ export default async function makeWorld (gl, seed) {
     if (!more && !edits.length) return
     busy = true
     api.record?.(edits)
-    worker.postMessage({ radius, seed, eye, edits, reset, saved: api.saved })
+    worker.postMessage({ radius, seed, eye, edits, reset, saved: api.saved, salvage: !api.remote && !!edits.length })
     api.saved = undefined
     api.save?.sent()
     edits.length = 0

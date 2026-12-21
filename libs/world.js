@@ -73,13 +73,16 @@ export function createWorld (seed, mesh, changes = new Map()) {
   }
 
   // Edits carry an optional fifth field for placement, including block kind zero.
-  function editWorld ([x, y, z, radius, kind, rotation = 24]) {
+  function editWorld ([x, y, z, radius, kind, rotation = 24], salvage) {
     if (typeof kind === 'number') {
       if (editable(y) && !column(x >> 4, z >> 4).data[index(x, y, z)]) {
         change(x, y, z, ((kind + 1) << 5) | rotation)
       }
       return
     }
+    // Only a live TNT edit rolls salvage. Count actual removals before
+    // erasing them, including distant columns and overlapping blasts.
+    const piles = salvage && radius===4 && kind===undefined ? new Map() : null
     crater(x,y,z,radius,kind==='impact',(a,b,c,rim) => {
       const owner = column(a >> 4, c >> 4)
       const slot = index(a,b,c)
@@ -91,12 +94,23 @@ export function createWorld (seed, mesh, changes = new Map()) {
         if (next !== undefined) change(a,b,c,((next+1)<<5)|24)
         return
       }
+      if (piles && Math.random()<1/3) {
+        const pile = piles.get(material)
+        if (pile) pile.count++
+        else piles.set(material,{kind:material,p:[a,b,c],count:1})
+      }
       if (radius && owner.drawn) {
         owner.fragments ??= []
         owner.fragments.push(slot,material,a-x,b-y,c-z)
       }
       change(a,b,c,0)
     })
+    if (piles) for (const pile of piles.values()) {
+      const [a,,c] = pile.p
+      const data = column(a>>4,c>>4).data
+      while (pile.p[1]>floorY+1 && !data[index(a,pile.p[1]-1,c)]) pile.p[1]--
+      salvage.push(pile)
+    }
   }
 
   function build (c, base) {
@@ -121,13 +135,13 @@ export function createWorld (seed, mesh, changes = new Map()) {
     })
   }
 
-  return function next (eye, edits, range = 5) {
+  return function next (eye, edits, range = 5, salvage) {
     const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
     if (x !== cx || z !== cz || range !== radius) {
       radius = range
       center(x,z)
     }
-    if (edits) for (const edit of edits) editWorld(edit)
+    if (edits) for (const edit of edits) editWorld(edit,salvage)
     const job = queue[queue.length - 1]
     let c
     if (dirty.size && (!job || job.d > 4)) {
