@@ -27,7 +27,7 @@
     document.querySelector('main p').textContent = 'LB/RB to switch players. Right stick to orbit, R3 to recenter, Back to leave.'
     style.textContent += 'body{overflow-x:hidden} section header{position:fixed;inset:0 0 auto;z-index:1;background:linear-gradient(#061421bd,transparent)} section canvas{height:100vh}'
   }
-  if (location.pathname.startsWith('/app/')) {
+  if (location.pathname==='/app/') {
     const menu = document.createElement('a')
     menu.href = home
     menu.textContent = 'TV menu'

@@ -345,6 +345,12 @@
       font: 15px/1.5 system-ui;
       background: #162028f7;
     }
+    #pause #read-guide { display:block; color:#afffce; padding:6px }
+    #pause.confirming #read-guide,#pause[data-ended] #read-guide { display:none }
+    #guide-dialog { border:0; padding:0; width:100%; height:100%; max-width:none; max-height:none; background:#101923; touch-action:pan-y }
+    #guide-dialog[open] { display:flex; flex-direction:column }
+    #close-guide { background:#a6f5be; color:#102e27; font:bold 17px system-ui; border:0; padding:12px }
+    #field-guide { width:100%; flex:1; min-height:0; border:none; touch-action:pan-y }
     #pause::backdrop { background: #07131b80; }
     #pause h2 { margin: 0; }
     #pause button {
@@ -477,11 +483,16 @@
     <section></section>
     <p role="status"></p>
   </dialog>
+  <dialog id="guide-dialog" aria-label="How to play">
+    <button id="close-guide" autofocus>← Back to pause</button>
+    <iframe id="field-guide" title="Craft story and controls"></iframe>
+  </dialog>
   <dialog id="pause" aria-labelledby="pause-title">
     <h2 id="pause-title">Paused</h2>
     <a style="color:#afffce" href="/app/">← Game lobby</a>
     <p></p>
     <button id="resume" type="button" autofocus>Back to game</button>
+    <a id="read-guide" href="/app/guide/#controls">How to play</a>
     <button id="fullscreen" type="button" hidden>Fullscreen · F</button>
     <button id="share" type="button">Share nearby</button>
     <button id="restart" type="button">Rebuild world</button>

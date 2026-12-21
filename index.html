@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Craft</title>
+  <title>Craft · Follow the fox — story and player guide</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101923">
   <meta name="app-update" content="manual">
@@ -19,25 +19,137 @@
 </head>
 <body>
   <header>
-    <strong><svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true"><path fill="#abf3a6" d="M18 0 36 10 18 20 0 10Z"/><path fill="#46c795" d="M0 10 18 20V40L0 30Z"/><path fill="#23977f" d="M36 10 18 20V40L36 30Z"/></svg>Craft</strong>
-    <a href="#install">How to install ↓</a>
+    <a class="brand" href="#top"><svg width="32" height="36" viewBox="0 0 36 40" aria-hidden="true"><path fill="#abf3a6" d="M18 0 36 10 18 20 0 10Z"/><path fill="#46c795" d="M0 10 18 20V40L0 30Z"/><path fill="#23977f" d="M36 10 18 20V40L36 30Z"/></svg>Craft</a>
+    <nav aria-label="Field guide"><a href="#story">Story</a><a href="#gear">Crafting</a><a href="#map">Places</a><a href="#mobs">Creatures</a><a href="#controls">Controls</a><a href="#install">Install</a></nav>
+    <a class="play" href="/app/">Play Craft ↗</a>
   </header>
-  <main>
+  <main id="top">
     <section class="hero">
-      <img src="/landing/village.jpg" fetchpriority="high" alt="A teal explorer among the wooden houses, sheep and flowers of a Craft village">
+      <figure><img src="/landing/sunrise.webp" width="1680" height="900" fetchpriority="high" alt="Pip in teal, an orange fox and a chicken outside the village cottages"><figcaption>07:30 · seed craft</figcaption></figure>
       <div>
-        <h1>Build it.<br>Blast it.<br><span>Build it bigger.</span></h1>
-        <p>Dig into a mountain, build a hideout and see what comes out after dark.</p>
-        <a class="play" href="/app/">Play Craft <span>→</span></a>
-        <small>Play as a guest or sign in with Revision.</small>
+        <small>A Craft adventure</small>
+        <h1>Follow<br>the fox<span>.</span></h1>
+        <p>One little fox knows where the village buried its treasure. Three friends have until dark to dig it up.</p>
+        <a class="play" href="/app/">Play Craft →</a> <a href="#story">Read the story ↓</a>
       </div>
     </section>
-    <section class="guide">
-      <div><h2>Pick your adventure</h2><p>Mine stone and craft tools in Survival. Switch to Creative for unlimited blocks, flight and all the TNT you can carry.</p></div>
-      <div><h2>Bring a friend</h2><p>Host a world and share its code. Friends can join in or watch from another screen, even when you’re playing in VR.</p></div>
-      <div id="install"><h2>Take it offline</h2><p>Open the <a href="/app/">game lobby</a> and choose Install Craft. On iPad, use Share → Add to Home Screen in Safari. Wait for “Ready offline” before leaving Wi-Fi. Multiplayer needs a connection.</p></div>
+    <section id="controls" class="strip">
+      <h2>How to play</h2>
+      <a class="begin" href="#story">Story ↓</a>
+      <a href="/app/guide/touch.html">Touch ↗</a><a href="/app/guide/gamepad.html">Gamepad ↗</a><a href="/app/guide/keyboard.html">Keyboard &amp; mouse ↗</a><a href="/app/guide/vr.html">VR ↗</a>
+    </section>
+    <section id="story">
+      <div class="split">
+        <figure><img src="/landing/guide.webp" width="1050" height="650" loading="lazy" decoding="async" alt="A heart pops up when Pip pets the fox near the timber arch"><figcaption>08:30 · seed craft</figcaption></figure>
+        <div><small>01 / The village</small><h2>A nose for gold</h2>
+        <p>“That’s my breakfast!” Pip chased the fox past two chickens and a stack of TNT. At the timber arch the fox sat down. Pip scratched its ears. A line of gold sparks slipped between the stones.</p>
+        <p><b>Try it.</b> Choose Play now in the lobby. In daylight, find the fox by the two blue crystals at the village mine. Aim at its nose and use <b>Mine</b> to pet it. Follow the sparks for up to a minute. They stop when someone mines the chest.</p>
+        <a href="#mobs">Meet all nine creatures ↓</a></div>
+      </div>
+      <div class="grid two">
+        <article><figure><img src="/landing/mine.webp" width="1050" height="650" loading="lazy" decoding="async" alt="Blue crystals light up a cave with an underground lava lake"><figcaption>09:00 · seed craft</figcaption></figure><h3>Mind the orange floor</h3><p>“I’ll go first,” said Sol. One look at the lava changed that to “I’ll make a path.” Hold Mine on a block until it breaks. Walk over the drop. Open your pack, put the block in a slot, then <b>Use</b> it against the edge of the path. Sneak to stay on the ledge.</p></article>
+        <article><figure><img src="/landing/chest.webp" width="1050" height="650" loading="lazy" decoding="async" alt="Sol swings a pick at a gold-trimmed chest in the rock"><figcaption>10:00 · seed craft</figcaption></figure><h3>Crack the chest</h3><p>Tap, tap, CLUNK! Sol’s pick found gold. Mine a chest for gear or gems. Look for another vault deep below the village. On the <b>craft</b> seed, try X 12, Y −11, Z −12. Bring blocks for the climb out.</p></article>
+      </div>
+    </section>
+    <section id="gear">
+      <small>Workshop / Pack &amp; hotbar</small><h2>Your first pickaxe</h2>
+      <div class="grid two">
+        <div><h3>Survival</h3><p>Start with empty hands. Hold Mine on two wood blocks and collect both drops. Open <b>Craft &amp; mode</b> and make a pickaxe. Select a slot from 1 to 8, open the pack and choose your pick. Now you can bring stone home.</p><p>Keep the same block in your sights. Tougher blocks take longer, especially in midair or underwater. Empty slots and slot 9, the Fire spell, dig by hand. Equip tools to use them. Each lasts 64 uses.</p></div>
+        <div><h3>Creative</h3><p>Switch modes in Craft &amp; mode for endless building supplies, lasting tools and quarter damage. Double-tap Jump to fly. Hold Jump to rise, Sneak to descend and sprint to speed up. Double-tap again to fall.</p><p>Try a house with glass windows, lamps and a stairway. The bottom of each block sits on the face you aim at. Mount a barrel sideways on a wall or stand where you want a furnace to face.</p></div>
+      </div>
+      <h3>Recipe book</h3>
+      <dl>
+        <dt>Pickaxe</dt><dd>2 wood</dd><dd>Mine stone and metal twice as fast and keep the drops.</dd>
+        <dt>Axe</dt><dd>3 wood</dd><dd>Chop wood twice as fast.</dd>
+        <dt>Shovel</dt><dd>1 wood</dd><dd>Dig soil, sand and snow twice as fast.</dd>
+        <dt>Shears</dt><dd>2 stone</dd><dd>Cut leaves and fabric five times as fast.</dd>
+        <dt>Stone sword</dt><dd>1 wood + 2 stone</dd><dd>Deal double damage.</dd>
+        <dt>Bucket</dt><dd>1 wood + 2 stone</dd><dd>Move a water or lava source.</dd>
+        <dt>TNT</dt><dd>1 wood + 1 stone</dd><dd>Place a charge, then light it with Fire.</dd>
+        <dt>Gem shield</dt><dd>3 stone + 1 gem</dd><dd>Automatically block a hit every 7 seconds.</dd>
+        <dt>Loot magnet</dt><dd>2 gems</dd><dd>Automatically pick up loot within 5 blocks.</dd>
+      </dl>
+    </section>
+    <section id="map">
+      <small>02 / Beyond the village</small><h2>Where would a fox hide?</h2>
+      <p>Kit drew three guesses on the map. “Under the sails. Behind the porch. Or up where you can see the moon.” Each has a chest and a daytime fox to help you find it.</p>
+      <div class="grid">
+        <article><figure><img src="/landing/mill.webp" width="800" height="680" loading="lazy" decoding="async" alt="A windmill with red-tipped sails on a grassy hill"><figcaption>10:00 · seed craft</figcaption></figure><h3>Windmill</h3><small>X −49 · Z 9</small><p>Look across the open fields for white sails with red tips.</p></article>
+        <article><figure><img src="/landing/lodge.webp" width="800" height="680" loading="lazy" decoding="async" alt="A timber lodge with a raised porch and glowing lamps"><figcaption>14:00 · seed craft</figcaption></figure><h3>Timber lodge</h3><small>X 1 · Z −125</small><p>Slip between the trees and look for lamps on the porch.</p></article>
+        <article><figure><img src="/landing/dome.webp" width="800" height="680" loading="lazy" decoding="async" alt="Copper ribs over a turquoise observatory in the snow"><figcaption>13:00 · seed craft</figcaption></figure><h3>Observatory</h3><small>X 74 · Z −51</small><p>Climb the snowy slope to the copper dome. Check the tiled floor.</p></article>
+      </div>
+      <figure><img src="/landing/summit.webp" width="1440" height="630" loading="lazy" decoding="async" alt="Sol flying above a ridge of snowy mountain peaks"><figcaption>16:54 · seed craft</figcaption></figure>
+      <h3>Read the terrain</h3><p>Try <b>/fly/?blast&amp;seed=marigold</b> in the address bar for a different world. Look for a downhill entrance at each landmark. Walk onto Step blocks to climb the spiral stairs inside towers.</p><p>These coordinates belong to the default <b>craft</b> seed. X and Z run across the map, Y measures height. The same seed gives you the same starting landscape. New terrain loads as you travel, from flower fields and giant fir forests to snowy peaks. Dig through 80 layers from Y 63 down to −16.</p>
+      <div class="grid two">
+        <article><figure><img src="/landing/castle.webp" width="850" height="650" loading="lazy" decoding="async" alt="Stone castle towers flank a red carpet and arched gate"><figcaption>10:00 · seed craft</figcaption></figure><h3>Castle · X 382, Z 8</h3><p>Walk through the gate and take the stairs up the four corner towers. Watch for stashes of TNT near the tops.</p></article>
+        <article><figure><img src="/landing/library.webp" width="850" height="650" loading="lazy" decoding="async" alt="A wooded hill hides a library with a colorful window"><figcaption>13:00 · seed craft</figcaption></figure><h3>Library · X 8, Z 377</h3><p>Follow the blue carpet under the great green dome to its prize. These big buildings are rare. Pack for a long walk.</p></article>
+      </div>
+    </section>
+    <section id="experiments">
+      <small>03 / Kit’s experiments</small><h2>Always pack a bucket</h2>
+      <div class="grid two">
+        <article><figure><img src="/landing/pond.webp" width="1050" height="650" loading="lazy" decoding="async" alt="Kit on the sandy rim of a clear village pond"><figcaption>14:00 · seed marigold</figcaption></figure><h3>Take the pond with you</h3><p>Kit dipped a bucket into the pond. Use an empty bucket on a source, then Use again to pour. In Survival you can’t mine liquids. Creative lets you place and remove sources directly.</p><p>Some ponds go four blocks deep. Hold Jump to swim up. Keep your eyes above water or you’ll run out of air after ten seconds and start losing hearts.</p></article>
+        <article><figure><img src="/landing/bridge.webp" width="1050" height="650" loading="lazy" decoding="async" alt="A player-built crossing with lanterns and turquoise blocks"><figcaption>15:42 · seed marigold</figcaption></figure><h3>Build a crossing</h3><p>Kit’s first bridge washed the builder downstream. Currents push you and the creatures around you. Water falls through gaps and spreads up to seven blocks across flat ground. Slower lava reaches three. Let them meet to make stone.</p><p>Shallow running water can freeze near snow or high in the mountains. Fire melts snow and ice into fresh water.</p></article>
+        <article><figure><img src="/landing/fire.webp" width="1050" height="650" loading="lazy" decoding="async" alt="Flames spread across a wooden house beside TNT"><figcaption>17:51 · seed embers</figcaption></figure><h3>Light the fuse</h3><p>“Did you bring the bucket?” asked Pip. Kit looked at the burning house. “I brought the empty one.”</p><p>Place TNT with Use. It waits until you select <b>Fire in slot 9</b> and Use it on the charge. Mine unlit TNT to recover it. Fire spreads between touching wooden blocks and leaves. Burning wood can set off TNT. A flame on bare stone goes out in a second.</p></article>
+        <article><figure><img src="/landing/blast.webp" width="1050" height="650" loading="lazy" decoding="async" alt="An explosion sends earth and primed TNT flying"><figcaption>17:00 · seed boom</figcaption></figure><h3>Stand well back</h3><p>A blast can take three hearts up close. The nearest blocks fly farthest. Flying TNT goes off after a delay. Charges just outside the crater can catch too. Try a line of charges five blocks apart.</p><p>Fire and lava can set players and creatures alight. Water puts them out. A blast can leave new fires around the rim.</p></article>
+      </div>
+    </section>
+    <section id="tower">
+      <div class="split">
+        <figure><img src="/landing/tower.webp" width="1250" height="820" loading="lazy" decoding="async" alt="Sol above a huge red and white bullseye with a gold center at sunset"><figcaption>17:36 · seed craft</figcaption></figure>
+        <div><small>04 / The dare</small><h2>Hit the gold</h2>
+        <p>Sol spotted a red circle in the mist. “I bet I can land on that tiny yellow square.” Kit started counting down. The fox started running.</p>
+        <p>Find the target tower at <b>X −376, Z 8</b> on <b>craft</b>. In Creative, fly at least 32 blocks above the roof, with your feet at Y 91 or higher. Line up with the gold and double-tap Jump to turn flight off. A direct hit reaches the first of 34 charges.</p>
+        <p>Flying is safe. Falling is a different story. Three blocks are safe, four cost half a heart, five cost one. Six punch a tiny hole. Bigger falls carve bigger craters, turning stone to cobblestone and grass to dirt around the edges. Water cushions a landing. A shield can save you, but the ground still breaks.</p></div>
+      </div>
+    </section>
+    <section id="mobs">
+      <small>05 / The creature guide</small><h2>Friends before sundown</h2>
+      <p>One day lasts 12 real minutes. From 06:00 to 18:00, look for friendly faces. Use Mine to pet or wave and recover up to half a heart. Release before trying again. Hold Grass to lead farm animals. Switch slots to let them wander.</p>
+      <div class="grid critters">
+        <article><figure><img src="/landing/pig.webp" width="520" height="440" loading="lazy" decoding="async" alt="Pink pig with a square snout"><figcaption>07:12 · seed honey</figcaption></figure><h3>Pig</h3><p>Look on grass near the cottages. Try leading one into a garden.</p></article>
+        <article><figure><img src="/landing/sheep.webp" width="520" height="440" loading="lazy" decoding="async" alt="White sheep with a brown face"><figcaption>09:00 · seed honey</figcaption></figure><h3>Sheep</h3><p>Follow the woolly white coat through the meadow. Blasts send the flock running.</p></article>
+        <article><figure><img src="/landing/chicken.webp" width="520" height="440" loading="lazy" decoding="async" alt="A small white chicken with a yellow beak"><figcaption>10:48 · seed honey</figcaption></figure><h3>Chicken</h3><p>Look low among the flowers. Aim just above the beak for a happy hop.</p></article>
+        <article><figure><img src="/landing/villager.webp" width="520" height="440" loading="lazy" decoding="async" alt="A villager in a straw hat and green coat"><figcaption>12:36 · seed honey</figcaption></figure><h3>Villager</h3><p>Wave to a straw hat on the village path. Villagers share a 15-second wait between heals.</p></article>
+        <article><figure><img src="/landing/fox.webp" width="520" height="440" loading="lazy" decoding="async" alt="Orange fox with a white chest"><figcaption>14:24 · seed honey</figcaption></figure><h3>Fox</h3><p>Pet this treasure guide for a trail of gold sparks. In a shared game each player sees their own trail to shared loot.</p></article>
+      </div>
+      <div class="split">
+        <figure><img src="/landing/night.webp" width="1050" height="650" loading="lazy" decoding="async" alt="Kit faces a ram, a bandit and a hopper as night falls"><figcaption>18:54 · seed cinder</figcaption></figure>
+        <div><small>After 18:00</small><h2>Four reasons to run</h2>
+        <p>“I counted three,” said Kit. Something in the pond snapped its teeth.</p>
+        <p>In Survival, enemies chase on sight. Sidestep when they flash orange and show <b>!</b> Hold Mine to fight. In Creative they leave you alone until you hurt them. Angry enemies remember across mode switches and chase harder in Survival.</p>
+        <p>Walk over a gem to restore a heart. The edges of your view darken as health falls. A hit can shake the screen or rumble a controller. Lose all five hearts and you return to the cottage with your gear, gems and five seconds of protection.</p></div>
+      </div>
+      <div class="grid enemies">
+        <article><figure><img src="/landing/hopper.webp" width="520" height="440" loading="lazy" decoding="async" alt="Green hopping monster with a sprout"><figcaption>18:15 · seed cinder</figcaption></figure><h3>Hopper</h3><p>Dodge sideways as it leaps. Two ordinary hits earn one gem.</p></article>
+        <article><figure><img src="/landing/ram.webp" width="520" height="440" loading="lazy" decoding="async" alt="Purple monster with horns"><figcaption>18:36 · seed cinder</figcaption></figure><h3>Ram</h3><p>Give those horns room. Three hits earn two gems and a gold chest.</p></article>
+        <article><figure><img src="/landing/bandit.webp" width="520" height="440" loading="lazy" decoding="async" alt="A masked bandit carrying a sword"><figcaption>18:48 · seed cinder</figcaption></figure><h3>Bandit</h3><p>Watch for the sword to lift before the rush. Three hits earn one gem.</p></article>
+        <article><figure><img src="/landing/snapper.webp" width="520" height="440" loading="lazy" decoding="async" alt="Blue snapper peeking out of a pond"><figcaption>19:06 · seed cinder</figcaption></figure><h3>Snapper</h3><p>It dives after swimmers. Get onto dry land to escape. Two hits earn one gem.</p></article>
+      </div>
+    </section>
+    <section id="friends">
+      <div class="split">
+        <figure><img src="/landing/friends.webp" width="1080" height="620" loading="lazy" decoding="async" alt="Pip in teal, Sol in a purple suit with a crown and Kit in an orange cap"><figcaption>16:42 · seed craft</figcaption></figure>
+        <div><small>06 / Back home</small><h2>Room for one more</h2>
+        <p>By the time Sol got home, Pip and Kit had rebuilt the cottage. It had three beds, a stone fireplace and a little door just the right size for a fox.</p>
+        <p><b>Play together.</b> Choose Host a shared Playground in the lobby. Give the game code to someone you trust. They can enter it under Join a game and choose <b>Play</b> to build or <b>Watch</b> to follow without editing. Everyone picks their own mode. Shared worlds are peaceful.</p>
+        <p>Watching works even when the player is in VR. Switch players with the arrows or LB and RB. Orbit with the right stick and click it to recenter. Keep the host open and online.</p></div>
+      </div>
+      <div class="grid two">
+        <div><h3>One family, many explorers</h3><p>Play as a guest or sign in with Revision. Choose Switch player to manage characters. Edit avatar changes your name, colors and accessories. Use Friends to pair accounts and find live games.</p><p>On a signed-in device open Devices for a single-use code. Choose Sign in with code on the TV or tablet within five minutes. A linked guest can play as a family character and rename that device. The owner manages characters and access. Guest access lasts 30 days unless revoked.</p></div>
+        <div><h3>Come back tomorrow</h3><p>Solo builds, position, inventory and mode save on this device for your seed. Loose loot and flying TNT are temporary. Rebuild world or clearing site data can erase your work.</p><p>A shared world stays on its host. To switch screens, pick the same linked character and rejoin that host’s world. The latest saved position and gear follow you. A sudden exit can lose the last few moments.</p></div>
+      </div>
+    </section>
+    <section id="install">
+      <div class="split">
+        <figure><img src="/landing/hunt.webp" width="1050" height="650" loading="lazy" decoding="async" alt="Kit approaches a glowing star while a red spike follows close behind"><figcaption>10:00 · seed marigold</figcaption></figure>
+        <div><small>More ways to play</small><h2>Catch five stars</h2><p>Choose <b>Star Hunt</b> in the lobby. Chase five moving stars and jump past red spikes. A hit costs a heart and a star if you have one. Three hits start the chase over. For a quieter trip, choose <b>Free flight</b> and explore from the sky while nearby blocks shuffle. After winning Star Hunt, jump or tap to play again.</p>
+        <h3>Take Craft offline</h3><p>Choose Install Craft in the lobby. On iPad, open Safari and use Share → Add to Home Screen. Wait for “Ready offline” before leaving Wi-Fi. Solo play works offline. Family games need a connection.</p>
+        <a class="play" href="/app/">Play Craft →</a></div>
+      </div>
     </section>
   </main>
-  <script src="/fly/menu-pad.js"></script>
+  <footer>Craft · Field guide <a href="#controls">Controls ↑</a> <a href="#top">Back to top ↑</a></footer>
+  <script src="/landing/guide.js"></script>
 </body>
 </html>

@@ -257,6 +257,17 @@ export function controls (canvas, scene, drag) {
     pause.close()
     mouse.resume(!padMode)
   }
+  const guide = document.getElementById('guide-dialog')
+  const frame = document.getElementById('field-guide')
+  const help = document.getElementById('read-guide')
+  if (location.protocol==='file:') help.remove()
+  else help.onclick = e => {
+    e.preventDefault()
+    frame.src = help.href
+    guide.showModal()
+  }
+  document.getElementById('close-guide').onclick = () => guide.close()
+  guide.onclose = () => frame.removeAttribute('src')
   resume.onclick = closePause
   pause.oncancel = e => { e.preventDefault(); closePause() }
   restart.onclick = () => {
@@ -389,6 +400,7 @@ export function controls (canvas, scene, drag) {
       if (!pause.dataset.ended) {
         if (bench.dialog.open) bench.toggle()
         openPause(false)
+        if (guide.open) guide.close()
         pause.dataset.ended = 'true'
         pause.querySelector('h2').textContent = scene.coop.ended
         pause.querySelector('p').textContent = 'Play stopped. Choose a live game in the lobby or start another one.'
@@ -404,6 +416,12 @@ export function controls (canvas, scene, drag) {
     if (!padMode && (pad.pause || pad.reset || pad.craft || pad.navigate || pad.confirm || pad.cancel)) {
       padMode = true
       updateHint()
+    }
+    if (guide.open) {
+      if (pad.pause) guide.close()
+      else if (pad.cancel && !frame.contentWindow.guideInput) guide.close()
+      else frame.contentWindow.guideInput?.(pad.navigate,pad.confirm,pad.cancel)
+      return true
     }
     if (pause.open) {
       if (pad.pause || pad.cancel) closePause()

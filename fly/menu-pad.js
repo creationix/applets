@@ -31,6 +31,7 @@
     dialog.showModal()
   }
   function navigate (step, confirm, back) {
+    if (window.guideInput) return window.guideInput(step,confirm,back)
     const dialog = document.querySelector('dialog.pad-keys[open]') || document.querySelector('dialog[open]')
     const root = dialog || document.querySelector('#join-error') || document
     const list = [...root.querySelectorAll('a[href],button,input,select')].filter(el =>
