@@ -7,7 +7,7 @@ setBusy(() => entering || !!$('dialog[open]'))
 document.addEventListener('close',updateWhenIdle,true)
 function showOptions () {
   $('#sharing').hidden = !immersive || !navigator.onLine
-  $('#screen-share').hidden = immersive || !navigator.onLine
+  $('#screen-share').hidden = document.body.classList.contains('tv') || immersive || !navigator.onLine
   $('#multiplayer').hidden = !navigator.onLine
   $('#live').hidden = !navigator.onLine || $('#switch').hidden
 }
@@ -49,6 +49,10 @@ $('#multiplayer form').addEventListener('submit',event => {
 // Don't let a fast Play tap bypass the device check on a cold load.
 Promise.race([detection,new Promise(resolve => setTimeout(resolve,1200))]).then(() => {
   $('main').removeAttribute('inert')
+  if (document.body.classList.contains('tv') && !$('dialog[open]')) {
+    document.body.classList.add('pad-nav')
+    $('.start .primary').focus()
+  }
 })
 
 const install = $('#install')

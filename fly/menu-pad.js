@@ -11,9 +11,12 @@
     dialog.innerHTML = '<output></output><section></section>'
     const value = dialog.querySelector('output')
     value.textContent = input.value
+    const room = input.name==='coop' && document.body.classList.contains('tv')
     const login = input.id === 'device-code'
     if (login) dialog.classList.add('code-keys')
-    const keys = login ? [...'0123456789ABCDEF','⌫','Done'] : [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789','Space','-','⌫','Done']
+    if (room) dialog.querySelector('section').style.gridTemplateColumns = 'repeat(6,1fr)'
+    dialog.columns = room ? 6 : login ? 4 : 8
+    const keys = room ? [...'BCDFGHJKLMNPQRSTVWXZ23456789','⌫','Done'] : login ? [...'0123456789ABCDEF','⌫','Done'] : [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789','Space','-','⌫','Done']
     function type (key) {
       if (key === 'Done') {
         input.value = value.textContent
@@ -28,12 +31,12 @@
       button.onclick = () => type(key)
       dialog.querySelector('section').append(button)
     }
-    if (input.id==='nickname') {
+    if (input.id==='nickname' || room) {
       const help = document.createElement('small')
-      help.textContent = 'X Delete · Y Space · Start Done · B Cancel'
+      help.textContent = room ? 'X Delete · Start Done · B Cancel' : 'X Delete · Y Space · Start Done · B Cancel'
       dialog.append(help)
       dialog.classList.add('name-keys')
-      dialog.typeKey = type
+      dialog.typeKey = key => { if (keys.includes(key)) type(key) }
     }
     dialog.onclose = () => dialog.remove()
     document.body.append(dialog)
@@ -75,8 +78,7 @@
       el.selectedIndex = (el.selectedIndex + (step || 1) + n) % n
       el.dispatchEvent(new Event('change',{bubbles:true}))
     } else if (step) {
-      const delta = dialog?.classList.contains('code-keys') && Math.abs(step) === 8 ? step/2
-        : dialog?.classList.contains('pad-keys') ? step : Math.sign(step)
+      const delta = Math.sign(step) * (Math.abs(step)===8 ? dialog?.columns || 1 : 1)
       el = list[(list.indexOf(el) + delta + list.length) % list.length]
     } else if (confirm) {
       if (el.tagName === 'INPUT' && el.type === 'text') return keyboard(el)

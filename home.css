@@ -132,3 +132,26 @@ dialog.code-keys output { text-align:center; font:bold 4vh monospace; letter-spa
   dialog.name-keys button { min-height:7vh; font-size:3vh; padding:1vh }
   dialog.name-keys small { display:block; margin-top:2vh; text-align:center }
 }
+
+/* TV lobby keeps the live list beside the code form. */
+.tv main { width:min(94vw,164vh); padding:3vh 0 4vh; display:grid; grid-template-columns:1.3fr 1fr; gap:2.5vh; font-size:2.7vh }
+.tv main > :not(.card) { grid-column:1/-1 }
+.tv main header,.tv main .card { margin:0 }
+.tv main h1 { font-size:5vh }
+.tv main h2 { font-size:3.6vh }
+.tv main :is(button,input,.start a,.row a) { font-size:2.7vh; min-height:6vh; padding:1.2vh 1.7vh }
+.tv main .intro { padding:2vh 3vh; flex-wrap:nowrap; gap:3vh }
+.tv #portrait { width:24vh }
+.tv #name { font-size:5vh }
+.tv .eyebrow { font-size:2.3vh }
+.tv .start { width:30%; gap:1.5vh }
+.tv #account-note,.tv #live>small { display:none }
+.tv main .card { padding:3vh }
+.tv #games { margin-top:2vh }
+.tv #games .row { margin:1.5vh 0; padding-top:1.5vh; gap:1.3vh }
+.tv #games .row small { font-size:2.3vh }
+.tv #multiplayer .join { margin-top:2vh; gap:1vh; flex-wrap:nowrap }
+.tv #multiplayer .join input { flex:1; min-width:0 }
+.tv #multiplayer a { display:inline-block; padding-block:1vh; font-weight:bold }
+.tv #multiplayer p { margin:2vh 0 1vh }
+.tv #multiplayer p a { display:block }

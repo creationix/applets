@@ -28,15 +28,15 @@ public final class Main extends Activity {
     view.loadUrl(menuUrl);
   }
   private void unavailable() {
-    android.widget.Toast.makeText(this,"Could not connect. Try again or choose Play Solo.",1).show();
-    home();
+    android.widget.Toast.makeText(this,"Could not connect. Offline play is available.",1).show();
+    view.loadUrl(ROOT + (tv ? "tv.html" : "index.html"));
   }
 
   public void onCreate(Bundle state) {
     super.onCreate(state);
     tv = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
       || getPackageManager().hasSystemFeature("android.software.leanback");
-    menuUrl = ROOT + (tv ? "tv.html" : "index.html");
+    menuUrl = tv ? SITE + "/app/" : ROOT + "index.html";
     view = new WebView(this);
     WebSettings settings = view.getSettings();
     settings.setJavaScriptEnabled(true);
@@ -61,7 +61,11 @@ public final class Main extends Activity {
           }
           return true;
         }
-        if (url.equals(SITE + "/tv-menu") || url.equals(SITE + "/native-menu")) {
+        if (tv && url.equals(SITE + "/tv-offline") && menu) {
+          web.loadUrl(ROOT + "tv.html");
+          return true;
+        }
+        if (url.equals(SITE + "/native-menu")) {
           home();
           return true;
         }
@@ -97,7 +101,7 @@ public final class Main extends Activity {
             "const field=document.getElementById('device-label'); if(field) field.placeholder=" +
             "Array.from(" + org.json.JSONObject.quote(name) + ".trim()).slice(0,32).join('') || field.placeholder;}", null);
         }
-        if (menu) web.clearHistory();
+        if (menu || url.equals(ROOT + "tv.html")) web.clearHistory();
         Log.i("CraftTV",menu ? "Home" : controls ? "Craft page" : "Account page");
       }
     });

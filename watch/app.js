@@ -20,7 +20,7 @@ async function discover () {
         button.onclick = () => watch(code)
         rooms.append(button)
       }
-      if (!rooms.children.length) rooms.textContent = 'No games nearby yet. You can also enter a code.'
+      if (!rooms.children.length) rooms.textContent = get('main form').hidden ? 'No nearby games yet. Use a code in the lobby.' : 'No games nearby yet. You can also enter a code.'
     })
   } catch { rooms.textContent = 'Unable to connect to Revision rooms.' }
 }
@@ -80,7 +80,10 @@ async function watch (code) {
   finally { pending = false }
 }
 get('form').onsubmit = e => { e.preventDefault(); watch(get('input').value.trim()) }
-get('#leave').onclick = () => leave()
+get('#leave').onclick = () => {
+  if (document.body.classList.contains('tv')) location.href = '/app/'
+  else leave()
+}
 get('#full').hidden = !canvas.requestFullscreen
 get('#full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : get('section').requestFullscreen()
 document.onfullscreenchange = () => { get('#full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen' }

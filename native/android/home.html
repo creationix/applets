@@ -13,19 +13,12 @@ h1{font-size:16vh;margin:0;line-height:1.12;letter-spacing:-.6vh}
 h2{font-size:5vh;margin:0 0 1vh}
 p{line-height:1.45;margin:1.5vh 0}
 small{color:#b5f4d2;font-weight:bold;letter-spacing:.25em}
-nav,dialog{background:#0c1e2cf5;padding:3.6vh;border:.25vh solid #69919e;border-radius:3vh;box-shadow:0 1vh 0 #142a35;color:white}
+nav{background:#0c1e2cf5;padding:3.6vh;border:.25vh solid #69919e;border-radius:3vh;box-shadow:0 1vh 0 #142a35;color:white}
 nav{display:grid;width:38vw;gap:1.15vh}
 button,a{background:#243e50;color:#f4fbff;font:700 3.3vh system-ui;padding:1.2vh 2vh;border-radius:1.25vh;text-decoration:none;border:0;text-align:left;display:block}
 :focus{background:#aff4c5;color:#102c25;outline:.52vh solid #ffda79;outline-offset:.32vh}
 #help{max-width:39vw;min-height:10vh;font-size:3.4vh;font-weight:600}
 footer{position:fixed;bottom:5vh;left:7vw;font-size:2.6vh;font-weight:bold;color:#d6f5ee}
-dialog{margin:auto;width:69vw;text-align:center}
-dialog::backdrop{background:#071521c9}
-output{display:block;font:700 6vh monospace;letter-spacing:.3em;margin:2vh 0;color:#ffdf90}
-section{display:grid;grid-template-columns:repeat(7,1fr);gap:1.5vh}
-section button{text-align:center}
-section button:last-child{grid-column:span 4}
-section button:nth-last-child(2){grid-column:span 3}
 </style>
 <svg viewBox="0 0 320 180" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
 <defs>
@@ -40,83 +33,10 @@ section button:nth-last-child(2){grid-column:span 3}
 <path fill="#102932" d="M0 130h29v7h13v5h41v3h43v-3h38v-8h156v46H0z"/>
 </svg>
 <main>
-<header><small>PLAYGROUND</small><h1>Craft</h1><p id="help"></p></header>
-<nav>
-<a autofocus href="https://craft.revision.site/app/" data-help="Sign in with a code once. Choose a player, then play or watch a live family game.">Family Games</a>
-<button id="solo-player" data-help="Press A to cycle through the story characters for offline play.">Solo player</button>
-<a href="game.html" data-help="Continue your offline world on this TV.">Play Solo</a>
-<a href="https://craft.revision.site/fly/?coop=new" data-help="Start a shared world. Give friends the game code in the corner. Online saves are separate.">Host Game</a>
-<button id="join" data-help="Enter a code to play together in the host’s world.">Join Game</button>
-<button id="watch" data-help="Enter a code to follow the host in 3D. Use the right stick to orbit and R3 to recenter.">Watch Game</button>
-<a href="https://craft.revision.site/watch/" data-help="Find games shared nearby, including VR.">Watch Nearby</a>
-<a href="https://craft.revision.site/app/guide/#controls" data-help="Read the story and controls online. Scroll with up and down. Pick links with left and right.">How to Play</a>
+<header><small>OFFLINE WORLD</small><h1>Craft</h1><p id="help">This world and its players are saved separately on this TV. Choose a player to continue.</p></header>
+<nav aria-label="Offline players">
+<a href="https://craft.revision.site/app/">Return to family games</a>
 </nav>
 </main>
-<footer>▲ ▼ Move　 A / OK Select　 B / Back Return</footer>
-<dialog>
-<h2></h2>
-<p>Enter the host’s code · Select the button below or press Start</p>
-<output></output>
-<section></section>
-</dialog>
-<script>
-const dialog=document.querySelector('dialog'), code=document.querySelector('output')
-const nav=[...document.querySelector('nav').children], keys=[]
-let value='', watching=false
-function show () { code.textContent=value.padEnd(6,'·') }
-function openCode (watch) {
-  watching=watch
-  value=''
-  show()
-  keys[keys.length-1].textContent=watch?'Watch':'Join'
-  dialog.querySelector('h2').textContent=watch?'Watch Game':'Join Game'
-  dialog.showModal()
-  keys[0].focus()
-}
-document.querySelector('#join').onclick=()=>openCode(false)
-document.querySelector('#watch').onclick=()=>openCode(true)
-for (const key of [...'BCDFGHJKLMNPQRSTVWXZ23456789','Delete','Go']) {
-  const button=document.createElement('button')
-  button.textContent=key
-  button.onclick=()=>{
-    if (key==='Go') {
-      if (value.length<4) {code.textContent='4–8 characters';return}
-      location.href='https://craft.revision.site/'+(watching?'watch/?coop=':'fly/?coop=')+value
-      return
-    }
-    if (key==='Delete') value=value.slice(0,-1)
-    else if (value.length<8) value+=key
-    show()
-  }
-  dialog.querySelector('section').append(button)
-  keys.push(button)
-}
-for (const el of nav) el.onfocus=()=>{ document.querySelector('#help').textContent=el.dataset.help }
-nav[0].focus()
-nav[0].onfocus()
-window.tvBack=()=>{
-  if (!dialog.open) return false
-  dialog.close()
-  return true
-}
-window.tvButton=(i,down)=>{
-  if (!down) return
-  if (i===1) return tvBack()
-  if (i===0) return document.activeElement.click()
-  if (i===9 && dialog.open) return keys[keys.length-1].click()
-  const list=dialog.open?keys:nav
-  const n=list.indexOf(document.activeElement), cols=dialog.open?7:1
-  let step=({12:-cols,13:cols,14:-1,15:1})[i]
-  if (!step) return
-  if (dialog.open && i===13 && n>=21 && n<28) step=(n<24?28:29)-n
-  if (dialog.open && i===12 && n>=28) step=-5
-  list[(n+step+list.length)%list.length].focus()
-}
-let stick=0
-window.tvAxes=([x,y])=>{
-  const next=y<-.6?12:y>.6?13:x<-.6?14:x>.6?15:0
-  if(next && next!==stick) tvButton(next,true)
-  stick=next
-}
-window.tvClear=()=>{stick=0}
-</script></html>
+<footer>▲ ▼ Move　 A / OK Select</footer>
+</html>

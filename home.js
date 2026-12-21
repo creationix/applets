@@ -436,10 +436,15 @@ async function init () {
     account.hidden=true
     if (!me.offline) {
       $('#account-note').textContent='On a signed-in phone or laptop choose Create login code. You can also join or watch by game code below.'
-      if (document.activeElement===document.body) linkDevice.focus()
+      if (!document.body.classList.contains('tv') && document.activeElement===document.body) linkDevice.focus()
     }
   }
   usePlayer({...me.look,slot:me.slot})
+  if (document.body.classList.contains('tv') && !owner) {
+    $('#live').hidden = false
+    $('#live .bar button').hidden = true
+    $('#games').textContent = me.offline ? 'Connect to see family games.' : 'Choose Sign in with code to see live games from your family and friends.'
+  }
   $('#switch').hidden = !!me.localOwner
   $('#add-player').hidden = !owner || linked
   if (!owner && !me.localOwner) $('#party p').textContent='Choose an explorer for this tab. Guest characters stay on this device.'

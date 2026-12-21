@@ -45,6 +45,6 @@ mkdirSync('dist',{recursive:true})
 writeFileSync('dist/game.html',html)
 const solo = await bundle('./native/solo.js')
 for (const [file,source] of [['index','native/index.html'],['tv','native/android/home.html']]) {
-  const script = solo+';'+(file==='index' ? read('fly/menu-pad.js') : '')
+  const script = solo+';'+read('fly/menu-pad.js')+(file==='tv' ? ';'+read('fly/tv.js') : '')
   writeFileSync('dist/'+file+'.html',read(source).replace('</html>',()=>'<script>'+script+'</script></html>'))
 }

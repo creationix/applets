@@ -4,12 +4,26 @@ import { guestPlayers, guestPlayer, choosePlayer } from '../libs/profile.js'
 const players = guestPlayers()
 let selected = guestPlayer().slot
 const button = document.getElementById('solo-player')
-function show () {
-  button.textContent = 'Solo player · '+players[selected-1].name+'  ›'
-}
-button.onclick = () => {
-  selected = selected%players.length+1
-  choosePlayer(null,selected)
+if (button) {
+  function show () {
+    button.textContent = 'Solo player · '+players[selected-1].name+'  ›'
+  }
+  button.onclick = () => {
+    selected = selected%players.length+1
+    choosePlayer(null,selected)
+    show()
+  }
   show()
+} else {
+  const back = document.querySelector('nav a')
+  for (const player of players) {
+    const play = document.createElement('button')
+    play.textContent = 'Play as '+player.name
+    play.onclick = () => {
+      choosePlayer(null,player.slot)
+      location.href='game.html'
+    }
+    back.before(play)
+    if (selected===player.slot) play.focus()
+  }
 }
-show()
