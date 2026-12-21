@@ -4,18 +4,19 @@
 <style>
 body{margin:0;display:grid;place-items:center;min-height:100vh;background:#101923;color:white;font:20px system-ui;text-align:center}
 main{width:min(90vw,420px)}h1{font-size:58px;margin:0}p{font-size:17px;color:#bfcede}
-a{display:block;color:white;background:#253a50;padding:16px;margin:14px;border-radius:10px;text-decoration:none;font-weight:700}
-a:first-of-type{background:#a6f6c2;color:#102f24}a:focus{outline:4px solid #ffce55;outline-offset:3px}
+button{width:calc(100% - 28px);border:0;font:inherit}a,button{display:block;color:white;background:#253a50;padding:16px;margin:14px;border-radius:10px;text-decoration:none;font-weight:700}
+a:first-of-type{background:#a6f6c2;color:#102f24}:focus{outline:4px solid #ffce55;outline-offset:3px}
 @media(max-height:540px){
  main{width:min(90vw,640px);display:grid;grid-template-columns:1fr 1fr;gap:8px}
- h1,p,a:first-of-type,a:last-of-type{grid-column:1/-1;margin:0}
- h1{font-size:30px} p{font-size:14px} a{font-size:17px;margin:0;padding:11px}
+ h1,p,a:first-of-type,a:last-of-type,button{grid-column:1/-1;margin:0}
+ h1{font-size:30px} p{font-size:14px} a,button{box-sizing:border-box;width:100%;font-size:17px;margin:0;padding:11px}
 
 }
 </style>
 <main><h1>Craft</h1>
 <a autofocus href="https://craft.revision.site/app/">Family Games</a>
 <p>Use a login code to play or watch together.</p>
+<button id="solo-player">Solo player</button>
 <a href="game.html?blast">Play Solo</a>
 <a href="game.html?hunt">Star Hunt</a>
 <a href="game.html?free">Free flight</a>

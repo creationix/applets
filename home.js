@@ -1,6 +1,6 @@
 import { updateWhenIdle } from './update.js'
 import { showVersion } from './phone.js'
-import { action, identity, choosePlayer, rememberPlayer, appearance, colors, colorNames, styles, outfits, packs } from './libs/profile.js'
+import { action, identity, guestPlayers, editGuest, choosePlayer, rememberPlayer, appearance, colors, colorNames, styles, outfits, packs } from './libs/profile.js'
 
 updateWhenIdle()
 showVersion()
@@ -105,7 +105,7 @@ async function showPlayers (choices, picking = !!choices) {
   $('#party [role=status]').textContent = 'Loading players…'
   if (!party.open) party.showModal()
   try {
-    const profiles = choices || await action('profile')
+    const profiles = choices || (owner ? await action('profile') : guestPlayers())
     if (profiles[0]?.owner!==owner) { location.reload(); return }
     $('#party [role=status]').textContent = ''
     for (const p of profiles) {
@@ -119,7 +119,7 @@ async function showPlayers (choices, picking = !!choices) {
         try { switchTo(p); party.close() } catch (error) { report(error) }
       }
       line.append(button)
-      if (!linked) addRename(line, 'Player name', p.name, 18, async name => {
+      if (owner && !linked) addRename(line, 'Player name', p.name, 18, async name => {
         const [updated] = await action('rename-player',{owner,slot:p.slot,name})
         if (active === p.slot) usePlayer(updated)
         else rememberPlayer(owner,p.slot,updated)
@@ -165,8 +165,8 @@ $('#look').onsubmit = async e => {
       const [p] = await action('customize',{...look,owner,slot:creating ? 0 : active})
       switchTo(p)
     } else {
-      localStorage.setItem('craft.guest-look',JSON.stringify(look))
-      usePlayer(look)
+      editGuest(active,look)
+      usePlayer({...look,slot:active})
     }
     editor.close()
   } catch (error) { report(error) }
@@ -421,7 +421,9 @@ async function init () {
     }
   }
   usePlayer({...me.look,slot:me.slot})
-  $('#switch').hidden = !owner
+  $('#switch').hidden = !!me.localOwner
+  $('#add-player').hidden = !owner || linked
+  if (!owner && !me.localOwner) $('#party p').textContent='Choose an explorer for this tab. Guest characters stay on this device.'
   $('#customize').disabled=false
   if (me.offline) {
     $('#notice').textContent='Playing offline. Reconnect for multiplayer and sign-in.'

@@ -72,7 +72,8 @@ export default async function makeScene (gl, observer) {
     blast.account = account
     blast.look = look
     const role = owner && coop && !coop.hosting ? 'guest' : coop?.role || 'solo'
-    const suffix = JSON.stringify(saveOwner ? [coop?.seed || seed,role,saveOwner,slot] : [coop?.seed || seed,role])
+    const playerKey = saveOwner ? [saveOwner,slot] : slot>1 ? ['guest',slot] : []
+    const suffix = JSON.stringify([coop?.seed || seed,role,...playerKey])
     const key = 'craft.pack.1.' + suffix
     let remote
     if (owner && coop && !coop.hosting) {

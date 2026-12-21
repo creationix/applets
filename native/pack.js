@@ -43,4 +43,8 @@ const html = read('fly/index.html')
   .replace('</body>',()=>'<script>'+read('native/input.js')+';\n'+game.replaceAll(/<\/script/gi,'<\\/script')+'</script></body>')
 mkdirSync('dist',{recursive:true})
 writeFileSync('dist/game.html',html)
-writeFileSync('dist/index.html',read('native/index.html').replace('</html>',()=>'<script>'+read('fly/menu-pad.js')+'</script></html>'))
+const solo = await bundle('./native/solo.js')
+for (const [file,source] of [['index','native/index.html'],['tv','native/android/home.html']]) {
+  const script = solo+';'+(file==='index' ? read('fly/menu-pad.js') : '')
+  writeFileSync('dist/'+file+'.html',read(source).replace('</html>',()=>'<script>'+script+'</script></html>'))
+}

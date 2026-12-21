@@ -1,5 +1,9 @@
-INSERT OR IGNORE INTO profiles(owner,slot,name)
-SELECT $_user,1,'Explorer ' || hex(randomblob(2)) WHERE $_user IS NOT NULL;
+-- Existing accounts were seeded by migration 006. Only full sign-in creates a new roster.
+INSERT OR IGNORE INTO guide_rosters(owner) SELECT $_user WHERE $_user IS NOT NULL;
+INSERT INTO profiles(owner,slot,name,coat,trim,hat,pack)
+SELECT r.owner,g.ordinal,g.name,g.coat,g.trim,g.hat,g.pack
+FROM guide_rosters r CROSS JOIN guide_players g WHERE r.owner=$_user AND r.migrated=0;
+UPDATE guide_rosters SET migrated=1 WHERE owner=$_user AND migrated=0;
 -- Only a Revision sign-in registers a full device. The registry never grants full access.
 DELETE FROM craft_devices WHERE visitor=$_visitor AND
   (expires<=unixepoch() OR (guest=0 AND $_user IS NULL) OR ($_user IS NOT NULL AND (owner<>$_user OR guest=1)));

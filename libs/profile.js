@@ -35,7 +35,7 @@ export async function action (name, params) {
 
 // Pin a player in this tab. A new tab starts on this device's last choice.
 export function choosePlayer (owner,slot) {
-  const key = 'craft.active.'+owner
+  const key = owner ? 'craft.active.'+owner : 'craft.guest-slot'
   sessionStorage.setItem(key,String(slot))
   localStorage.setItem(key,String(slot))
 }
@@ -48,9 +48,48 @@ export function rememberPlayer (owner,slot,look) {
   } catch {}
 }
 
+// Keep the pre-roster guest and its existing save in slot one. Persist the
+// migration marker and the roster together so an interrupted write is safe.
+const guestKey = 'craft.guest-roster'
+export function guestPlayers () {
+  let roster, legacy
+  try {
+    roster = JSON.parse(localStorage.getItem(guestKey))
+    if (!roster) legacy = JSON.parse(localStorage.getItem('craft.guest-look'))
+  } catch {}
+  const players = Array.isArray(roster?.players) ? roster.players.map(appearance) : legacy ? [appearance(legacy)] : []
+  if (!roster?.migrated || !players.length) {
+    for (const look of [
+      {name:'Pip',coat:0,trim:3,hat:2,pack:0},
+      {name:'Sol',coat:2,trim:3,hat:1,pack:1},
+      {name:'Kit',coat:1,trim:7,hat:0,pack:0}
+    ]) {
+      if (players.some(p=>p.name.toLowerCase()===look.name.toLowerCase())) look.name+=' (Guide)'
+      players.push(appearance(look))
+    }
+    try { saveGuests(players) } catch {}
+  }
+  return players.map((p,i)=>({...p,slot:i+1}))
+}
+
+function saveGuests (players) {
+  localStorage.setItem(guestKey,JSON.stringify({migrated:true,players:players.map(appearance)}))
+}
+
+export function editGuest (slot,look) {
+  const players = guestPlayers()
+  players[slot-1]=look
+  saveGuests(players)
+}
+
+export function guestPlayer () {
+  const players = guestPlayers()
+  let slot
+  try { slot = Number(sessionStorage.getItem('craft.guest-slot') || localStorage.getItem('craft.guest-slot')) } catch {}
+  return players[slot-1] || players[0]
+}
+
 export async function identity () {
-  let guest
-  try { guest = JSON.parse(localStorage.getItem('craft.guest-look')) } catch {}
   try {
     if (navigator.onLine === false) throw new Error('Offline')
     // Some browsers discard the final request when navigating. Finish
@@ -88,9 +127,11 @@ export async function identity () {
       const look = JSON.parse(localStorage.getItem('craft.look.'+localOwner+'.'+slot))
       if (localOwner && look) return {localOwner,slot,look:appearance(look),offline:true}
     } catch {}
-    return { look:guest && appearance(guest), offline:true }
+    const guest = guestPlayer()
+    return { look:appearance(guest),slot:guest.slot,offline:true }
   }
-  return { look:guest && appearance(guest) }
+  const guest = guestPlayer()
+  return { look:appearance(guest),slot:guest.slot }
 }
 
 // Only advertise games owned by this account. Joining another player's

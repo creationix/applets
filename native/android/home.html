@@ -15,7 +15,7 @@ p{line-height:1.45;margin:1.5vh 0}
 small{color:#b5f4d2;font-weight:bold;letter-spacing:.25em}
 nav,dialog{background:#0c1e2cf5;padding:3.6vh;border:.25vh solid #69919e;border-radius:3vh;box-shadow:0 1vh 0 #142a35;color:white}
 nav{display:grid;width:38vw;gap:1.15vh}
-button,a{background:#243e50;color:#f4fbff;font:700 3.3vh system-ui;padding:1.65vh 2vh;border-radius:1.25vh;text-decoration:none;border:0;text-align:left;display:block}
+button,a{background:#243e50;color:#f4fbff;font:700 3.3vh system-ui;padding:1.2vh 2vh;border-radius:1.25vh;text-decoration:none;border:0;text-align:left;display:block}
 :focus{background:#aff4c5;color:#102c25;outline:.52vh solid #ffda79;outline-offset:.32vh}
 #help{max-width:39vw;min-height:10vh;font-size:3.4vh;font-weight:600}
 footer{position:fixed;bottom:5vh;left:7vw;font-size:2.6vh;font-weight:bold;color:#d6f5ee}
@@ -43,6 +43,7 @@ section button:nth-last-child(2){grid-column:span 3}
 <header><small>PLAYGROUND</small><h1>Craft</h1><p id="help"></p></header>
 <nav>
 <a autofocus href="https://craft.revision.site/app/" data-help="Sign in with a code once. Choose a player, then play or watch a live family game.">Family Games</a>
+<button id="solo-player" data-help="Press A to cycle through the story characters for offline play.">Solo player</button>
 <a href="game.html?blast" data-help="Continue your offline world on this TV.">Play Solo</a>
 <a href="https://craft.revision.site/fly/?blast&amp;coop=new" data-help="Start a shared world. Give friends the game code in the corner. Online saves are separate.">Host Game</a>
 <button id="join" data-help="Enter a code to play together in the host’s world.">Join Game</button>

@@ -45,3 +45,24 @@ for (const [key,values] of Object.entries(styles)) {
   }
 }
 console.log('Wardrobe, tool and flame instance limits passed')
+
+import { guestPlayers, guestPlayer, editGuest, choosePlayer } from '../libs/profile.js'
+function memory () {
+  const data = new Map()
+  return {getItem:key=>data.get(key) ?? null,setItem:(key,value)=>data.set(key,value)}
+}
+globalThis.sessionStorage=memory()
+globalThis.localStorage=memory()
+assert.deepEqual(guestPlayers().map(p=>p.name),['Pip','Sol','Kit'])
+choosePlayer(null,2)
+assert.equal(guestPlayer().name,'Sol')
+editGuest(2,{...guestPlayer(),name:'Lark'})
+assert.equal(guestPlayer().name,'Lark')
+assert.equal(guestPlayers().length,3)
+globalThis.sessionStorage=memory()
+globalThis.localStorage=memory()
+localStorage.setItem('craft.guest-look',JSON.stringify({name:'kit',hat:5}))
+assert.deepEqual(guestPlayers().map(p=>p.name),['kit','Pip','Sol','Kit (Guide)'])
+assert.equal(guestPlayer().hat,5)
+assert.equal(guestPlayers().length,4)
+console.log('New and migrated rosters, name collision and rename checks passed')
