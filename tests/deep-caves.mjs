@@ -53,3 +53,6 @@ for(let u=-20;u<=20;u++) for(let v=-17;v<=8;v++) {
   }
 }
 assert.ok(high>10 && points>10,[points,high])
+assert.equal(at(-18,-11,-18),blocks.treasure.index)
+assert.equal(at(-15,-13,-18),blocks.starTile.index)
+assert.equal(at(-15,-12,-18),-1)

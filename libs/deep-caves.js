@@ -79,11 +79,33 @@ export function carveDeep (x,z,vault,put,tile,route,water,lava) {
   const landing = Math.abs(u-8)<=1 && v<=-5 && v>=-20
   const fork = Math.abs(u)<=13 && Math.abs(v+19+2*Math.sin(u/5+phase))<=1.7
   const loop = Math.abs(u)<=9 && Math.abs(v+19-5*Math.cos(u/6))<=1.6
-  if (!climb && !landing && !fork && !loop) return
+  const ruin = Math.abs(u+15)<=5 && Math.abs(v+18)<=4
+  if (!climb && !landing && !fork && !loop && !ruin) return
   const level = climb ? Math.min(-13,vault.y+u+8) : -13
   if (route!=null && route>=level-4) return
   for (let h=1;h<=4;h++) put(x,level+h,z,0)
   put(x,level-1,z,tile.shale)
   put(x,level,z,tile.limestone)
   if (u===8 && v===-10) put(x,level,z,tile.crystal)
+  if (ruin) shrine(u+15,v+18,ripple,tile,(h,stone)=>put(x,level+h,z,stone))
+}
+
+// A broken colonnade faces the lake. The east aisle joins the gallery.
+function shrine (a,b,wear,t,place) {
+  const edge = Math.abs(b)===4
+  const pillar = edge && a%4===0
+  const broken = wear<-.18
+  place(0,Math.abs(a)+Math.abs(b)<=2 ? t.starTile : wear<0 ? t.mossBrick : t.slateBrick)
+  for (let h=1;h<=6;h++) {
+    let block = 0
+    if (a===-5 || (pillar && (!broken || h<=2))) block = h===1 || h===5 ? t.slateBrick : t.stoneBrick
+    if (edge && !broken && (h===5 || (h===4 && a%2))) block = t.mossBrick
+    if (h===6 && (b<0 || a<-2) && !broken) block = t.slateBrick
+    if (pillar && h===3 && !broken) block = t.aquaLamp
+    place(h,block)
+  }
+  if (b===0 && a===-3) {
+    place(1,t.patina)
+    place(2,t.treasure)
+  }
 }
