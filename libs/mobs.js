@@ -5,6 +5,7 @@ import { makeGear } from './gear.js'
 import { blocks } from './blocks.js'
 import { makeSweep } from './player.js'
 
+export const enemyHealth = { hopper:6, snapper:6, bandit:8, ram:10 }
 export const mobLimit = 14
 const tau = Math.PI * 2
 const meadow = [[6, 17, 'sheep'], [11, 16, 'pig'], [8, 18, 'chicken'], [13, 15, 'villager'], [16, 27, 'villager'], [21, 10, 'villager']]
@@ -14,7 +15,8 @@ export const maxHearts = 5
 
 export function makeMobs (world, liquids, solid = world.solid, reward = () => {}, sound = () => {}, fire) {
   const animals = []
-  let last, night = false, nextSpawn = 0, healReady = 0
+  let last, night = false, nextSpawn = 0
+  const healReady = new Map()
   const defeated = new Map()
   const stats = { hearts: maxHearts, gems: 0, immune: 0, respawn: 0, hit: 0, pickup: 0, swing: 0 }
 
@@ -30,15 +32,20 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
   function damage (m, amount, now) {
     if (m.dead) return
     m.hp -= amount
-    m.hurt = now + 300
-    m.warning = m.charge = 0
-    m.ready = now + 950
-    m.vy = 3
-    m.speed = 0
+    m.hurt = now + 180
+    // Repeated swings still deal damage, but cannot interrupt every attack.
+    if (now >= m.staggerReady) {
+      m.staggerReady = now + 2400
+      m.stunned = now + 250
+      m.warning = m.charge = 0
+      m.ready = now + 600
+      m.vy = 3
+      m.speed = 0
+    }
     if (m.hp <= 0) {
       m.dead = now + 320
       defeated.set(m.home, now + 30000)
-      if (m.hostile) reward(m.p, now, m.type === 'ram' ? 2 : 1)
+      if (m.loot) reward(m.p,now,m.loot)
       sound('pop')
     } else sound('smack')
   }
@@ -68,7 +75,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
   function pursue (m, now, feet, distance, angle, aggressive) {
     const ram = m.type === 'ram'
     const bandit = m.type === 'bandit'
-    if (m.hurt > now || m.recoil > now) return false
+    if (m.stunned > now || m.recoil > now) return false
     if (m.charge > now) {
       if (distance > 1.8) return true
       // Bounce away on contact, even during the player's grace period.
@@ -116,12 +123,13 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     stats.hearts = maxHearts
     stats.gems = stats.immune = stats.respawn = stats.hit = stats.pickup = stats.swing = 0
     last = undefined
-    nextSpawn = healReady = 0
+    nextSpawn = 0
+    healReady.clear()
   }
 
   function spawn (x, z, type, home, eye, now, surface) {
     const aquatic = type === 'snapper'
-    const hostile = aquatic || type === 'bandit' || type === 'hopper' || type === 'ram'
+    const hostile = !!enemyHealth[type]
     if (defeated.has(home) || (hostile && animals.filter(m => m.hostile).length >= 5)) return
     if (animals.length >= mobLimit || animals.some(m => m.home === home)) return
     const col = world.columns.get((x >> 4) + ',' + (z >> 4))
@@ -147,9 +155,11 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     const r = type === 'chicken' ? 0.26 : 0.43
     const human = type === 'villager' || type === 'bandit'
     const height = human ? 1.89 : aquatic ? .78 : type === 'chicken' ? 0.91 : type === 'sheep' || type === 'ram' ? 1.34 : 1.05
-    animals.push({ type, aquatic, surface, p, home, x, z, r, height, yaw, goal: yaw, speed: 0, moving: false,
+    const roll = hostile ? Math.random() : 1
+    const loot = type==='ram' && roll<.12 ? 2 : roll<.35 ? 1 : 0
+    animals.push({ loot, staggerReady:0, stunned:0, type, aquatic, surface, p, home, x, z, r, height, yaw, goal: yaw, speed: 0, moving: false,
       sweep: makeSweep(solid, p, [-r, 0, -r], [r, height, r]),
-      hostile, angry: false, hp: type === 'ram' || type === 'bandit' ? 3 : 2, warning: 0, charge: 0, ready: now + 1800,
+      hostile, angry: false, hp: enemyHealth[type] || 2, warning: 0, charge: 0, ready: now + 1800,
       hurt: 0, dead: 0, recoil: 0, hop: now + 1000, stride: 0, vy: 0, grounded: !aquatic, petUntil: 0, scared: 0,
       think: now + 1600 + Math.random() * 2000 })
   }
@@ -192,6 +202,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
 
   function populate (eye, now, peaceful) {
     for (const [id, until] of defeated) if (now >= until) defeated.delete(id)
+    for (const [id,until] of healReady) if (now>=until) healReady.delete(id)
     if (!night) guides(eye,now)
     if (peaceful) return
     for (const [x, z, type] of (night ? enemies : meadow)) spawn(x, z, type, type+':'+x+','+z, eye, now)
@@ -412,12 +423,15 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       }
       const villager = nearest.type === 'villager'
       if (!villager && nearest.grounded) nearest.vy = 3.9
+      const healer = villager ? 'village' : nearest.home
+      const ready = healReady.get(healer) || 0
       if (stats.hearts >= maxHearts) {
         if (villager) gear.notice('Villager · Stay safe after dark!',now)
-      } else if (villager && now < healReady) {
-        gear.notice('Healing ready in '+Math.ceil((healReady-now)/1000)+'s',now)
+      } else if (now < ready) {
+        if (nearest.type!=='fox') gear.notice('Healing ready in '+Math.ceil((ready-now)/1000)+'s',now)
       } else {
-        if (villager) healReady = now+15000
+        healReady.set(healer,now+60000)
+        nearest.heartUntil = nearest.petUntil
         const healed = Math.min(.5,maxHearts-stats.hearts)
         stats.hearts += healed
         stats.pickup = now+650

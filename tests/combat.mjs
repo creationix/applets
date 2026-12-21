@@ -21,6 +21,7 @@ const tick = (now, input = null) => game.update(now, input, feet, eye)
 tick(0)
 const hopper = animals.find(m => m.type === 'hopper')
 assert.ok(hopper)
+hopper.loot=1
 let warning = false, now = 0
 for (; now < 10000 && stats.hearts === maxHearts; now += 50) {
   tick(now)
@@ -33,12 +34,11 @@ const strike = () => {
   tick(now, { mine:true, origin:eye, direction:delta.map(v => v/Math.hypot(...delta)) })
 }
 strike()
-assert.equal(hopper.hp, 1)
+assert.equal(hopper.hp, 5)
 now += 100
 strike()
-assert.equal(hopper.hp, 1, 'cooldown')
-now += 300
-strike()
+assert.equal(hopper.hp, 5, 'cooldown')
+for (let k=0;k<5;k++) { now+=350; strike() }
 assert.ok(hopper.dead)
 assert.equal(game.drops.length, 1)
 assert.equal(game.drops[0].item, 'gem')
@@ -57,8 +57,13 @@ game.rebuild()
 assert.equal(stats.gems, 0)
 feet[2] = eye[2] = 23.5
 tick(12000)
+const second=animals.find(m=>m.type==='hopper')
+second.loot=0
 game.mobs.frighten([14,9,13],12001)
-assert.equal(game.drops.length, 1)
+assert.equal(second.hp,3)
+game.mobs.frighten([14,9,13],12002)
+assert.ok(second.dead)
+assert.equal(game.drops.length,0)
 game.rebuild()
 for (let t=0; t<25000 && !stats.respawn; t+=50) tick(t)
 assert.ok(stats.respawn)
@@ -85,7 +90,7 @@ for (now=30100; now<31500; now+=50) {
 }
 assert.equal(stats.hearts,maxHearts)
 assert.ok(game.mobs.interact([14.5,9.5,23.5],[0,0,-1],null,now))
-assert.equal(enemy.hp,1)
+assert.equal(enemy.hp,5)
 assert.equal(enemy.angry,true)
 for (;now<35000 && stats.hearts===maxHearts;now+=50) tick(now)
 assert.equal(stats.hearts,maxHearts-.25)

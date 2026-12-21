@@ -46,7 +46,7 @@ assert.ok(gear.block(1200))
 assert.equal(gear.block(8199), false)
 assert.ok(gear.block(8200))
 
-// A powered strike defeats a hopper and a defeated ram adds a gear cache.
+// Sword damage and a rare ram cache.
 const occupancy = new Uint32Array(256).fill(511)
 const kinds = new Uint8Array(8192).fill(blocks.grass.index + 1)
 world.columns = new Map([['0,0', { occupancy,kinds }], ['0,1', { occupancy,kinds }]])
@@ -55,8 +55,10 @@ tick(9000)
 const hopper = mobs.animals.find(m => m.type === 'hopper')
 const delta = hopper.p.map((v,i) => v-eye[i]+(i === 1 ? .5 : 0))
 tick(9020, { ...mine, direction:delta.map(v => v/Math.hypot(...delta)) })
-assert.ok(hopper.dead)
-mobs.frighten([3,9,18],9100)
+assert.equal(hopper.hp,4)
+const ram = mobs.animals.find(m=>m.type==='ram')
+ram.loot=2
+for (let i=0;i<4;i++) mobs.frighten([3,9,18],9100+i)
 tick(9650)
 const chest = game.drops.find(d => d.item === 'cache')
 assert.ok(chest)

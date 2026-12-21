@@ -239,7 +239,7 @@ Each player has their own fox and trail in co-op. The treasure is shared.
 
 Pigs, sheep and chickens wander near the cottage and spawn on exposed
 grass and dirt as you explore. Aim at one and use Mine to pet it. It hops
-and shows a heart, restoring up to half a heart per pet. Release before
+and shows a heart, restoring up to half a heart once per animal per minute. Release before
 petting again. Select Grass in the building palette to lead nearby
 animals, then switch items to let them wander. They flee nearby blasts
 without taking damage. Animals are temporary and repopulate as you travel.
@@ -248,7 +248,7 @@ in one instanced batch per view.
 
 During the day look for straw hats on the village paths. Aim at a villager
 and use Mine to wave and recover up to half a heart. Villagers share a
-15-second healing cooldown.
+one-minute healing cooldown.
 
 ### Combat and gems
 
@@ -258,14 +258,14 @@ the mob dies or unloads. In Survival, enemies attack on sight and
 angry ones chase faster, pursue farther and recover sooner between attacks.
 When it flashes orange and shows an exclamation mark, sidestep its attack.
 Use Mine to fight (left click, hold the Mine button, RT or XR right trigger).
-Keep aiming and hold to attack repeatedly. Hoppers take two hits and rams
-take three. At night masked bandits raise a sword before rushing you.
-They take three hits. Blue snappers patrol deep ponds, dive after swimmers
-and stop attacking when you leave the water. They take two hits.
-Bandits and snappers each drop one gem. TNT blasts and lava can also defeat them.
+Keep aiming and hold to attack repeatedly. Hoppers and snappers take
+six hits, bandits eight and rams ten. A sword halves the number of hits.
+Even while taking damage, enemies can counterattack. Snappers retreat
+when you leave the water. TNT blasts and lava can also defeat enemies.
 
-Walk over the floating gems to collect them. Each gem restores one missing
-heart. Hoppers drop one gem and rams drop two. After losing all five hearts,
+Each enemy has a 35% chance to drop loot. A ram has a 12% chance of a
+cache with two gems, included in that 35%. Other drops are a single gem.
+Walk over a gem to restore one missing heart. After losing all five hearts,
 you return to the cottage with five seconds of protection. Your buildings
 and gem count survive. Reloading resumes where you left off.
 
@@ -280,7 +280,7 @@ The closest simultaneous blast counts. Shields and hit immunity still apply.
 ### Gear and crafting
 
 Mine logs or planks for wood and stone or cobblestone for stone. Walk over
-gems from defeated enemies to collect them. Rams also drop a gold chest.
+gems from defeated enemies to collect them. Rams sometimes drop a gold chest.
 Survival chests and ram caches give copper and a gem. Copper and patina
 from roofs count as copper, as do copper blocks in cave floors. Mine blue
 crystals underground. Leaves, fir and hay count as fiber. For a first pickaxe,

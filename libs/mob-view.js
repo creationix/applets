@@ -4,7 +4,7 @@ import { fox } from './fox.js'
 import { materialSound } from './mining.js'
 import { explorer } from './avatar.js'
 import { createProgram } from './gl.js'
-import { mobLimit } from './mobs.js'
+import { mobLimit, enemyHealth } from './mobs.js'
 
 const chips = { wood:0xc78c51, soil:0x916240, metal:0xcedce2, dust:0xffffff, glass:0xbceffe, cloth:0xecc376 }
 
@@ -173,8 +173,10 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
     if (warning) {
       box(0,top,0,.11,.31,.11,0xff4020)
       box(0,top-.26,0,.11,.11,.11,0xffe96a)
-    } else if (m.hp < (ram || m.type === 'bandit' ? 3 : 2)) {
-      for (let i = 0; i < m.hp; i++) box((i-(m.hp-1)/2)*.2,top,0,.16,.075,.05,0xff475d)
+    } else if (m.hp < enemyHealth[m.type]) {
+      const remaining = m.hp / enemyHealth[m.type]
+      box(0,top,0,.84,.1,.04,0x431d31)
+      box(.4*(remaining-1),top,0,.8*remaining,.075,.06,0xff475d)
     }
   }
   function beast (m,wave,ram,scale,width,front,skin,trim,mouth,warning) {
@@ -339,8 +341,8 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
           box(side*.25,.055+lift,end*.33+swing*.12,.2,.11,.21,sheep ? dark : 0xb85564)
         }
       }
-      if (m.petUntil > game.now) {
-        const h = m.height + .28 + (1 - (m.petUntil - game.now)/1300)*.55
+      if (m.heartUntil > game.now) {
+        const h = m.height + .28 + (1 - (m.heartUntil - game.now)/1300)*.55
         const angle = Math.atan2(-x, -z)
         c = Math.cos(angle)
         s = Math.sin(angle)

@@ -62,27 +62,29 @@ assert.equal(stats.hearts,3.5)
 greet(villagers[1],723000)
 assert.equal(stats.hearts,3.5)
 greet(villagers[1],736000)
+assert.equal(stats.hearts,3.5)
+greet(villagers[1],781000)
 assert.equal(stats.hearts,4)
 assert.equal(stats.gems,0)
 
 // Use the real starter pond, then follow a swimmer under the surface and back to land.
 const {pond} = columns.get('1,1')
-game.columnReady(1,1,737000,pond)
+game.columnReady(1,1,797000,pond)
 const tick = (t,feet) => game.mobs.update(t,[feet[0],feet[1]+1.62,feet[2]],false,feet,true)
-tick(737000,[14.5,9,23.5])
+tick(797000,[14.5,9,23.5])
 assert.ok(animals.some(m=>m.type==='bandit'))
 const fish = animals.find(m=>m.type==='snapper')
 assert.ok(fish)
 const swimmer = [fish.p[0],fish.p[1]-1.5,fish.p[2]]
 const beforeSwim = stats.hearts
 let warned = false
-for (let t=737050;t<=740000;t+=50) {
+for (let t=797050;t<=800000;t+=50) {
   tick(t,swimmer)
   if (fish.warning) warned = true
 }
 assert.ok(warned && fish.p[1]<8)
 assert.equal(stats.hearts,beforeSwim-1)
-for (let t=740050;t<=743000;t+=50) {
+for (let t=800050;t<=803000;t+=50) {
   tick(t,[17.5,9,20.5])
   assert.equal(fish.charge,0)
   assert.ok(game.liquids.underwater(fish.p))
