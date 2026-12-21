@@ -105,7 +105,7 @@ export function makeBlast (world, sound = () => {}) {
     burst(p, now, true)
   }
   const pendingMines = new Map()
-  const game = { piles:[], confirmMine, apply, burst, detonate, columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
+  const game = { stairAt:world.solid.step, piles:[], confirmMine, apply, burst, detonate, columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
   const updatePiles = salvage(world,game)
   let lastMine = null, interacting = false
   function reset () {
@@ -351,6 +351,7 @@ export function makeBlast (world, sound = () => {}) {
           return (cell?.source && !(immersed && cell.natural)) || occupied(x,y,z)
         }
       : occupied
+    solid.step = world.solid.step
     if (camera) {
       // Find the surface under the cursor, then cast again from the player's
       // eyes. A camera peeking around a corner cannot reach through the wall.
@@ -358,6 +359,7 @@ export function makeBlast (world, sound = () => {}) {
       const creature = mine && mobs.target(camera, direction, target)
       let range = 24
       if (creature) range = creature.limit
+      else if (target?.distance != null) range = target.distance
       else if (target) {
         const axis = target.p.findIndex((v,i) => v !== target.near[i])
         if (axis >= 0) range = (Math.max(target.p[axis],target.near[axis])-camera[axis])/direction[axis]

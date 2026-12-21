@@ -43,7 +43,7 @@ console.log('All 24 orientations passed for barrel, bench and furnace meshes')
 for (const faces of Object.values(blocks)) {
   input[1+18+324] = ((faces.index+1)<<5)|24
   const count = generate_mesh()
-  assert.equal(count, 144)
+  assert.equal(count, faces===blocks.stair ? 240 : 144)
   const data = new Float32Array(memory.buffer, mesh_ptr(), count)
   for (let i=3; i<count; i+=4) {
     const meta = data[i]
@@ -51,3 +51,22 @@ for (const faces of Object.values(blocks)) {
   }
 }
 console.log('Every block face matches its Wasm texture')
+
+for (const rotation of [8,9,10,11]) {
+  input[1+18+324] = ((blocks.stair.index+1)<<5)|rotation
+  const n = generate_mesh()
+  const data = new Float32Array(memory.buffer,mesh_ptr(),n)
+  const heights = new Set()
+  for (let i=0;i<n;i+=4) {
+    const meta = data[i+3]
+    assert.ok(meta & (1<<22))
+    if (((meta>>16)&7)!==2) continue
+    const height = data[i+1]
+    heights.add(height)
+    const axis = rotation<10 ? 0 : 2
+    const uphill = (data[i+axis]-.5)*(rotation%2 ? -1 : 1)
+    assert.ok(height===1 ? uphill>=0 : uphill<=0)
+  }
+  assert.deepEqual(heights,new Set([.5,1]))
+}
+console.log('Both stair treads face uphill in all four rotations')

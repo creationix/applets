@@ -13,7 +13,7 @@ function kind (x,y,z) {
   return (columns.get(id)[index(x,y,z)]>>5)-1
 }
 const solid = (x,y,z)=>kind(x,y,z)>=0
-solid.step = (x,y,z)=>kind(x,y,z)===blocks.stair.index
+solid.step = (x,y,z)=>kind(x,y,z)===blocks.stair.index && (columns.get([x>>4,z>>4].join())[index(x,y,z)]&31)
 const turns = new Set()
 for (const [x,z,build] of [[127,21,mill],[-36,66,observatory],[-109,5,lodge],[102,-41,observatory]]) {
   const site = generate.site(x,z)

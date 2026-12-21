@@ -64,7 +64,8 @@ ridge near (−152, −152). Large landmarks are at least 210 blocks apart. Head
 gate (361, 26) or south to the copper-domed library (21, 366). Walk into the wooden Step blocks inside each tower to follow its
 spiral to the rooftop chest. Watchtowers and castle turrets have TNT on
 the roof. Some cottages store it inside. The library treasure is at the far
-end of the blue carpet. Step blocks also work in your own Playground builds.
+end of the blue carpet. Face uphill to place a Step block in your own build.
+Each block has two half-height treads you can climb without jumping.
 
 Some cottages outside the village give way to local buildings with treasure.
 On seed `craft` visit the windmill at (127, 21), the copper observatory at

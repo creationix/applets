@@ -1,3 +1,4 @@
+import { blocks as tiles } from '../libs/blocks.js'
 import { handTools } from '../libs/gear.js'
 import { toolArt } from './tool-art.js'
 import { mouseLook } from './mouse.js'
@@ -104,6 +105,7 @@ export function controls (canvas, scene, drag) {
       return
     }
     el.className = 'tile' + (liquid ? ' ' + liquid : '')
+    if (faces===tiles.stair) el.classList.add('stair')
     if (liquid) {
       el.style.cssText = ''
       return

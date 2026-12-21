@@ -29,11 +29,17 @@ for (const up of axes) {
   }
 }
 
+// Upright +Y rotations, in the order of the local +Z (uphill) axis.
+export function stairRotation (dx,dz) {
+  return Math.abs(dx)>Math.abs(dz) ? (dx>0 ? 8 : 9) : (dz>0 ? 10 : 11)
+}
+
 export function orientation (p, near, eye, kind) {
   // Local +Y points out of the support. Choose the closest of four front
   // directions in its plane. The bench has its front on +Z, furnaces on -Z.
   const normal = near.map((n, i) => n - p[i])
   const toward = near.map((n, i) => eye[i] - n - 0.5)
+  if (kind===blocks.stair.index) return stairRotation(-toward[0],-toward[2])
   const front = kind === blocks.craftingTable.index ? 1 : -1
   let best = -Infinity, id = 0
   for (let i = 0; i < bases.length; i++) {

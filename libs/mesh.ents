@@ -1,13 +1,16 @@
 // Mesher for one 16×16×16 chunk. Corner AO is computed per unit face, then
 // greedy merging keeps a rectangle only while every face has the same AO.
 // Each vertex is x, y, z, and a float holding texture, UV, normal, and AO.
-// bits: texture 0-5 and 21, v 6-10, u 11-15, normal 16-18, ao 19-20
+// bits: texture 0-5 and 21, v 6-10, u 11-15, normal 16-18, ao 19-20, half-grid UV 22
 
-export memory 32
+export memory 61
 
 def size = 16
 def glass = 8
-def max_verts = 82944
+def stair = 49
+// At most 10 quads per voxel, even in a slice filled with stairs.
+def max_verts = 245760
+def half_grid = 0x400000
 
 type Vertex = (x: f32, y: f32, z: f32, meta: f32)
 
@@ -114,7 +117,7 @@ func is_glass(voxel: u16) -> bool => voxel != 0 && kind_of(voxel) == glass
 
 func opaque(side: u32#6, slice: u32, a: u32, b: u32) -> u32 {
   let voxel = voxel_at(side, slice, a, b)
-  return (voxel != 0 && kind_of(voxel) != glass) as u32
+  return (voxel != 0 && kind_of(voxel) != glass && kind_of(voxel) != stair) as u32
 }
 
 // da and db are 1 or back, toward the corner being shaded.
@@ -161,6 +164,12 @@ func vertex(q: Quad, far_a: bool, far_b: bool, ao: u32) -> Vertex {
   let low = (q.cell & 255) - 1
   if low == 64 { low = 1 << 21 }
   if low == 16 { low = 1 << 23 | glass_edges(q.side, q.slice, q.a, q.b) }
+  if q.cell & half_grid != 0 {
+    s *= 0.5
+    a *= 0.5
+    b *= 0.5
+    low |= half_grid
+  }
   let meta = (low | v << 6 | u << 11 | q.side << 16 | ao << 19) to f32
   return (s, a, b, meta) when q.side < 2
   return (b, s, a, meta) when q.side < 4
@@ -197,6 +206,56 @@ func row_same(b: u32, a: u32, end: u32, cell: u32) -> bool {
   return true
 }
 
+// Upright rotations 8..11 rise toward +X, -X, +Z, -Z.
+// Work in half blocks. Always keep the inset tread and riser.
+func stair_face(side: u32#6, slice: u32, a: u32, b: u32, dir: u32, open: bool) {
+  let along_x = dir < 2
+  let high = 1 - (dir & 1)
+  let wood = half_grid | 0xff00:u32 | 45
+  let top = half_grid | 0xff00:u32 | 52
+  let s = slice * 2
+  let j = a * 2
+  let k = b * 2
+  if side == 2 {
+    for level in 2 {
+      continue when level == 1 && !open
+      let offset = high ^ (1 - level)
+      if along_x {
+        push_quad((side, s+level, j, k+offset, 2, 1, top))
+      } else {
+        push_quad((side, s+level, j+offset, k, 1, 2, top))
+      }
+    }
+  }
+  if side == 3 {
+    if open { push_quad((side, s, j, k, 2, 2, wood)) }
+  }
+  let vertical = side < 2 || side >= 4
+  if vertical && (side < 2) == along_x {
+    if (side & 1) == (dir & 1) {
+      if open { push_quad((side, s+high, j, k, 2, 2, wood)) }
+    } else {
+      let start = s + 1 - high
+      if side < 2 {
+        if open { push_quad((side, start, j, k, 1, 2, wood)) }
+        push_quad((side, s+high, j+1, k, 1, 2, wood))
+      } else {
+        if open { push_quad((side, start, j, k, 2, 1, wood)) }
+        push_quad((side, s+high, j, k+1, 2, 1, wood))
+      }
+    }
+  }
+  if open && vertical && (side < 2) != along_x {
+    if side < 2 {
+      push_quad((side, s+1-(side&1), j, k, 1, 2, wood))
+      push_quad((side, s+1-(side&1), j+1, k+high, 1, 1, wood))
+    } else {
+      push_quad((side, s+1-(side&1), j, k, 2, 1, wood))
+      push_quad((side, s+1-(side&1), j+high, k+1, 1, 1, wood))
+    }
+  }
+}
+
 func draw_slice(side: u32#6, slice: u32) {
   let front = slice + sides[side].out
   for b in size {
@@ -205,7 +264,12 @@ func draw_slice(side: u32#6, slice: u32) {
       let self = voxel_at(side, slice, a, b)
       continue when self == 0
       let next = voxel_at(side, front, a, b)
-      continue when next != 0 && (is_glass(self) || !is_glass(next))
+      let partial = next != 0 && kind_of(next) == stair
+      if kind_of(self) == stair {
+        stair_face(side, slice, a, b, (self & 3) as u32, next == 0 || partial || is_glass(next))
+        continue
+      }
+      continue when next != 0 && !partial && (is_glass(self) || !is_glass(next))
       // 24 is the original terrain orientation. Glass edges use world UVs.
       let rotation = (self & 31) as u32
       let face = side as u32
@@ -283,4 +347,10 @@ test "solid neighbors hide every boundary face" {
     for y in 18 { chunk[z][y][..] = 17 << 5 | 24 }
   }
   assert generate_mesh() == 0
+}
+
+test "a stair has ten exposed quads" {
+  clear()
+  chunk[1][1][1] = 50 << 5 | 8
+  assert generate_mesh() == 240
 }

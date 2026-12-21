@@ -29,12 +29,26 @@ export function makeSweep (solid, position, low, high) {
     const a = (axis + 1) % 3
     const b = (axis + 2) % 3
     const end = edge + delta
-    for (let plane = sign > 0 ? Math.ceil(edge - epsilon) : Math.floor(edge + epsilon);
-      sign * (end - plane) > 0; plane += sign) {
-      cell[axis] = sign > 0 ? plane : plane - 1
+    const unit = solid.step ? .5 : 1
+    for (let plane = sign * Math.ceil((sign*edge-epsilon)/unit)*unit;
+      sign * (end - plane) > epsilon; plane += sign*unit) {
+      const mid = !Number.isInteger(plane)
+      cell[axis] = Math.floor(plane+sign*epsilon)
       for (cell[a] = Math.floor(position[a] + low[a] + epsilon); cell[a] < position[a] + high[a] - epsilon; cell[a]++) {
         for (cell[b] = Math.floor(position[b] + low[b] + epsilon); cell[b] < position[b] + high[b] - epsilon; cell[b]++) {
           if (solid(cell[0], cell[1], cell[2])) {
+            const stair = solid.step?.(...cell)
+            if (mid && !stair) continue
+            let top = cell[1]+1
+            if (stair) {
+              const run = stair<10 ? 0 : 2
+              const uphill = stair%2 ? -1 : 1
+              const far = axis===run ? plane+sign*epsilon :
+                position[run]+(uphill>0 ? high : low)[run]-uphill*epsilon
+              if ((far-cell[run]-.5)*uphill<0) top -= .5
+              if (axis===1 ? plane+sign*epsilon>=top : position[1]+low[1]>=top-epsilon) continue
+            }
+            sweep.top = top
             sweep.hit = cell
             return plane - edge
           }
@@ -66,14 +80,14 @@ export function makePlayer (solid, x, y, z, initialVelocity = 0) {
     if (travel === delta || !canStep) return travel
     const stair = solid.step?.(...sweep.hit)
     if (!stair && !autoJump) return travel
-    const rise = sweep.hit[1]+1-feet[1]
+    const rise = sweep.top-feet[1]
     if (rise <= 0 || rise > 1 || sweep(1,-.001) !== 0 || sweep(1,rise) !== rise) return travel
     feet[1] += rise
     const clear = sweep(axis,delta) === delta
-    if (clear && stair) return delta
+    if (clear && stair && rise<=.5+epsilon) return delta
     feet[1] -= rise
     // A clear one-block rise gets a normal jump, never a teleport up a wall.
-    if (clear) queueJump()
+    if (clear && autoJump) queueJump()
     return travel
   }
 
@@ -93,10 +107,15 @@ export function makePlayer (solid, x, y, z, initialVelocity = 0) {
     if (spawning && !solid(Math.floor(x),ceiling,Math.floor(z))) {
       spawning = false
       for (let j=Math.floor(y); j<feet[1]+high[1] && j<ceiling; j++) {
-        if (solid(Math.floor(x),j,Math.floor(z))) feet[1] = j+1
+        if (!solid(Math.floor(x),j,Math.floor(z))) continue
+        const stair = solid.step?.(Math.floor(x),j,Math.floor(z))
+        const pos = stair<10 ? x : z
+        const lower = stair && (pos-Math.floor(pos)-.5)*(stair%2 ? -1 : 1)< -radius+epsilon
+        feet[1] = j+(lower ? .5 : 1)
       }
     }
-    if (solid(Math.floor(feet[0]), Math.floor(feet[1]), Math.floor(feet[2]))) {
+    const fx = Math.floor(feet[0]), fy = Math.floor(feet[1]), fz = Math.floor(feet[2])
+    if (solid(fx,fy,fz) && !(feet[1]>=fy+.5 && solid.step?.(fx,fy,fz))) {
       buffered = 0
       return
     }

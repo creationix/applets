@@ -34,6 +34,7 @@ const vert = `#version 300 es
     int ni = (meta >> 16) & 7;
     int ns = 1-(ni & 1)*2;
     uv = vec3((meta >> 11) & 31, (meta >> 6) & 31, (meta & 63) | ((meta >> 15) & 64));
+    if ((meta & 4194304) != 0) uv.xy *= 0.5;
     normal = (ni&4)==4 ? vec3(0,0,ns) : (ni&2)==2 ? vec3(0,ns,0) : vec3(ns,0,0);
     elevation = data.y + offset.y + cameraY;
     position = data.xyz + offset;
@@ -183,13 +184,14 @@ export default async function makeWorld (gl, seed) {
         return { buffer, count: vertices.length / 4 }
       })
       // A worker reply may predate placements queued during its mesh job.
-      for (const [bx, by, bz, radius, kind] of edits) {
+      for (const [bx, by, bz, radius, kind, rotation] of edits) {
         const slot = index(bx,by,bz)
         if (radius === 0 && kind == null && (bx >> 4) === x && (bz >> 4) === z) {
           kinds[slot] = 0
           occupancy[word(slot)] &= ~bit(slot)
         }
         if (typeof kind === 'number' && (bx >> 4) === x && (bz >> 4) === z) {
+          if (kind===kindsByName.stair.index) (pending.stairs ??= new Map()).set(slot,rotation)
           kinds[slot] = kind + 1
           occupancy[word(slot)] |= bit(slot)
         }
@@ -197,7 +199,7 @@ export default async function makeWorld (gl, seed) {
       if ((pending.flowers.length || columns.get(id)?.flowers.length) &&
           Math.abs(x-cx)<=3 && Math.abs(z-cz)<=3) fields.refresh()
       const old = columns.get(id)
-      const column = { x,z,parts,occupancy,kinds,fuel,flowers:pending.flowers, treasures:pending.treasures,
+      const column = { x,z,parts,occupancy,kinds,fuel,stairs:pending.stairs,flowers:pending.flowers, treasures:pending.treasures,
         pond:pending.pond ?? old?.pond, lava:pending.lava ?? old?.lava, active:false }
       columns.set(id,column)
       if (old?.active) {
@@ -296,7 +298,12 @@ export default async function makeWorld (gl, seed) {
     if (!column?.kinds || y<floorY || y>=ceiling) return
     return column.kinds[index(x,y,z)] - 1
   }
-  solid.step = (x,y,z) => loaded(x,z) && kindAt(x,y,z) === kindsByName.stair.index
+  solid.step = (x,y,z) => {
+    const column = columns.get((x>>4)+','+(z>>4))
+    if (!column?.stairs || !editable(y)) return
+    const slot = index(x,y,z)
+    if (column.kinds[slot]===kindsByName.stair.index+1) return column.stairs.get(slot)
+  }
   function melt (x,y,z) {
     // Water can start flowing before the mesh worker returns.
     const column = columns.get((x >> 4) + ',' + (z >> 4))
@@ -309,6 +316,7 @@ export default async function makeWorld (gl, seed) {
     // Reserve the new cell immediately so movement and rapid stacking see it.
     const column = columns.get((x >> 4) + ',' + (z >> 4))
     const slot = index(x,y,z)
+    if (kind===kindsByName.stair.index) (column.stairs ??= new Map()).set(slot,rotation)
     column.kinds[slot] = kind + 1
     column.occupancy[word(slot)] |= bit(slot)
     edits.push([x, y, z, 0, kind, rotation])

@@ -24,7 +24,8 @@ export function tower (u,v,put,t,top=11) {
     for (let y=1; y<=top; y++) {
       const [x,z] = spiral[(y-1)%16]
       if (x!==u || z!==v) continue
-      put(y,t.stair)
+      const [prevX,prevZ] = spiral[(y+14)%16]
+      put(y,t.stair,x-prevX,z-prevZ)
       if (top-y<=3) hatch = true
     }
   }
@@ -41,7 +42,7 @@ export function keep (u,v,put,t) {
   const a = Math.abs(u), b = Math.abs(v)
   const du = a-14, dv = b-10
   if (Math.max(Math.abs(du),Math.abs(dv))<=4) {
-    tower(du,-dv,put,t,v>0 ? 16 : 19)
+    tower(du,-dv,(y,value,dx,dz)=>put(y,value,dx*Math.sign(u),-dz*Math.sign(v)),t,v>0 ? 16 : 19)
     return
   }
   if (a<=14 && b<=10) {
@@ -149,7 +150,10 @@ export function targetTower (u,v,put,t) {
     for (let y=1;y<=targetHeight;y++) {
       const [i,j] = spiral[(y-1)%16]
       const step = x===i && v===j
-      put(y,step ? t.stair : !x && !v ? t.lantern : 0)
+      if (step) {
+        const [prevX,prevZ] = spiral[(y+14)%16]
+        put(y,t.stair,i-prevX,j-prevZ)
+      } else put(y,!x && !v ? t.lantern : 0)
       if (step && y>targetHeight-4) hatch = true
     }
   }

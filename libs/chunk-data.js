@@ -1,3 +1,4 @@
+import { stairRotation } from './orientation.js'
 import { cavePlanner, carve } from './caves.js'
 import { seededRandom, simplex2 } from './noise.js'
 import { index, floorY, ceiling, layers } from './height.js'
@@ -155,7 +156,13 @@ export default function terrain (seed) {
         }
         const extent = site.type>=3 ? 18 : site.build ? 7 : 6
         if (Math.abs(u)<=extent && Math.abs(v)<=extent) {
-          const stack = (y, value) => put(x, site.y + y, z, value)
+          const stack = (y, value, du=0, dv=-1) => {
+            if (value===tile.stair) {
+              const turn = site.turn
+              value = (value & ~31) | stairRotation([du,dv,-du,-dv][turn],[dv,-du,-dv,du][turn])
+            }
+            put(x, site.y + y, z, value)
+          }
           if (site.build) site.build(u,v,stack,tile)
           else if (site.type === 0) cottage(u, v, stack, site.variant)
           else if (site.type === 1) tower(u,v,stack,tile)

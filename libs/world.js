@@ -165,12 +165,13 @@ export function createWorld (seed, mesh, changes = new Map()) {
     const occupancy = new Uint32Array(maskSize)
     const kinds = new Uint8Array(c.data.length)
     const fuel = new Uint32Array(maskSize)
-    let slices = 0, treasures
+    let slices = 0, treasures, stairs
     for (let i = 0; i < c.data.length; i++) {
       if (!c.data[i]) continue
       slices |= 1 << (i >> 12)
       occupancy[word(i)] |= bit(i)
       kinds[i] = c.data[i] >> 5
+      if (kinds[i]===blocks.stair.index+1) (stairs ??= new Map()).set(i,8+(c.data[i]&3))
       if (kinds[i]===blocks.treasure.index+1) (treasures ??= []).push(i)
       if (wood.has(c.data[i] >> 5)) fuel[word(i)] |= bit(i)
     }
@@ -181,6 +182,6 @@ export function createWorld (seed, mesh, changes = new Map()) {
     }
     const fragments = c.fragments
     c.fragments = null
-    return { x: c.x, z: c.z, pond, lava, flowers, treasures, occupancy, kinds, fuel, fragments, meshes, more: !!(dirty.size || queue.length) }
+    return { x: c.x, z: c.z, pond, lava, flowers, treasures, stairs, occupancy, kinds, fuel, fragments, meshes, more: !!(dirty.size || queue.length) }
   }
 }

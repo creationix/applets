@@ -77,7 +77,7 @@ assert.ok(sneaking.feet[1] < 0)
 for (const fps of [15,60,90]) {
   for (const mode of ['enabled','off','ceiling','wall','sneak','swim','fly','current','stairs']) {
     const terrain=(x,y)=>y<0 || (x>=1 && y<(mode==='wall'?2:1)) || (mode==='ceiling' && y===2)
-    terrain.step=()=>mode==='stairs'
+    terrain.step=(x,y)=>mode==='stairs' && x===1 && y===0 && 8
     const walker=makePlayer(terrain,.5,0,.5)
     let peak=0
     for (let i=0;i<fps;i++) {

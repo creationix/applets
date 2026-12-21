@@ -30,6 +30,15 @@ void main() {
   else if (face >= 2) v = v.zxy;
   light = face >= 4 ? (side > 0.0 ? 1.15 : 0.54) : face >= 2 ? 0.75 : 1.0;
   if (style.x == -1.0) v.y = v.y * 1.55 + 0.275;
+  // Two boxes in local stair space share the terrain's uphill rotation.
+  bool preview = style.y <= -100.0;
+  bool outlineStep = style.x > 7.0 && style.x < 8.0;
+  if (outlineStep || (preview && style.x == ${8+blocks.stair.index}.0)) {
+    bool upper = outlineStep ? style.x == 7.5 : style.y == -101.0;
+    v.y = v.y*.5 + (upper ? .25 : -.25);
+    if (upper) v.z = v.z*.5 + .25;
+    if (outlineStep) v = previewRotation * v;
+  }
   layer = -1;
   if (style.x >= 8.0) {
     int kind = int(style.x) - 8;
@@ -39,11 +48,11 @@ void main() {
     else if (face >= 2) uv = vec2(-side * v.z, -v.y) + 0.5;
     else uv.y = 1.0 - uv.y;
     vec3 normal = face >= 4 ? vec3(0,side,0) : face >= 2 ? vec3(side,0,0) : vec3(0,0,side);
-    if (style.y == -100.0) {
+    if (preview) {
       v = previewRotation * v;
       normal = previewRotation * normal;
     }
-    float angle = style.y == -100.0 ? 0.0 : style.y;
+    float angle = preview ? 0.0 : style.y;
     mat2 pitch = rotation(angle);
     mat2 yaw = rotation(angle * 0.71);
     v.yz = pitch * v.yz;
@@ -83,7 +92,7 @@ void main() {
                  heat > 0.12 ? vec3(1,.29,.02) : vec3(.93,.10,.02), 1.0);
   } else if (layer >= 0) {
     vec4 texel = texture(terrain, vec3(uv, float(layer)));
-    if (paint.y == -100.0) {
+    if (paint.y <= -100.0) {
       vec2 edge = min(uv, 1.0 - uv);
       if (min(edge.x, edge.y) < 0.027) color = vec4(.52,1.,.85,1.);
       else {
@@ -253,7 +262,16 @@ export function makeBlastView (gl, game, terrain) {
         cube(d.p, size, 8 + d.kind, spin * 2, x, y - spread, z - spread)
       }
     }
-    if (game.preview?.liquid) cube(game.preview.p, 0.97, game.preview.liquid === 'water' ? -2 : -3)
+    const focus = mining?.p ?? target
+    const stair = !game.preview && focus && game.stairAt?.(...focus)
+    if (stair) {
+      const progress = mining ? (now-mining.start)/mining.duration : 0
+      cube(focus,1.009,7.25,progress)
+      cube(focus,1.009,7.5,progress)
+    } else if (game.preview?.kind===blocks.stair.index) {
+      cube(game.preview.p,.99,8+blocks.stair.index,-100)
+      cube(game.preview.p,.99,8+blocks.stair.index,-101)
+    } else if (game.preview?.liquid) cube(game.preview.p, 0.97, game.preview.liquid === 'water' ? -2 : -3)
     else if (game.preview) cube(game.preview.p, 0.99, 8 + game.preview.kind, -100)
     else if (mining) cube(mining.p, 1.009, 7, (now - mining.start) / mining.duration)
     else if (target) cube(target, 1.009, 7)
@@ -266,7 +284,7 @@ export function makeBlastView (gl, game, terrain) {
     gl.bindTexture(gl.TEXTURE_2D, label)
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n)
-    if (game.preview?.rotation !== undefined) gl.uniformMatrix3fv(uniforms.previewRotation.location, false, rotations[game.preview.rotation])
+    if (stair || game.preview?.rotation !== undefined) gl.uniformMatrix3fv(uniforms.previewRotation.location, false, rotations[stair || game.preview.rotation])
     gl.uniformMatrix4fv(uniforms.vp.location, false, vp)
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, n / 6)
     gl.bindVertexArray(null)

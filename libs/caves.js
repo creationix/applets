@@ -1,3 +1,4 @@
+import { stairRotation } from './orientation.js'
 // A district fits exactly seven chunks per side. Build its branching paths
 // once, then sample the same floor and roof from either side of a chunk seam.
 const size = 112
@@ -84,6 +85,7 @@ function plan (left,back,rand,suitable) {
   }
 
   const floor = new Int8Array(size*size)
+  const uphill = new Uint8Array(size*size)
   const clearance = new Uint8Array(size*size)
   const kind = new Uint8Array(size*size)
   // Nearest centerline wins where curved tunnel cross sections overlap.
@@ -99,12 +101,15 @@ function plan (left,back,rand,suitable) {
       floor[s] = y
       clearance[s] = Math.max(3,h-Math.floor(d*2/(r*r)))
       kind[s] = steps ? stair : rock
+      uphill[s] = steps
     }
   }
   for (const n of paths.slice(1)) {
     const p = n.parent, ramp = p===start
     const a = n.x-p.x, b = n.z-p.z
     const count = Math.max(Math.abs(a),Math.abs(b))
+    const rise = Math.sign(n.y-p.y)
+    const rotation = stairRotation(a*rise,b*rise)
     const bend = ramp ? 0 : rand()*6-3
     const width = ramp ? 1.5 : 1.2+rand()
     let lastX = p.x, lastZ = p.z
@@ -113,7 +118,7 @@ function plan (left,back,rand,suitable) {
       const x = Math.round(p.x+a*t-b/count*offset)
       const z = Math.round(p.z+b*t+a/count*offset)
       const y = Math.round(p.y+(n.y-p.y)*t)
-      const dab = (u,v) => stamp(u,y,v,width,4,ramp || (p.y!==n.y && y!==p.y && y!==n.y))
+      const dab = (u,v) => stamp(u,y,v,width,4,ramp || (p.y!==n.y && y!==p.y && y!==n.y) ? rotation : 0)
       // Bridge diagonal samples so the dry path always shares a face.
       if (x!==lastX && z!==lastZ) {
         if (Math.abs(a)>Math.abs(b)) dab(x,lastZ)
@@ -142,7 +147,7 @@ function plan (left,back,rand,suitable) {
     }
     if (n.chest) kind[slot(n.x,n.z)] = chest
   }
-  return {x:start.x,z:start.z,dx,dz,slot,floor,clearance,kind}
+  return {x:start.x,z:start.z,dx,dz,slot,floor,clearance,kind,uphill}
 }
 
 export function carve (x,z,cave,put,tile,lava) {
@@ -156,7 +161,7 @@ export function carve (x,z,cave,put,tile,lava) {
   if (!h) return
   const y = cave.floor[s], kind = cave.kind[s]
   for (let k=1;k<=h;k++) put(x,y+k,z,0)
-  put(x,y,z,kind===stair ? tile.stair : kind===crystal ? tile.crystal : kind===copper ? tile.copper : tile.basalt)
+  put(x,y,z,kind===stair ? (tile.stair & ~31) | cave.uphill[s] : kind===crystal ? tile.crystal : kind===copper ? tile.copper : tile.basalt)
   if (kind===lavaPit && lava) {
     // Recess lava beneath the dry path through the chamber.
     put(x,y,z,0)

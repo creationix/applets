@@ -13,7 +13,7 @@ function at (x,y,z) {
 assert.notEqual(at(8,31,72),blocks.gold.index)
 assert.notEqual(at(62,25,22),blocks.parquet.index)
 const solid = (x,y,z) => at(x,y,z)>=0
-solid.step = (x,y,z) => at(x,y,z)===blocks.stair.index
+solid.step = (x,y,z) => at(x,y,z)===blocks.stair.index && (columns.get([x>>4,z>>4].join())[index(x,y,z)]&31)
 for (const side of [1,-1]) for (const end of [1,-1]) {
   const x=371-end*10,z=26+side*14
   const player = makePlayer(solid,x+end*4+.5,9,z+.5)
