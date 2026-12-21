@@ -1,3 +1,4 @@
+import { index, floorY, ceiling, layers } from './height.js'
 import { blocks } from './blocks.js'
 import { tower, keep, library } from './landmarks.js'
 import { landscape } from './landscape.js'
@@ -6,8 +7,7 @@ const tile = {}
 for (const [name, block] of Object.entries(blocks)) tile[name] = ((block.index + 1) << 5) | 24
 const { stone, grass, dirt, oakLog, oakPlanks, cobblestone, glass, leaves, pumpkin } = tile
 
-// Each column holds two stacked chunks, with contiguous horizontal rows.
-export const index = (x, y, z) => (x & 15) + (z & 15) * 16 + y * 256
+export { index }
 
 export default function terrain (seed) {
   let key = 2166136261
@@ -64,7 +64,7 @@ export default function terrain (seed) {
     }
     const cx = 8 + i * 64 + Math.floor(random(i, j, 1) * 25) - 12
     const cz = 8 + j * 64 + Math.floor(random(i, j, 2) * 25) - 12
-    return { x: cx, z: cz, y: Math.min(18,Math.round(ridge(cx, cz))), type: random(i,j,3)<.12 ? 1 : random(i,j,305)<.65 ? 0 : 2 }
+    return { x: cx, z: cz, y: Math.min(38,Math.round(ridge(cx, cz))), type: random(i,j,3)<.12 ? 1 : random(i,j,305)<.65 ? 0 : 2 }
   }
 
   function height (x, z, site) {
@@ -105,14 +105,15 @@ export default function terrain (seed) {
   }
 
   return function generate (cx, cz, water, flowers, lava) {
-    const data = new Uint16Array(8192)
+    const data = new Uint16Array(layers*256)
+    data.fill(stone,ceiling*256)
     const left = cx * 16
     const back = cz * 16
     const caves = cavesNear(left,back)
     const pool = lava && ((x,y,z) => lava.push(index(x,y,z)))
     const ponds = water ? pondsNear(left, back) : []
     function put (x, y, z, value) {
-      if (x >= left && x < left + 16 && z >= back && z < back + 16 && y >= 0 && y < 32) {
+      if (x >= left && x < left + 16 && z >= back && z < back + 16 && y >= floorY && y < ceiling) {
         data[index(x, y, z)] = value
       }
     }
@@ -159,12 +160,15 @@ export default function terrain (seed) {
       }
     }
     // Include tree centers just beyond the boundary for overhanging branches.
-    for (let i = cx * 4 - 1; i <= cx * 4 + 4; i++) {
-      for (let j = cz * 4 - 1; j <= cz * 4 + 4; j++) {
+    for (let i = cx * 4 - 2; i <= cx * 4 + 5; i++) {
+      for (let j = cz * 4 - 2; j <= cz * 4 + 5; j++) {
         const x = i * 4 + 1 + Math.floor(random(i, j, 5) * 2)
         const z = j * 4 + 1 + Math.floor(random(i, j, 6) * 2)
         const density = woodland(x,z)
-        if (random(i,j,4) > (density > .28 ? .92 : density > -.12 ? .16 : .008)) continue
+        const giants = density>.53 && Math.hypot(x-12,z-15)>56
+        const giant = giants && i%3===0 && j%3===0
+        if (!giant && (x<left-2 || x>left+17 || z<back-2 || z>back+17)) continue
+        if (!giant && random(i,j,4) > (giants ? .09 : density > .28 ? .92 : density > -.12 ? .16 : .008)) continue
         if (caves.some(c => Math.hypot(x-c.x,z-c.z)<10)) continue
         const site = landmark(x, z)
         if (site.type>=3 && Math.max(Math.abs(x-site.x),Math.abs(z-site.z))<=20) continue
@@ -173,6 +177,23 @@ export default function terrain (seed) {
         if (Math.hypot(x - site.x, z - site.z) < 12 || (Math.abs(x - site.x) < 5 && z > site.z && z < site.z + 18)) continue
         const h = bank(height(x, z, site),x,z,caves)
         if (h >= 18) continue
+        if (giant) {
+          const top = h+28+Math.floor(random(i,j,94)*12)
+          for (let y=h-2;y<=top;y++) {
+            const d = top-y
+            const crown = y<h+10 ? 0 : Math.min(6,Math.ceil(d/3)) - (d%4===0 ? 1 : 0)
+            const trunk = y<=h+3 ? 2 : d>12 ? 1 : 0
+            const radius = Math.max(trunk,crown)
+            for (let a=-radius;a<=radius;a++) for (let b=-radius;b<=radius;b++) {
+              const r = a*a+b*b
+              if (r>radius*radius || (y<=h && data[index(x+a,y,z+b)])) continue
+              if (d>1 && (r<=trunk*trunk || (d%4===3 && (!a || !b) && r<crown*crown))) {
+                put(x+a,y,z+b,oakLog)
+              } else if (!data[index(x+a,y,z+b)]) put(x+a,y,z+b,tile.fir)
+            }
+          }
+          continue
+        }
         const fir = density > .28 && random(i,j,85) < .62
         const top = h + (density > .28 ? 7 : 5) + Math.floor(random(i, j, 7) * 4)
         for (let y = h + 1; y <= top; y++) {

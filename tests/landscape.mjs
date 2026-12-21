@@ -3,6 +3,7 @@ import terrain, { index } from '../libs/chunk-data.js'
 import { createWorld } from '../libs/world.js'
 import { blocks } from '../libs/blocks.js'
 import { materials } from '../libs/materials.js'
+import { makePlayer } from '../libs/player.js'
 import { makeBlast } from '../libs/blast.js'
 
 const generate = terrain('craft')
@@ -60,6 +61,14 @@ function walk (start, target) {
 }
 assert.ok(walk([16,9,3],[28,3,-20]))
 assert.ok(walk([28,3,-20],[16,9,3]))
+assert.equal(game.liquids.get(23,-12,-2).type,'lava')
+assert.equal(world.kindAt(12,-11,-12),blocks.treasure.index)
+assert.ok(walk([28,3,-20],[13,-11,-12]))
+assert.ok(walk([13,-11,-12],[28,3,-20]))
+world.solid.step = (x,y,z)=>world.kindAt(x,y,z)===blocks.stair.index
+const climber = makePlayer(world.solid,32.5,-11,-5.5)
+for (let i=0;i<225;i++) climber.move(1/60,0,-1/15,false)
+assert.equal(climber.feet[1],3)
 const mineChest = { origin:[28.5,4.5,-19.5], direction:[1,0,0], mine:true }
 game.update(0,mineChest)
 game.update(3750,mineChest)

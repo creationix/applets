@@ -1,3 +1,4 @@
+import { editable } from './height.js'
 import { blocks } from './blocks.js'
 
 // Fire advances one face at a time. The same six neighbors can light a fuse.
@@ -29,7 +30,7 @@ export function makeFire (world, charges, sound, liquids) {
   let nextTick = 0
 
   function ignite (x, y, z, now, face) {
-    if (liquids && world.melt && y>0 && y<32 && world.loaded(x,z)) {
+    if (liquids && world.melt && editable(y) && world.loaded(x,z)) {
       const kind = world.kindAt(x,y,z)
       if (kind === blocks.snow.index || kind === blocks.ice.index) {
         world.melt(x,y,z)

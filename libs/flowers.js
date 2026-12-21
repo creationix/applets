@@ -1,3 +1,4 @@
+import { slotY } from './height.js'
 import { createProgram } from './gl.js'
 
 // Nearby flowers share one instance buffer and one draw per eye. They
@@ -64,7 +65,7 @@ export function makeFlowers (gl, columns) {
         for (let i=0; i<flowers.length && count<batch.length; i+=2) {
           const slot = flowers[i]
           batch[count++] = x*16-left+(slot&15)+.28+((slot*13)%47)*.01
-          batch[count++] = (slot>>8)+1
+          batch[count++] = slotY(slot)+1
           batch[count++] = z*16-back+((slot>>4)&15)+.28+((slot*17)%43)*.01
           batch[count++] = flowers[i+1]
         }

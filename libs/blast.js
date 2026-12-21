@@ -1,3 +1,4 @@
+import { editable, slotY, floorY } from './height.js'
 import { miningPlan, materialSound } from './mining.js'
 import { makeMobs } from './mobs.js'
 import { makeLiquids } from './liquids.js'
@@ -145,7 +146,7 @@ export function makeBlast (world, sound = () => {}) {
       const speed = throwScale * (2 + 7 * force + Math.random())
       const angle = dx || dz ? Math.atan2(dz, dx) + (Math.random() - 0.5) * 0.45 : Math.random() * 2 * Math.PI
       fragments.push({
-        p: [cx * 16 + (slot & 15), slot >> 8, cz * 16 + ((slot >> 4) & 15)],
+        p: [cx * 16 + (slot & 15), slotY(slot), cz * 16 + ((slot >> 4) & 15)],
         kind: removed[i + 1], born: game.now, split: 0.52 + Math.random() * 0.34,
         vx: speed * Math.cos(angle), vz: speed * Math.sin(angle),
         vy: heightScale * (5 + 4 * force + Math.random() * 2 + Math.max(0, -dy) * 0.8),
@@ -237,7 +238,7 @@ export function makeBlast (world, sound = () => {}) {
         // A radius-one sphere centered at the feet clips just the top
         // supporting voxel on flat ground. Deeper hits center in the soil.
         if (blocks >= 6) {
-          const y = blocks < 10 ? p[1]+1 : Math.max(1,p[1])
+          const y = blocks < 10 ? p[1]+1 : Math.max(floorY+1,p[1])
           command('impact',[p[0],y,p[2]],craterRadius(blocks))
         }
       }
@@ -414,7 +415,7 @@ export function makeBlast (world, sound = () => {}) {
     }
     if (input.material !== undefined && !mine && !plant && !ignite) {
       const [x, y, z] = near
-      if (y < 1 || y >= 32 || !world.loaded(x, z) || occupied(x, y, z)) return
+      if (!editable(y) || !world.loaded(x, z) || occupied(x, y, z)) return
       if (overlapsPlayer(x, y, z, feet, eye)) return
       const { kind, liquid, name } = materials[input.material]
       if (!input.build && gear.survival && !gear.count(name)) return
@@ -440,7 +441,7 @@ export function makeBlast (world, sound = () => {}) {
     }
     if (!mine && !plant && !ignite) return
     if (plant) {
-      if (charges.length < maxCharges && near[1] >= 1 && near[1] < 32 && !occupied(...near)) {
+      if (charges.length < maxCharges && editable(near[1]) && !occupied(...near)) {
         if (!gear.take('TNT',now)) return
         command('plant', near)
         sound('place','wood')
@@ -451,7 +452,7 @@ export function makeBlast (world, sound = () => {}) {
     if (ignite) {
       if (charge) command('light', p)
       else command('fire', p, near)
-    } else if ((!lastMine || !same(lastMine, p)) && p[1]>0 && p[1]<32) {
+    } else if ((!lastMine || !same(lastMine, p)) && editable(p[1])) {
       if (charge && charge.due!==Infinity) return
       const source = !gear.survival && liquids.source(...p)
       const kind = charge || source ? undefined : world.kindAt?.(...p)

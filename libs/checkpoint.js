@@ -1,3 +1,4 @@
+import { floorY } from './height.js'
 import { maxHearts } from './mobs.js'
 
 // Store remaining durations. Desktop and XR clocks have different epochs
@@ -6,7 +7,7 @@ export function checkpoint (storage, key, game, failed, remote) {
   const stats = game.mobs.stats
   const saved = remote ? remote.saved : JSON.parse(storage.getItem(key))
   const valid = Array.isArray(saved?.feet) && saved.feet.length===3 &&
-    saved.feet.every(n=>Number.isFinite(n) && Math.abs(n)<1e7) && saved.feet[1]>=0 &&
+    saved.feet.every(n=>Number.isFinite(n) && Math.abs(n)<1e7) && saved.feet[1]>floorY &&
     Number.isFinite(saved.velocity) && saved.velocity<=10 &&
     Number.isFinite(saved.hearts) && saved.hearts>=0 && saved.hearts<=maxHearts
   const resume = valid ? saved : null

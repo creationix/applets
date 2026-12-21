@@ -38,12 +38,11 @@ for (const dt of [1/90,1/30,.1]) {
 }
 console.log('Safe jumps, water, flight and scaled landing impacts passed')
 
-// Repeat the dive without reloading. The first two craters reach the
-// protected floor, the third still throws debris and damages the player.
+// Repeat the dive through Y=0 to the protected floor.
 const ground = { top:8, solid:(x,y,z)=>y<=ground.top, loaded:()=>true, edits:[] }
 const game = makeBlast(ground)
 const p = makePlayer(ground.solid,.5,9,.5)
-for (let i=0; i<3; i++) {
+for (let i=0; i<7; i++) {
   game.mobs.stats.hearts=5
   p.move(.1,0,0,false,84)
   for (let frame=0;frame<65;frame++) {
@@ -51,11 +50,11 @@ for (let i=0; i<3; i++) {
     if (!landing) continue
     const before = ground.edits.length
     game.update(i*8000+frame*100,null,p.feet,p.eye,landing)
-    if (ground.edits.length>before) ground.top=Math.max(0,ground.top-4)
+    if (ground.edits.length>before) ground.top=Math.max(-16,ground.top-4)
   }
   assert.equal(game.mobs.stats.hearts,2)
   assert.equal(ground.edits.length,i+1)
-  assert.equal(ground.edits[i][1], [8,4,1][i])
+  assert.equal(ground.edits[i][1], Math.max(-15,8-i*4))
 }
 
 const dive = makePlayer((x,y)=>y<=8,.5,2057,.5)

@@ -1,3 +1,4 @@
+import { editable, slotY } from './height.js'
 import { blocks } from './blocks.js'
 import { overlapsPlayer } from './player.js'
 
@@ -80,7 +81,7 @@ export function makeLiquids (world) {
     return false
   }
   function schedule (flow, x, y, z) {
-    if (y < 1 || y > 31) return
+    if (!editable(y)) return
     const id = key(x, y, z)
     if (!flow.queue.has(id)) flow.queue.set(id, [x, y, z])
   }
@@ -156,7 +157,7 @@ export function makeLiquids (world) {
   function addSources (cx,cz,slots,type,level) {
     if (!slots) return
     for (const slot of slots) {
-      const x = cx*16+(slot&15), z = cz*16+((slot>>4)&15), y = slot>>8
+      const x = cx*16+(slot&15), z = cz*16+((slot>>4)&15), y = slotY(slot)
       if (!world.solid(x,y,z) && !drained.has(key(x,y,z)) && !get(x,y,z) && cells.size < liquidLimit) {
         cells.set(key(x,y,z), {x,y,z,type,level,source:true,natural:true})
         version++

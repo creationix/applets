@@ -1,3 +1,4 @@
+import { slotY } from './height.js'
 import { createProgram } from './gl.js'
 import { liquidLimit } from './liquids.js'
 
@@ -109,7 +110,7 @@ export function makeLiquidView (gl, game, world) {
       if (c.active || !c.pond?.length) continue
       for (const slot of c.pond) {
         if (n+7>data.length) break
-        const x=c.x*16+(slot&15), y=slot>>8, z=c.z*16+((slot>>4)&15)
+        const x=c.x*16+(slot&15), y=slotY(slot), z=c.z*16+((slot>>4)&15)
         if (c.pond.includes(slot+256) || c.kinds[slot] || flow.drained.has([x,y,z].join())) continue
         quad({x,y,z,type:'water'},4,0,.9)
       }

@@ -248,7 +248,7 @@ export function controls (canvas, scene, drag) {
     pause.querySelector('h2').textContent = confirming ? 'Rebuild the world?' : 'Paused'
     pause.querySelector('p').textContent = confirming
       ? 'Your buildings and all other changes will be erased.'
-      : document.body.classList.contains('touch') ? 'Left thumb to move · Push past the ring to sprint · Drag right to look · Tap a block to use · Hold to mine' +
+      : document.body.classList.contains('touch') ? 'Left stick to sneak, walk or sprint · Tap Sneak to lock · Drag right to look · Tap a block to use · Hold to mine' +
           (gear.survival ? '' : ' · Double-tap Jump or Rise to toggle flight')
         : gear.survival ? 'Space to jump · Mine and collect blocks · C to craft or change mode'
         : 'WASD to move · Ctrl to sprint · Shift to sneak or descend · Double-tap Space to toggle flight'

@@ -1,3 +1,4 @@
+import { editable, floorY, ceiling, slotY } from './height.js'
 import { advertise, appearance } from './profile.js'
 import { worldId } from './character-save.js'
 import { roomCode } from './room-code.js'
@@ -9,10 +10,10 @@ import { overlapsPlayer } from './player.js'
 const coordinateLimit = 1e7
 const validImpact = r => Number.isInteger(r) && r > 0 && r <= craterRadius(coordinateLimit)
 const validPoint = p => Array.isArray(p) && p.length === 3 && p.every(n => Number.isFinite(n) && Math.abs(n) < coordinateLimit)
-const cell = p => validPoint(p) && p.every(Number.isInteger) && p[1] > 0 && p[1] < 32
+const cell = p => validPoint(p) && p.every(Number.isInteger) && editable(p[1])
 const validBlock = (kind, rotation) => materials.some(m => m.kind === kind && !m.liquid) &&
   Number.isInteger(rotation) && rotation >= 0 && rotation <= 24
-const impactCell = p => validPoint(p) && p.every(Number.isInteger) && p[1]>0 && p[1]<=32
+const impactCell = p => validPoint(p) && p.every(Number.isInteger) && p[1]>floorY && p[1]<=ceiling
 function validEdit (e) {
   if (!Array.isArray(e)) return false
   if (e.length===5 && e[4]==='impact') return validImpact(e[3]) && impactCell(e.slice(0,3))
@@ -339,7 +340,7 @@ export async function connect (code, seed, observer, shared = true) {
       for (const [id, slots] of saved || []) {
         const [cx,cz] = id.split(',').map(Number)
         for (const [slot,block] of slots) {
-          const p = [cx*16+(slot&15),slot>>8,cz*16+((slot>>4)&15)]
+          const p = [cx*16+(slot&15),slotY(slot),cz*16+((slot>>4)&15)]
           log.push([...p,0])
           if (block) log.push([...p,0,(block>>5)-1,block&31])
         }

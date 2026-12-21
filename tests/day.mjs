@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { maskSize, bit, word } from '../libs/height.js'
 import { makeDay } from '../libs/day.js'
 import { makeBlast } from '../libs/blast.js'
 import { blocks } from '../libs/blocks.js'
@@ -27,10 +28,10 @@ for (let x = -1; x <= 2; x++) for (let z = -1; z <= 2; z++) {
   const pond = []
   const data = generate(x,z,pond)
   const kinds = data.map(n=>n>>5)
-  const occupancy = new Uint32Array(256)
+  const occupancy = new Uint32Array(maskSize)
   for (let i=0;i<data.length;i++) {
     if (kinds[i] === blocks.craftingTable.index+1) benches++
-    if (data[i]) occupancy[i&255] |= 1 << (i>>8)
+    if (data[i]) occupancy[word(i)] |= bit(i)
   }
   columns.set([x,z].join(),{ occupancy,kinds,pond })
 }

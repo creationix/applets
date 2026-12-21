@@ -1,3 +1,4 @@
+import { floorY, ceiling, editable, index, bit, word } from './height.js'
 import { blocks as kindsByName } from './blocks.js'
 import { makeFlowers } from './flowers.js'
 import { makeShadows } from './shadows.js'
@@ -188,7 +189,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
       const id = x + ',' + z
       if (columns.has(id)) release(columns.get(id))
       const parts = meshes.map(vertices => {
-        if (!vertices.length) return null
+        if (!vertices?.length) return null
         const buffer = gl.createBuffer()
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
         gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
@@ -196,13 +197,14 @@ export default async function makeWorld (gl, hunting, playground, seed) {
       })
       // A worker reply may predate placements queued during its mesh job.
       for (const [bx, by, bz, radius, kind] of edits) {
+        const slot = index(bx,by,bz)
         if (radius === 0 && kind == null && (bx >> 4) === x && (bz >> 4) === z) {
-          kinds[(bx & 15) + (bz & 15) * 16 + by * 256] = 0
-          occupancy[(bx & 15) + (bz & 15) * 16] &= ~(1 << by)
+          kinds[slot] = 0
+          occupancy[word(slot)] &= ~bit(slot)
         }
         if (typeof kind === 'number' && (bx >> 4) === x && (bz >> 4) === z) {
-          kinds[(bx & 15) + (bz & 15) * 16 + by * 256] = kind + 1
-          occupancy[(bx & 15) + (bz & 15) * 16] |= 1 << by
+          kinds[slot] = kind + 1
+          occupancy[word(slot)] |= bit(slot)
         }
       }
       if ((pending.flowers.length || columns.get(id)?.flowers.length) &&
@@ -271,9 +273,9 @@ export default async function makeWorld (gl, hunting, playground, seed) {
       offset[0] = x * 16 - eyePos[0]
       offset[2] = z * 16 - eyePos[2]
       if (Math.abs(offset[0]+8)>reach+8 || Math.abs(offset[2]+8)>reach+8) continue
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < parts.length; i++) {
         const part = parts[i]
-        offset[1] = i * 16 - eyePos[1]
+        offset[1] = floorY + i * 16 - eyePos[1]
         if (!part || !visible(viewProjection, ...offset)) continue
         gl.uniform3fv(offsetLocation, offset)
         gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer)
@@ -299,41 +301,46 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     return !!columns.get(Math.floor(x / 16) + ',' + Math.floor(z / 16))?.active
   }
   function solid (x, y, z) {
-    if (y < 0) return true
+    if (y < floorY) return true
     const column = columns.get(Math.floor(x / 16) + ',' + Math.floor(z / 16))
     if (!column) return true
-    return y < 32 && !!(column.occupancy[(x & 15) + (z & 15) * 16] & (1 << y))
+    const slot = index(x,y,z)
+    return y < ceiling && !!(column.occupancy[word(slot)] & bit(slot))
   }
   function kindAt (x, y, z) {
     const column = columns.get((x >> 4) + ',' + (z >> 4))
-    return column.kinds[(x & 15) + (z & 15) * 16 + y * 256] - 1
+    if (!column?.kinds || y<floorY || y>=ceiling) return
+    return column.kinds[index(x,y,z)] - 1
   }
   solid.step = (x,y,z) => playground && loaded(x,z) && kindAt(x,y,z) === kindsByName.stair.index
   function melt (x,y,z) {
     // Water can start flowing before the mesh worker returns.
     const column = columns.get((x >> 4) + ',' + (z >> 4))
-    const i = (x & 15) + (z & 15) * 16
-    column.kinds[i + y * 256] = 0
-    column.occupancy[i] &= ~(1 << y)
+    const slot = index(x,y,z)
+    column.kinds[slot] = 0
+    column.occupancy[word(slot)] &= ~bit(slot)
     edits.push([x,y,z,0])
   }
   function place (x, y, z, kind, rotation) {
     // Reserve the new cell immediately so movement and rapid stacking see it.
     const column = columns.get((x >> 4) + ',' + (z >> 4))
-    column.kinds[(x & 15) + (z & 15) * 16 + y * 256] = kind + 1
-    column.occupancy[(x & 15) + (z & 15) * 16] |= 1 << y
+    const slot = index(x,y,z)
+    column.kinds[slot] = kind + 1
+    column.occupancy[word(slot)] |= bit(slot)
     edits.push([x, y, z, 0, kind, rotation])
   }
   function flammable (x, y, z) {
-    if (y < 1 || y >= 32) return false
+    if (!editable(y)) return false
+    const slot = index(x,y,z)
     const fuel = columns.get((x >> 4) + ',' + (z >> 4))?.fuel
-    return !!(fuel && (fuel[(x & 15) + (z & 15) * 16] & (1 << y)))
+    return !!(fuel && (fuel[word(slot)] & bit(slot)))
   }
   // Prevent re-ignition while the worker is still rebuilding this column.
   function clearFuel (x, y, z) {
-    if (y < 1 || y >= 32) return
+    if (!editable(y)) return
+    const slot = index(x,y,z)
     const fuel = columns.get((x >> 4) + ',' + (z >> 4))?.fuel
-    if (fuel) fuel[(x & 15) + (z & 15) * 16] &= ~(1 << y)
+    if (fuel) fuel[word(slot)] &= ~bit(slot)
   }
   function rebuild () {
     api.saved = undefined

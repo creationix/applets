@@ -1,3 +1,4 @@
+import { ceiling } from './height.js'
 // Feet are centered on X/Z. Sweep the leading face through every crossed
 // voxel plane, resolving axes separately so diagonal motion slides along walls.
 const radius = 0.28
@@ -76,9 +77,9 @@ export function makePlayer (solid, x, y, z, initialVelocity = 0) {
     jumpHeld = jump
     // A saved build can cover the starting point. Wait for the real
     // column (unloaded space is solid), then find headroom above it.
-    if (spawning && !solid(Math.floor(x),32,Math.floor(z))) {
+    if (spawning && !solid(Math.floor(x),ceiling,Math.floor(z))) {
       spawning = false
-      for (let j=Math.floor(y); j<feet[1]+high[1] && j<32; j++) {
+      for (let j=Math.floor(y); j<feet[1]+high[1] && j<ceiling; j++) {
         if (solid(Math.floor(x),j,Math.floor(z))) feet[1] = j+1
       }
     }

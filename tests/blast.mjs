@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { bit, word, floorY } from '../libs/height.js'
 import { blocks, blockNames } from '../libs/blocks.js'
 import { aim, blastGravity, makeBlast, maxFragments } from '../libs/blast.js'
 import terrain, { index } from '../libs/chunk-data.js'
@@ -119,7 +120,7 @@ function drain (edits) {
   } while (result.more && columns.size < 13)
 }
 drain()
-const solid = (x, y, z) => !!(columns.get((x >> 4) + ',' + (z >> 4))[(x & 15) + (z & 15) * 16] & (1 << y))
+const solid = (x, y, z) => !!(columns.get((x >> 4) + ',' + (z >> 4))[word(index(x,y,z))] & bit(index(x,y,z)))
 assert.ok(solid(15, 8, 16))
 columns.clear()
 drain([[15, 8, 16, 0]])
@@ -133,7 +134,8 @@ assert.equal(removed.size, game.fragments.length)
 assert.ok(removed.has('15,3,16') && removed.has('16,3,15'))
 assert.ok(game.fragments.some(d => d.kind === blocks.stone.index))
 assert.ok(game.fragments.some(d => d.kind === blocks.dirt.index))
-assert.ok(game.fragments.every(d => d.p[1] > 0))
+assert.ok(removed.has('15,-1,16'))
+assert.ok(game.fragments.every(d => d.p[1] >= -1))
 game.update(68000, null)
 assert.equal(game.fragments.length, 0)
 assert.equal(world.edits.length, 0)
@@ -152,7 +154,8 @@ game.rebuild()
 assert.equal(game.fragments.length, 0)
 for (const x of [15, 16]) for (const z of [15, 16]) {
   assert.ok(!solid(x, 3, z))
-  assert.ok(solid(x, 0, z))
+  assert.ok(!solid(x, 0, z))
+  assert.ok(solid(x, floorY, z))
   assert.equal(solid(x, 8, z), x !== 15 || z !== 16)
 }
 console.log('Mining delay, TNT placement, chain reactions, rebuild and cross-column craters passed')

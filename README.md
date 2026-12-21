@@ -28,8 +28,8 @@ View in a WebXR capable browser (such as Oculus Browser) for an immersive view a
 Open `/fly/?seed=meadow` or `/xr/?seed=meadow` to visit the same terrain.
 The default seed is `craft`. Fly with WASD and use E to climb or Q to descend.
 
-The world extends horizontally and is 32 blocks tall. A worker generates two
-16³ chunks per column, meshes them with a one-block neighbor border, and
+The world extends horizontally and spans 80 layers from Y=−16 to Y=63.
+A worker meshes the nonempty 16³ chunks with a one-block neighbor border and
 transfers the vertices to the renderer. Columns load nearest first within
 five columns of the camera. With sustained fast frames this expands to
 eight and then twelve columns (eight in XR). Devices reporting four GB
@@ -59,10 +59,13 @@ with two cyan crystals (x=16, z=2). Descend the stone steps, walk around
 the lava lake and follow the crystals into the east passage. Mine the
 gold-trimmed chest to equip an upgrade or receive a gem if you already
 have them all. The mined chest stays gone until a rebuild or new world.
+Beyond the chest, turn south down the second staircase. Follow the dry
+ledge around the lower lava pool to another treasure at Y=−11.
 Other districts also have caves, marked with the same arch.
 
 Forests, meadows and mountain ranges grow broader beyond the village.
-Large landmarks are at least 256 blocks apart. Head east to the castle
+On seed `craft`, look for giant firs near (−118, −10) and a high snowy
+ridge near (−152, −152). Large landmarks are at least 256 blocks apart. Head east to the castle
 gate (382, 8) or south to the copper-domed library (8, 377). Walk into the wooden Step blocks inside each tower to follow its
 spiral to the rooftop chest. The library treasure is at the far end of
 the blue carpet. Step blocks also work in your own Playground builds.
@@ -130,6 +133,8 @@ four and five blocks away lights in place. The bottom layer stays intact.
 Flight is safe. Release climb to hover or double-tap jump to disable flight.
 In Survival, drops up to three blocks are safe. Four blocks cost half a
 heart, five cost one, thirteen cost two and twenty-five cost three. A six-block fall punches a one-block hole.
+Falls crack the surviving rim of the crater. Stone and masonry become
+cobblestone, basalt becomes stone and grass becomes dirt. TNT skips this step.
 Deeper craters start at 10, 18 and 32 blocks. Free fall keeps accelerating.
 Beyond 32 blocks, radius grows with the cube root of the fall distance,
 so doubling the height roughly doubles the volume. Water cushions falls. A ready shield or
@@ -165,7 +170,7 @@ Use Mine to remove mistakes. New wood can catch fire.
   inventory and Esc to pause. Rebuild requires confirmation in the menu.
   If the browser blocks mouse capture, drag to look and aim with the cursor.
 - Touch — use the left half to move and the right half to aim. The sticks
-  appear under your thumbs. Push past the outer ring to sprint. Tap a block
+  appear under your thumbs. Tap a block
   to use the selected item. Hold on a block to mine, or on a mob to attack.
   Sliding off the block cancels mining. Push a little to sneak, farther to walk,
   or past the dashed ring to sprint. Tap Sneak to lock or unlock crouching.

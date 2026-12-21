@@ -40,7 +40,9 @@ export function touchControls (canvas, playground, scene) {
   }
   function lock (value) {
     locked=value
-    sneak.setAttribute('aria-pressed',String(value))
+    if (flying) sneak.removeAttribute('aria-pressed')
+    else sneak.setAttribute('aria-pressed',String(value))
+    showSpeed(move)
   }
   function clear () {
     stop(move)
@@ -75,8 +77,12 @@ export function touchControls (canvas, playground, scene) {
     el.style.left=stick.cx+'px'
     el.style.top=stick.cy+'px'
     el.firstElementChild.style.transform='translate('+stick.x*stick.radius+'px,'+stick.y*stick.radius+'px)'
-    el.classList.toggle('fast',stick.fast)
-    el.classList.toggle('slow',stick.slow && !flying)
+    if (stick===aim) el.classList.toggle('held',!!(stick.x || stick.y))
+    else showSpeed(stick)
+  }
+  function showSpeed (stick) {
+    stick.el.classList.toggle('fast',stick.fast && !locked)
+    stick.el.classList.toggle('slow',stick.id!==null && !flying && (locked || stick.slow))
   }
   window.addEventListener('pointerdown', e=>{
     if (e.pointerType==='mouse') return mode(false)
@@ -151,7 +157,6 @@ export function touchControls (canvas, playground, scene) {
     if (flight!==flying) {
       flying=flight
       lock(false)
-      if (flight) sneak.removeAttribute("aria-pressed")
       jump.textContent=flight?'Rise':'Jump'
       sneak.textContent=flight?'Lower':'Sneak'
     }

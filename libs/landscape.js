@@ -15,8 +15,10 @@ export function landscape (random, dx, dz) {
     const foothills = smooth((Math.hypot(x-12,z-15)-22)/17)
     const massif = Math.max(smooth((ranges-.12)/.52), smooth(1-Math.hypot(x+31,z+18)/24))
     const spine = 1-Math.abs(simplex2(X/32,Z/32))
-    const peak = 19 + 10*spine + 2*simplex2(X/12,Z/12)
-    return Math.max(4, Math.min(29, rolling + (peak-rolling)*massif*foothills))
+    const rib = 1-Math.abs(simplex2(X/15+7,Z/15))
+    const peak = 19 + 10*spine + 2*simplex2(X/12,Z/12) +
+      blend*(14*spine*spine + 9*rib + 3*simplex2(X/7,Z/7))
+    return Math.max(4, Math.min(53, rolling + (peak-rolling)*massif*foothills))
   }
 
   function woodland (x,z) {
@@ -66,10 +68,36 @@ export function landscape (random, dx, dz) {
     return h
   }
 
+  // The descending gallery doubles back from the vault. Its dry shelf
+  // crosses the lower chamber along the north edge of the lava.
+  function depths (x,z,u,v,phase,put,tile,lava) {
+    if (u>=15 && u<=17 && v>=8 && v<=22) {
+      const y = v-20
+      for (let j=1;j<=4;j++) put(x,y+j,z,0)
+      put(x,y,z,u===17 && v%4===0 ? tile.crystal : tile.stair)
+      return
+    }
+    const noise = simplex2((x+dx)/5,(z+dz)/5)
+    const chamber = Math.max(9-Math.hypot((u-7)*.8,v-7),
+      5-Math.hypot(u+4,v-14), 2-Math.abs(v-11+3*Math.sin(u*.35+phase)))
+    if (chamber+noise<0 || u>17) return
+    const pool = lava && Math.hypot(u-7,v-4)<3+noise*.6
+    const roof = -9+Math.floor(Math.max(0,chamber)*.62)
+    for (let y=-11;y<=roof;y++) put(x,y,z,0)
+    put(x,-12,z,pool ? 0 : noise>.62 ? tile.crystal : tile.basalt)
+    if (pool) lava(x,-12,z)
+    if (noise<-.48 && roof>=-7) {
+      put(x,roof,z,tile.basalt)
+      put(x,roof-1,z,tile.crystal)
+    }
+    if (u===-4 && v===14) put(x,-11,z,tile.treasure)
+  }
+
   function carve (x,z,caves,put,tile,lava) {
     for (const { x:cx,z:cz,dir,branch,phase } of caves) {
       const u = (x-cx)*branch, v = (z-cz)*dir
       if (v < 0 || v > 30 || u < -9 || u > 20) continue
+      depths(x,z,u,v,phase,put,tile,lava)
       const a = Math.abs(u)
       if (!v && a <= 2) {
         if (a === 2) {
@@ -95,6 +123,7 @@ export function landscape (random, dx, dz) {
       const roof = 5 + Math.min(2,Math.floor(Math.max(0,size)*.68))
       const pool = lava && Math.hypot(u*.82,v-20) < 3.5 + noise*.65
       for (let y=3; y<=roof; y++) put(x,y,z,0)
+      if (u>=15 && u<=17 && v<=22) continue
       put(x,2,z,pool ? 0 : tile.basalt)
       if (!pool && ((link && u%4===0 && v===21) || (hall < 6 && hall > 4.7 && noise > .45))) {
         put(x,2,z,tile.crystal)

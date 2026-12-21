@@ -1,3 +1,5 @@
+import { floorY, ceiling, editable, word, bit, surface, maskSize } from './height.js'
+import { crater, soften } from './crater.js'
 import { blocks } from './blocks.js'
 import terrain, { index } from './chunk-data.js'
 
@@ -75,34 +77,32 @@ export function createWorld (seed, mesh, changes = new Map()) {
   // Edits carry an optional fifth field for placement, including block kind zero.
   function editWorld ([x, y, z, radius, kind, rotation = 24]) {
     if (typeof kind === 'number') {
-      if (y >= 1 && y < 32 && !column(x >> 4, z >> 4).data[index(x, y, z)]) {
+      if (editable(y) && !column(x >> 4, z >> 4).data[index(x, y, z)]) {
         change(x, y, z, ((kind + 1) << 5) | rotation, true)
       }
       return
     }
-    for (let dz = -radius; dz <= radius; dz++) {
-      for (let dy = Math.max(-radius,1-y); dy <= Math.min(radius,31-y); dy++) {
-        for (let dx = -radius; dx <= radius; dx++) {
-          if (dx * dx + dy * dy + dz * dz > radius * radius) continue
-          const a = x + dx, b = y + dy, c = z + dz
-          const owner = column(a >> 4, c >> 4)
-          const slot = index(a, b, c)
-          const block = owner.data[slot]
-          if (!block) continue
-          // Send each removed block with its replacement mesh. Overlapping
-          // blasts see the cleared voxel, so each block flies only once.
-          if (radius && owner.drawn) {
-            owner.fragments ??= []
-            owner.fragments.push(slot, (block >> 5) - 1, dx, dy, dz)
-          }
-          change(a, b, c, 0, true)
-        }
+    crater(x,y,z,radius,kind==='impact',(a,b,c,rim) => {
+      const owner = column(a >> 4, c >> 4)
+      const slot = index(a,b,c)
+      const block = owner.data[slot]
+      if (!block) return
+      const material = (block >> 5) - 1
+      if (rim) {
+        const next = soften(material)
+        if (next !== undefined) change(a,b,c,((next+1)<<5)|24,true)
+        return
       }
-    }
+      if (radius && owner.drawn) {
+        owner.fragments ??= []
+        owner.fragments.push(slot,material,a-x,b-y,c-z)
+      }
+      change(a,b,c,0,true)
+    })
   }
 
   function shuffle ([px, py, pz]) {
-    const inside = (x, y, z) => y >= 0 && y < 32 &&
+    const inside = (x, y, z) => editable(y) &&
       (x + 0.5 - px) ** 2 + (y + 0.5 - py) ** 2 + (z + 0.5 - pz) ** 2 <= 400
     const sample = p => Math.floor(p + Math.random() * 40 - 20)
     // Bounded rejection sampling handles empty sky and solid interiors.
@@ -136,8 +136,8 @@ export function createWorld (seed, mesh, changes = new Map()) {
         const right = column(c.x + 1, j).data
         for (let y = base - 1; y <= base + 16; y++) {
           const offset = ((z + 1) * 18 + y - base + 1) * 18
-          if (y < 0 || y >= 32) {
-            input.fill(0, offset, offset + 18)
+          if (y < floorY || y >= ceiling) {
+            input.fill(y < floorY ? ((blocks.stone.index+1)<<5)|24 : 0, offset, offset + 18)
             continue
           }
           const row = index(0, y, z)
@@ -178,27 +178,34 @@ export function createWorld (seed, mesh, changes = new Map()) {
     }
     c.drawn = true
     // One bit per voxel, shared lifetime with the matching rendered column.
-    const occupancy = new Uint32Array(256)
+    const occupancy = new Uint32Array(maskSize)
     const kinds = playground ? new Uint8Array(c.data.length) : null
-    const fuel = playground ? new Uint32Array(256) : null
+    const fuel = playground ? new Uint32Array(maskSize) : null
+    let slices = 0
     for (let i = 0; i < c.data.length; i++) {
       if (!c.data[i]) continue
-      occupancy[i & 255] |= 1 << (i >> 8)
+      slices |= 1 << (i >> 12)
+      occupancy[word(i)] |= bit(i)
       if (kinds) kinds[i] = c.data[i] >> 5
-      if (fuel && wood.has(c.data[i] >> 5)) fuel[i & 255] |= 1 << (i >> 8)
+      if (fuel && wood.has(c.data[i] >> 5)) fuel[word(i)] |= bit(i)
     }
     // Spawn only on exposed grass and paths, never roofs or treetops.
     let ground
     if (hunting) {
       ground = new Uint8Array(256)
       for (let i = 0; i < 256; i++) {
-        const top = 31 - Math.clz32(occupancy[i])
+        const top = surface(occupancy,i)-1
         const kind = (c.data[top * 256 + i] >> 5) - 1
         if (kind === blocks.grass.index || kind === blocks.dirt.index) ground[i] = top + 1
       }
     }
+    const meshes = []
+    for (let y=floorY; y<ceiling; y+=16) {
+      const present = slices & (1 << (index(0,y,0) >> 12))
+      meshes.push(present ? build(c,y) : null)
+    }
     const fragments = c.fragments
     c.fragments = null
-    return { x: c.x, z: c.z, pond, lava, flowers, occupancy, kinds, fuel, ground, fragments, meshes: [build(c, 0), build(c, 16)], more: !!(dirty.size || queue.length) }
+    return { x: c.x, z: c.z, pond, lava, flowers, occupancy, kinds, fuel, ground, fragments, meshes, more: !!(dirty.size || queue.length) }
   }
 }

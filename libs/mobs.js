@@ -1,3 +1,4 @@
+import { ceiling, surface as groundHeight, slotY } from './height.js'
 import { makeGear } from './gear.js'
 import { blocks } from './blocks.js'
 import { makeSweep } from './player.js'
@@ -123,8 +124,8 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     const col = world.columns.get((x >> 4) + ',' + (z >> 4))
     if (!col?.kinds) return
     const slot = (x & 15) + (z & 15) * 16
-    const y = aquatic ? surface : 32 - Math.clz32(col.occupancy[slot])
-    if (!y || y > 30 || solid(x, y, z) || solid(x, y+1, z)) return
+    const y = aquatic ? surface : groundHeight(col.occupancy,slot)
+    if (!y || y > ceiling-2 || solid(x, y, z) || solid(x, y+1, z)) return
     if (!aquatic) {
       const kind = col.kinds[slot + (y - 1) * 256] - 1
       if (liquids.get(x,y,z) || (kind !== blocks.grass.index && kind !== blocks.dirt.index)) return
@@ -155,7 +156,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     const slots = world.columns.get(id)?.pond
     if (!slots?.length || defeated.has('pond'+id) || animals.some(m=>m.home==='pond'+id)) return
     for (const slot of slots) {
-      const x = cx*16+(slot&15), z = cz*16+((slot>>4)&15), y = slot>>8
+      const x = cx*16+(slot&15), z = cz*16+((slot>>4)&15), y = slotY(slot)
       if (!water(x,y,z) || water(x,y+1,z) || !water(x,y-2,z)) continue
       if (animals.some(m=>m.aquatic && Math.hypot(m.x-x,m.z-z)<12)) return
       if (Math.hypot(eye[0]-x-.5,eye[2]-z-.5)<6) continue
