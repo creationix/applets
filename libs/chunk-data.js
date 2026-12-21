@@ -1,3 +1,4 @@
+import { cavePlanner, carve } from './caves.js'
 import { seededRandom } from './noise.js'
 import { index, floorY, ceiling, layers } from './height.js'
 import { blocks } from './blocks.js'
@@ -15,7 +16,7 @@ export default function terrain (seed) {
   const random = seededRandom(seed)
   const dx = random(0, 0, 73) * 10000
   const dz = random(0, 0, 91) * 10000
-  const { ridge, woodland, flower, cavesNear, bank, carve } = landscape(random,dx,dz)
+  const { ridge, woodland, flower, bank } = landscape(random,dx,dz)
 
   // Doors face the meadow. Generate the lots in world coordinates so
   // a roof or porch can span two columns regardless of streaming order.
@@ -125,6 +126,11 @@ export default function terrain (seed) {
     return result
   }
 
+  const cavesNear = cavePlanner(random,(x,z) => {
+    const site = landmark(x,z)
+    if (Math.max(Math.abs(x-site.x),Math.abs(z-site.z)) < (site.type>=3 ? 24 : 11)) return false
+    return height(x,z,site)<=15 && !pondsNear(x,z).some(p => Math.hypot(x-p.x,z-p.z)<13)
+  })
   generate.site = landmark
   // Crates are entities. The host can stream them for a distant guest
   // without generating or meshing the guest's terrain.
@@ -227,7 +233,7 @@ export default function terrain (seed) {
         const giant = giants && i%3===0 && j%3===0
         if (!giant && (x<left-2 || x>left+17 || z<back-2 || z>back+17)) continue
         if (!giant && random(i,j,4) > (giants ? .09 : density > .28 ? .92 : density > -.12 ? .16 : .008)) continue
-        if (caves.some(c => Math.hypot(x-c.x,z-c.z)<10)) continue
+        if (caves && Math.hypot(x-caves.x,z-caves.z)<10) continue
         const site = landmark(x, z)
         if (site.type>=3 && Math.max(Math.abs(x-site.x),Math.abs(z-site.z))<=20) continue
         if (Math.hypot(x - 15, z - 22) < 10) continue

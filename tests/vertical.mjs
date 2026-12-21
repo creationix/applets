@@ -23,12 +23,12 @@ const before = load([])
 assert.equal(before.meshes.length,5)
 assert.equal(before.meshes[4],null)
 const top = ceiling-1
-const c = load([[5,top,5,0,blocks.oakLog.index],[5,-6,5,2,'impact'],[11,-6,5,2],[5,floorY,5,3]])
+const c = load([[5,top,5,0,blocks.oakLog.index],[5,-12,5,2,'impact'],[11,-12,5,2],[5,floorY,12,3]])
 const kind = (x,y)=>c.kinds[index(x,y,5)]-1
-assert.equal(kind(5,-6),-1)
-assert.equal(kind(5,-9),blocks.cobblestone.index)
-assert.equal(kind(11,-9),blocks.stone.index)
-assert.equal(kind(5,floorY),blocks.stone.index)
+assert.equal(kind(5,-12),-1)
+assert.equal(kind(5,-15),blocks.cobblestone.index)
+assert.equal(kind(11,-15),blocks.stone.index)
+assert.equal(c.kinds[index(5,floorY,12)]-1,blocks.stone.index)
 assert.equal(kind(5,top),blocks.oakLog.index)
 assert.equal(surface(c.occupancy,index(5,0,5)),ceiling)
 for(let y=floorY;y<ceiling;y++) {

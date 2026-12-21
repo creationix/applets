@@ -52,13 +52,11 @@ flower meadow to the south and a snow-capped ridge to the northwest.
 Flowers are decorative and do not block movement. Snow, basalt, sand,
 fir foliage and crystal blocks are also in the building palette.
 
-In Playground follow the village path north to the timber arch marked
-with two cyan crystals (x=16, z=2). Descend the stone steps, walk around
-the lava lake and follow the crystals into the east passage. Mine the
-gold-trimmed chest for copper and a gem in Survival. The mined chest stays gone until a rebuild or new world.
-Beyond the chest, turn south down the second staircase. Follow the dry
-ledge around the lower lava pool to another treasure at Y=−11.
-Other districts also have caves, marked with the same arch.
+Look for a timber arch with two cyan crystals. The stairs lead into
+winding passages that change with the seed. Mark forks with blocks as you
+go. Some spurs end in bare rock, others open into chambers with ore or
+lava. Explore far branches for gold-trimmed chests. Each yields copper
+and a gem in Survival and stays empty until a rebuild or new world.
 
 Forests, meadows and mountain ranges grow broader beyond the village.
 On seed `craft`, look for giant firs near (−118, −10) and a high snowy
