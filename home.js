@@ -408,13 +408,14 @@ async function init () {
       $('#customize').hidden=true
     }
   }
-  account.disabled=false
-  account.onclick=async()=>{
+  if (linked) account.hidden=true
+  account.disabled=!!linked
+  if (!linked) account.onclick=async()=>{
     try {
       const {signIn,signOut}=await import('/_revision/user.js')
       if (!owner) return signIn()
       await action('unlink-device')
-      if (!linked) await signOut()
+      await signOut()
       localStorage.removeItem('craft.offline-owner')
       location.reload()
     } catch (error) { report(error) }
