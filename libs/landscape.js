@@ -40,8 +40,13 @@ export function landscape (random, dx, dz) {
 
   function bank (h,x,z,cave) {
     if (!cave) return h
-    const d = Math.hypot(x-cave.x,z-cave.z)
+    const d = entranceDistance(cave,x,z)
     return d<9 ? Math.round(8+(h-8)*smooth((d-4)/5)) : h
   }
   return { ridge, woodland, flower, bank }
+}
+
+export function entranceDistance (cave,x,z) {
+  const d = Math.hypot(x-cave.x,z-cave.z)
+  return cave.exit ? Math.min(d,Math.hypot(x-cave.exit.x,z-cave.exit.z)) : d
 }

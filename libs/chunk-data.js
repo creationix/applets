@@ -6,7 +6,7 @@ import { index, floorY, ceiling, layers } from './height.js'
 import { blocks } from './blocks.js'
 import { tower, keep, library, targetTower, targetHeight } from './landmarks.js'
 import { settlements } from './settlements.js'
-import { landscape } from './landscape.js'
+import { landscape, entranceDistance } from './landscape.js'
 
 const tile = {}
 for (const [name, block] of Object.entries(blocks)) tile[name] = ((block.index + 1) << 5) | 24
@@ -193,7 +193,7 @@ export default function terrain (seed) {
         const giant = density>.48 && rank<.012 && Math.hypot(x-12,z-15)>56 && dominant(x,z,rank,8)
         if (!giant && (x<left-2 || x>left+17 || z<back-2 || z>back+17 ||
           rank>Math.max(.00035,.115*(cover+.09)) || !dominant(x,z,rank,2))) continue
-        if (caves && Math.hypot(x-caves.x,z-caves.z)<10) continue
+        if (caves && entranceDistance(caves,x,z)<10) continue
         const site = landmark(x,z)
         const gap = site.type>=3 ? 21 : site.build ? 11 : 9
         if (Math.max(Math.abs(x-site.x),Math.abs(z-site.z))<gap+(giant?4:0)) continue

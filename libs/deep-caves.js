@@ -109,3 +109,29 @@ function shrine (a,b,wear,t,place) {
     place(2,t.treasure)
   }
 }
+
+// Run a second stair from the upper fork to a dry clearing. Keep the
+// stair above any lower tunnels with enough headroom for both routes.
+export function escapeRoute (vault,left,back,start,suitable,slot,clearance,floor) {
+  const {x,z,turn,phase} = vault
+  for (const u of [8,4,0,-4,-8,12]) {
+    const v = u===8 ? -18 : Math.round(-19-2*Math.sin(u/5+phase))
+    for (const [du,dv] of [[0,1],[-1,0]]) {
+      if (du && u!==12) continue
+      const dx = turn ? dv : du, dz = turn ? du : dv
+      const a=x+(turn?v:u), b=z+(turn?u:v)
+      for (let length=52;length>=23;length-=3) {
+        const X=a-length*dx, Z=b-length*dz
+        if (Math.max(Math.abs(X-left-56),Math.abs(Z-back-56))>46 ||
+          Math.hypot(X-start.x,Z-start.z)<28 || !suitable(X,Z) || !suitable(X+8*dx,Z+8*dz)) continue
+        const height = k => 8-Math.min(12,k)-Math.round(9*Math.max(0,k-12)/(length-12))
+        let valid = true
+        for (let k=0;k<=length && valid;k++) for (let side=-1;side<=1;side++) {
+          const s=slot(X+k*dx+side*dz,Z+k*dz-side*dx)
+          if (clearance[s] && floor[s]+4>=height(k)) valid=false
+        }
+        if (valid) return {x:X,z:Z,dx,dz,length,height}
+      }
+    }
+  }
+}

@@ -56,3 +56,25 @@ assert.ok(high>10 && points>10,[points,high])
 assert.equal(at(-18,-11,-18),blocks.treasure.index)
 assert.equal(at(-15,-13,-18),blocks.starTile.index)
 assert.equal(at(-15,-12,-18),-1)
+
+// Reach the other opening without mining, flying, swimming or walking
+// on lava. Stay underground between the two marked stairs.
+const source = [cave.x-x,9,cave.z-z]
+const destination = [cave.exit.x-x,9,cave.exit.z-z]
+const queue=[source], seen=new Set([source.join()])
+for (const [u,h,v] of queue) {
+  for (const [a,b] of [[u+1,v],[u-1,v],[u,v+1],[u,v-1]]) {
+    if (a+x < -384 || a+x>=-272 || b+z < -48 || b+z>=64) continue
+    for (const k of [h,h-1,h+1]) {
+      const tag=[a,k,b].join()
+      if (seen.has(tag) || k>9 || k<floorY+1) continue
+      if (k>0 && Math.min(Math.hypot(a-source[0],b-source[2]),Math.hypot(a-destination[0],b-destination[2]))>10) continue
+      if (at(a,k-1,b)<0 || at(a,k,b)>=0 || at(a,k+1,b)>=0) continue
+      if (pool.has(((x+a)>>4)+','+((z+b)>>4)+':'+index(x+a,k,z+b))) continue
+      queue.push([a,k,b])
+      seen.add(tag)
+    }
+  }
+}
+for (const point of ['0,-28,0','8,-12,-10','-15,-12,-18']) assert.ok(seen.has(point),point)
+assert.ok(seen.has(destination.join()))

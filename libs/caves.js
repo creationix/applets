@@ -1,4 +1,4 @@
-import { deepCave, carveDeep } from './deep-caves.js'
+import { deepCave, carveDeep, escapeRoute } from './deep-caves.js'
 import { floorY } from './height.js'
 import { stairRotation } from './orientation.js'
 // A district fits exactly seven chunks per side. Build its branching paths
@@ -150,7 +150,8 @@ function plan (left,back,rand,suitable) {
     if (n.chest) kind[slot(n.x,n.z)] = chest
   }
   const vault = deepCave(paths,left,back,rand)
-  return {vault,x:start.x,z:start.z,dx,dz,slot,floor,clearance,kind,uphill}
+  const exit = vault && escapeRoute(vault,left,back,start,suitable,slot,clearance,floor)
+  return {vault,exit,x:start.x,z:start.z,dx,dz,slot,floor,clearance,kind,uphill}
 }
 
 export function carve (x,z,cave,put,tile,lava,water) {
@@ -162,7 +163,23 @@ export function carve (x,z,cave,put,tile,lava,water) {
   }
   const s = cave.slot(x,z), h = cave.clearance[s]
   if (cave.vault) carveDeep(x,z,cave.vault,put,tile,h ? cave.floor[s] : null,water,lava)
-  if (!h) return
+  if (h) tunnel(x,z,cave,s,h,put,tile,lava)
+  if (!cave.exit) return
+  const e=cave.exit
+  const k=(x-e.x)*e.dx+(z-e.z)*e.dz
+  const side=Math.abs((x-e.x)*e.dz-(z-e.z)*e.dx)
+  if (k===0 && side<=2) {
+    if (side===2) for (let y=9;y<=12;y++) put(x,y,z,y===11 ? tile.aquaLamp : tile.mossBrick)
+    put(x,13,z,tile.slateBrick)
+  }
+  if (side>1 || k<0 || k>e.length) return
+  const y=e.height(k)
+  const step=k<e.length && e.height(k+1)<y
+  put(x,y,z,step ? (tile.stair & ~31) | stairRotation(-e.dx,-e.dz) : tile.limestone)
+  for (let j=1;j<=4;j++) put(x,y+j,z,0)
+}
+
+function tunnel (x,z,cave,s,h,put,tile,lava) {
   const y = cave.floor[s], kind = cave.kind[s]
   for (let k=1;k<=h;k++) put(x,y+k,z,0)
   if (kind!==rock) put(x,y,z,kind===stair ? (tile.stair & ~31) | cave.uphill[s] : kind===crystal ? tile.crystal : kind===copper ? tile.copper : tile.basalt)
