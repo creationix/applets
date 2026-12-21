@@ -1,4 +1,3 @@
-import terrain from './chunk-data.js'
 import { findTrail } from './fox.js'
 import { ceiling, surface as groundHeight, slotY } from './height.js'
 import { makeGear } from './gear.js'
@@ -14,7 +13,6 @@ export const maxHearts = 5
 
 export function makeMobs (world, liquids, solid = world.solid, reward = () => {}, sound = () => {}, fire) {
   const animals = []
-  const siteAt = world.seed && terrain(world.seed).site
   let last, night = false, nextSpawn = 0, healReady = 0
   const defeated = new Map()
   const stats = { hearts: maxHearts, gems: 0, immune: 0, respawn: 0, hit: 0, pickup: 0, swing: 0 }
@@ -172,14 +170,21 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
   }
 
   function guides (eye,now) {
-    if (!siteAt) return
+    if (!world.seed || animals.length >= mobLimit) return
     spawn(16,5,'fox','village fox',eye,now)
-    const i = Math.round((eye[0]-8)/64), j = Math.round((eye[2]-8)/64)
-    for (let a=i-1;a<=i+1;a++) for (let b=j-1;b<=j+1;b++) {
-      const {x,z,turn,build} = siteAt(8+a*64,8+b*64)
-      if (!build || Math.hypot(x-eye[0],z-eye[2])>43) continue
-      const [dx,dz] = [[0,1],[1,0],[0,-1],[-1,0]][turn]
-      spawn(x+dx*7+dz*2,z+dz*7-dx*2,'fox','fox'+a+','+b,eye,now)
+    // One trail guide per patch of countryside, independent of buildings.
+    const cx = Math.floor(eye[0]/32), cz = Math.floor(eye[2]/32)
+    let count = animals.filter(m=>m.type==='fox').length
+    for (let i=cx-1;i<=cx+1 && count<2;i++) for (let j=cz-1;j<=cz+1 && count<2;j++) {
+      const home = 'fox'+i+','+j
+      if (animals.some(m=>m.home===home)) continue
+      for (let n=0;n<6;n++) {
+        const x=i*32+5+(n*11+7)%23, z=j*32+5+(n*7+13)%23
+        if (Math.hypot(x-16,z-5)<24 || Math.hypot(x-eye[0],z-eye[2])>32) continue
+        const before = animals.length
+        spawn(x,z,'fox',home,eye,now)
+        if (before<animals.length) { count++; break }
+      }
     }
   }
 
@@ -227,8 +232,12 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
 
   let shared = false
   function update (now, eye, lure, feet, isNight = false, peaceful = false) {
-    const trail = stats.trail
-    if (trail && (now>=trail.until || world.kindAt(...trail.chest)!==blocks.treasure.index)) stats.trail = null
+    let trail = stats.trail
+    if (trail && (now>=trail.until || world.kindAt(...trail.chest)!==blocks.treasure.index)) trail = stats.trail = null
+    if (trail && !trail.arrived && Math.hypot(eye[0]-trail.chest[0]-.5,eye[2]-trail.chest[2]-.5)<3) {
+      trail.arrived = true
+      gear.notice('Dig under the gold X!',now)
+    }
     if (isNight !== night || peaceful !== shared) {
       shared = peaceful
       night = isNight
@@ -272,7 +281,16 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
         distance < (aggressive ? 20 : 13) && (m.aquatic ? liquids.underwater(feet,.1) : Math.abs(feet[1] - p[1]) < 2.1)
       if (!chasing) m.warning = m.charge = 0
       const following = !m.hostile && m.type !== 'villager' && lure && distance < 13 && !fleeing
-      if (chasing) {
+      const guiding = trail?.home===m.home && m.type==='fox' && !fleeing && now>=m.petUntil
+      if (guiding) {
+        // Stop beside the marked block so the player can mine it.
+        const next = trail.path[trail.step]
+        const ax = next[0]+.5-p[0], az = next[2]+.5-p[2]
+        m.goal = Math.atan2(ax,az)
+        m.moving = distance<8 && trail.step<trail.path.length-1
+        if (m.moving && Math.hypot(ax,az)<.37) trail.step++
+        m.think = now+400
+      } else if (chasing) {
         m.moving = pursue(m, now, feet, distance, Math.atan2(dx, dz), aggressive)
         m.think = now + 300
       } else if (following || (!fleeing && now < m.petUntil)) {
@@ -288,7 +306,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
         m.think = now + 1300 + Math.random() * 2300
       }
       const turn = Math.atan2(Math.sin(m.goal - m.yaw), Math.cos(m.goal - m.yaw))
-      const rate = (fleeing || chasing ? 7 : 3.2) * dt
+      const rate = (fleeing || chasing || guiding ? 7 : 3.2) * dt
       m.yaw += Math.max(-rate, Math.min(rate, turn))
       const sx = Math.sin(m.yaw), sz = Math.cos(m.yaw)
       let walk = m.moving && Math.abs(turn) < 0.9
@@ -301,7 +319,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
         const b = Math.floor(p[2] + sz * (m.r + 0.38))
         const step = solid(a, y, b)
         const unsafe = !world.loaded(a, b) || liquids.hot(a, y, b) ||
-          (!step && !world.solid(a, y - 1, b) && !world.solid(a, y - 2, b)) ||
+          (!step && !world.solid(a, y - 1, b) && !world.solid(a, y - 2, b) && !(guiding && world.solid(a,y-3,b))) ||
           (step && (solid(a, y + 1, b) || solid(a, y + 2, b)))
         if (unsafe) {
           m.goal = m.yaw + Math.PI * 0.75
@@ -313,7 +331,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
           if (ox*sx + oz*sz > 0 && Math.hypot(ox, oz) < m.r + other.r + 0.25) walk = false
         }
       }
-      const speed = !walk ? 0 : m.charge > now ? 6 : chasing ? (aggressive ? 2.6 : 1.85) : fleeing ? 3.9 : following ? 2.6 : 0.85
+      const speed = !walk ? 0 : m.charge > now ? 6 : chasing ? (aggressive ? 2.6 : 1.85) : fleeing ? 3.9 : following || guiding ? 2.6 : 0.85
       m.speed += (speed - m.speed) * Math.min(1, dt * 9)
       const travelSpeed = now < m.recoil ? -3 : m.speed
       let mx = m.sweep(0, (sx * travelSpeed + m.current[0]) * dt)
@@ -383,9 +401,12 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       nearest.petUntil = now + 1300
       if (nearest.type==='fox') {
         const trail = findTrail(world,liquids,nearest.p)
-        if (trail) trail.until = now+60000
+        if (trail) {
+          trail.until = now+60000
+          trail.home = nearest.home
+        }
         stats.trail = trail
-        gear.notice(trail ? 'Follow the gold sparks to treasure!' : 'No treasure in reach',now)
+        gear.notice(trail ? 'Follow the fox · Dig under the X!' : 'No treasure in reach',now)
       }
       const villager = nearest.type === 'villager'
       if (!villager && nearest.grounded) nearest.vy = 3.9

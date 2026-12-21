@@ -273,6 +273,22 @@ export default function terrain (seed) {
         }
       }
     }
+    // Seed a buried chest under one unbroken block of natural ground.
+    // Stay inside the column so all six neighbors can be checked locally.
+    if (random(cx,cz,410)<.52) for (let n=0;n<8;n++) {
+      const x = left+1+Math.floor(random(cx,cz,411+2*n)*14)
+      const z = back+1+Math.floor(random(cx,cz,412+2*n)*14)
+      const site = landmark(x,z)
+      if (Math.max(Math.abs(x-site.x),Math.abs(z-site.z)) < (site.type>=3 ? 21 : 10)) continue
+      let top = index(x,ceiling-1,z)
+      while (top>=768 && !data[top]) top-=256
+      if (top<768 || (data[top]!==grass && data[top]!==tile.snow && data[top]!==stone)) continue
+      const at = top-256
+      if ((data[at]!==dirt && data[at]!==stone) || !data[at-256] ||
+          !data[at-1] || !data[at+1] || !data[at-16] || !data[at+16]) continue
+      data[at] = tile.treasure
+      break
+    }
     return data
   }
 }

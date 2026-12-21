@@ -356,8 +356,8 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       const tick = game.now*.003
       c = Math.cos(tick)
       s = Math.sin(tick)
-      for (let i=0;i<path.length;i++) {
-        const p = path[i], q = path[i+1] || chest
+      for (let i=0;i<path.length-1;i++) {
+        const p = path[i], q = path[i+1]
         const t = tick%1
         x = p[0]+.5+(q[0]-p[0])*t-eyePos[0]
         z = p[2]+.5+(q[2]-p[2])*t-eyePos[2]
@@ -367,6 +367,12 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
         box(0,0,0,size,size,size,i%3 ? 0xffc422 : 0xfffa8c,0,tick)
         if (i%3===0) box(0,0,0,.055,size*1.9,.055,0xfffbd5,0,tick)
       }
+      x = chest[0]+.5-eyePos[0]
+      z = chest[2]+.5-eyePos[2]
+      y = chest[1]+2.12+.06*Math.sin(tick*2)-eyePos[1]
+      c = s = Math.SQRT1_2
+      box(0,0,0,1,.08,.16,0xffc422)
+      box(0,0,0,.16,.08,1,0xffc422)
     }
     if (!casting) for (const { item, p } of game.drops) {
       if (item !== 'gem' && item !== 'cache') continue
