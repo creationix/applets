@@ -86,6 +86,8 @@
     el.focus()
     el.scrollIntoView({block:'nearest'})
   }
+  const editor = document.getElementById('editor')
+  let lastFrame = 0
   const viewer = location.pathname.startsWith('/watch/') && document.querySelector('canvas')
   let held = 0, previous = 0, repeat = 0, connected = false
   function poll (now) {
@@ -99,6 +101,16 @@
       connected = false
       previous = held = 0
       return
+    }
+    if (editor) {
+      const dt = Math.min(now-lastFrame, 80) / 1000
+      lastFrame = now
+      const stick = pad.axes[2] || 0
+      if (editor.open && Math.abs(stick) > .2 && !document.querySelector('.pad-keys[open]')) {
+        // Quarter turns per second, with fine control near center.
+        const amount = (Math.abs(stick)-.2)/.8
+        editor.onrotate(Math.sign(stick)*amount*amount*2*dt)
+      }
     }
     const down = i => !!pad.buttons[i]?.pressed
     if (viewer && !viewer.closest('section').hidden) {

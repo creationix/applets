@@ -30,14 +30,14 @@ const styleChoices = {...styles,...padColors}
 const preset = $('#preset'), part = $('#paint-part')
 preset.add(new Option('Custom', ''))
 for (const [name] of costumes) preset.add(new Option(name,name))
-let customLook
+let customLook, manualTurn
 preset.onchange = () => {
   const choice = costumes.find(([name])=>name===preset.value)
   if (choice) {
     customLook ??= {...draft}
     Object.assign(draft,choice[1])
   } else if (customLook) draft = {...customLook}
-  turn=.38
+  if (!manualTurn) turn=.38
   paint()
 }
 part.onchange = () => paint()
@@ -88,11 +88,15 @@ for (const [key,items] of Object.entries(styleChoices)) {
   select.onchange = () => {
     draft[key]=Number(select.value)
     customLook=null; preset.value=''
-    turn=key==='pack' || (key==='hair' && draft.hair===5) ? 2.66 : .38
+    if (!manualTurn) turn=key==='pack' || (key==='hair' && draft.hair===5) ? 2.66 : .38
     paint()
   }
 }
-function rotate (step) { turn+=step*Math.PI/2; paint() }
+function rotate (step) {
+  manualTurn=true
+  turn+=step*Math.PI/2
+  render(draft,turn)
+}
 $('#turn').onclick = () => rotate(1)
 editor.onrotate = rotate
 const party = $('#party')
@@ -158,6 +162,7 @@ function edit (add) {
   $('#editor p').textContent = ''
   if ($('canvas')) $('#preview').append($('canvas'))
   turn=.38
+  manualTurn=false
   editor.showModal()
   if (document.body.matches('.pad-nav,.tv')) (add ? $('#nickname') : preset).focus()
   paint()
