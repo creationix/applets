@@ -156,6 +156,7 @@ async function showPlayers (choices, picking = !!choices) {
 $('#add-player').onclick = () => { party.close(); edit(true) }
 $('#customize').onclick = () => edit(false)
 function edit (add) {
+  editor.returnValue = ''
   creating=add
   $('#edit-title').textContent = add ? 'New player' : 'Your explorer'
   draft=add ? {...appearance(),name:'',coat:(saved.coat+1)%colors.length} : {...saved}
@@ -172,6 +173,10 @@ function edit (add) {
   paint()
 }
 editor.onclose = () => {
+  if (creating && editor.returnValue!=='saved') {
+    party.showModal()
+    $('#add-player').focus()
+  }
   if ($('canvas')) $('#portrait').append($('canvas'))
   draft={...saved}
   turn=.38
@@ -192,7 +197,7 @@ $('#look').onsubmit = async e => {
       editGuest(active,look)
       usePlayer({...look,slot:active})
     }
-    editor.close()
+    editor.close('saved')
   } catch (error) { report(error) }
   finally { save.disabled=false }
 }

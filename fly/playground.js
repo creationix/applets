@@ -284,8 +284,18 @@ export function controls (canvas, scene, drag) {
   }
   document.getElementById('close-guide').onclick = () => guide.close()
   guide.onclose = () => frame.removeAttribute('src')
-  resume.onclick = closePause
-  pause.oncancel = e => { e.preventDefault(); closePause() }
+  function backGuide () {
+    if (frame.contentWindow.guideInput) frame.contentWindow.guideInput(0,false,true)
+    else guide.close()
+  }
+  guide.oncancel = e => { e.preventDefault(); backGuide() }
+  resume.onclick = () => {
+    if (pause.classList.contains('confirming')) {
+      openPause()
+      restart.focus()
+    } else closePause()
+  }
+  pause.oncancel = e => { e.preventDefault(); resume.click() }
   restart.onclick = () => {
     if (!pause.classList.contains('confirming')) return openPause(true)
     reset = true
@@ -299,18 +309,24 @@ export function controls (canvas, scene, drag) {
   })
   function closePalette () { showPalette(false) }
   window.addEventListener('keydown', e => {
+    // Consume the key before the browser also cancels the underlying dialog.
+    if (e.defaultPrevented || e.isComposing) return
+    if (e.key === 'Escape' || e.code === 'Escape') {
+      e.preventDefault()
+      if (e.repeat) return
+      if (guide.open) backGuide()
+      else if (pause.open) resume.click()
+      else if (bench.dialog.open) bench.toggle()
+      else if (!palette.hidden) closePalette()
+      else openPause()
+      return
+    }
     if (pause.open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     if (e.code === 'KeyC') {
       bench.toggle()
       return
     }
     if (bench.dialog.open) return
-    if (e.code === 'Escape') {
-      e.preventDefault()
-      if (!palette.hidden) closePalette()
-      else openPause()
-      return
-    }
     if (e.code === 'KeyE') return togglePack()
     if (!palette.hidden) {
       const step = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-4,ArrowDown:4}[e.code]
@@ -433,7 +449,6 @@ export function controls (canvas, scene, drag) {
         for (const el of pause.querySelectorAll('button')) el.hidden = el!==resume
         resume.textContent = 'Find a game'
         resume.onclick = () => { location.href='/app/' }
-        pause.oncancel = e => { e.preventDefault(); resume.click() }
         resume.focus()
       }
       if (pad.confirm || pad.cancel || pad.pause) resume.click()
@@ -445,12 +460,12 @@ export function controls (canvas, scene, drag) {
     }
     if (guide.open) {
       if (pad.pause) guide.close()
-      else if (pad.cancel && !frame.contentWindow.guideInput) guide.close()
-      else frame.contentWindow.guideInput?.(pad.navigate,pad.confirm,pad.cancel)
+      else if (pad.cancel) backGuide()
+      else frame.contentWindow.guideInput?.(pad.navigate,pad.confirm,false)
       return true
     }
     if (pause.open) {
-      if (pad.pause || pad.cancel) closePause()
+      if (pad.pause || pad.cancel) resume.click()
       else if (pad.navigate || pad.confirm) {
         const items = [...pause.querySelectorAll('a,button')].filter(el => !el.disabled && el.getClientRects().length)
         const i = items.indexOf(document.activeElement)

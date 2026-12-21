@@ -3,6 +3,19 @@
   const embedded = window.frameElement?.id === 'field-guide'
   const manual = document.body.classList.contains('manual')
   const loading = document.getElementById('loading')
+  const back = () => {
+    if (manual) location.href = '/app/guide/#controls'
+    else if (embedded) parent.document.getElementById('close-guide').click()
+    else location.href = '/app/'
+    return true
+  }
+  window.tvBack = back
+  if (embedded) document.body.classList.add('embedded')
+  if (embedded || loading || manual) document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.isComposing || e.key!=='Escape') return
+    e.preventDefault()
+    if (!e.repeat) back()
+  })
   if (loading) {
     try {
       const result = await fetch('/')
@@ -12,19 +25,6 @@
     } catch {
       loading.querySelector('p').textContent = 'Guide unavailable. Reconnect and try again.'
     }
-  }
-  const back = () => {
-    if (manual) location.href = '/app/guide/#controls'
-    else if (embedded) parent.document.getElementById('close-guide').click()
-    else location.href = '/app/'
-    return true
-  }
-  window.tvBack = back
-  if (embedded) {
-    document.body.classList.add('embedded')
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { e.preventDefault(); back() }
-    })
   }
   const header = document.querySelector('header')
   function jump () {

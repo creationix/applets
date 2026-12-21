@@ -5,6 +5,18 @@
   document.head.append(style)
   document.addEventListener('pointerdown', () => document.body.classList.remove('pad-nav'))
   const X = 1<<2, Y = 1<<3, LB = 1<<4, RB = 1<<5, START = 1<<9
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.isComposing || e.key!=='Escape') return
+    const dialog = document.activeElement?.closest('dialog[open]') || document.querySelector('dialog[open]')
+    const watching = location.pathname.startsWith('/watch/') && !document.fullscreenElement
+    if (!dialog && !watching) return
+    e.preventDefault()
+    if (e.repeat) return
+    const rename = dialog?.querySelector('form.rename:focus-within') || dialog?.querySelector('form.rename')
+    if (rename) rename.querySelector('button[type=button]').click()
+    else if (dialog) dialog.close()
+    else navigate(0,false,true)
+  })
   function keyboard (input) {
     const dialog = document.createElement('dialog')
     dialog.className = 'pad-keys'

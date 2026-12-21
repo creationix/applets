@@ -167,7 +167,8 @@ Use Mine to remove mistakes. New wood can catch fire.
   Left-click mines with any item selected. Right-click uses the selected
   tool or places a block. Middle-click picks a matching block. Q drops a
   block from inventory or a free copy in Creative. Press E for
-  inventory and Esc to pause. Rebuild requires confirmation in the menu.
+  inventory and Esc to pause or resume. In menus, Esc backs out one step.
+  Canceling a rebuild returns to pause without erasing anything.
   If the browser blocks mouse capture, drag to look and aim with the cursor.
 - Touch — use the left half to move and the right half to aim. The sticks
   appear under your thumbs. Tap a block

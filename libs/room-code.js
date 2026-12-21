@@ -55,6 +55,11 @@ export function showJoinError (error, code) {
   const form = panel.querySelector('form')
   if (hosting) form.remove()
   else if (!watch) form.elements.coop.value = code
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.isComposing || e.key!=='Escape' || document.querySelector('dialog[open]')) return
+    e.preventDefault()
+    if (!e.repeat) panel.querySelector('a').click()
+  })
   document.body.append(panel)
   if (document.body.classList.contains('tv')) {
     panel.querySelector('a').focus()
