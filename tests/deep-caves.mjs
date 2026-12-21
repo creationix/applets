@@ -45,3 +45,11 @@ assert.equal(at(-9,-29,4),blocks.basalt.index)
 assert.equal(at(-6,-31,4),blocks.treasure.index)
 assert.equal(at(-6,-30,4),-1)
 assert.ok(pool.has(((x-6)>>4)+','+((z+4)>>4)+':'+index(x-6,-30,z+4)))
+let points=0, high=0
+for(let u=-20;u<=20;u++) for(let v=-17;v<=8;v++) {
+  for(let h=-27;h<=-4;h++) if(at(u,h,v)===blocks.crystal.index) {
+    if (h>-14) high++
+    else points++
+  }
+}
+assert.ok(high>10 && points>10,[points,high])

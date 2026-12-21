@@ -54,7 +54,18 @@ export function carveDeep (x,z,vault,put,tile,route,water,lava) {
         put(x,surface-1,z,u===-6 && v===4 ? tile.treasure : tile.basalt)
         lava?.(x,surface,z)
       }
-    } else if (route==null && ripple>.68 && d>radius*.75) put(x,bed,z,tile.crystal)
+    } else if (route==null && d>6 && v<9 && Math.abs(v+5)>2 && Math.abs(u-8)>2) {
+      // Clusters of tapered, facing spires. A broken mineral vein runs
+      // down each side, with the occasional complete limestone column.
+      const a = u + Math.round(2*Math.sin(v/6+phase))
+      const b = v + Math.round(2*Math.sin(u/7-phase))
+      const r = Math.hypot(a-8*Math.round(a/8),b-9*Math.round(b/9))
+      const taper = Math.max(0,1-r/2.8)
+      const rise = Math.floor((9+6*ripple)*taper)
+      const drop = Math.floor((8-5*ripple)*taper)
+      for (let k=1;k<=rise;k++) put(x,bed+k,z,k===rise || (k+u)%5===0 ? tile.crystal : tile.marble)
+      for (let k=0;k<drop;k++) put(x,roof-k,z,k===drop-1 || (k-v)%5===0 ? tile.crystal : tile.limestone)
+    }
   }
 
   // Climb an exposed rib. At the landing a tunnel splits around a
