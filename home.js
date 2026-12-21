@@ -77,10 +77,10 @@ function switchTo (p) {
   refresh()
 }
 $('#switch').onclick = () => showPlayers()
-async function showPlayers (choices) {
+async function showPlayers (choices, picking = !!choices) {
   $('#profiles').replaceChildren()
   $('#party [role=status]').textContent = 'Loading players…'
-  party.showModal()
+  if (!party.open) party.showModal()
   try {
     const profiles = choices || await action('profile')
     if (profiles[0]?.owner!==owner) { location.reload(); return }
@@ -90,12 +90,22 @@ async function showPlayers (choices) {
       line.style.setProperty('--coat','#'+colors[p.coat].toString(16).padStart(6,'0'))
       line.style.setProperty('--trim','#'+colors[p.trim].toString(16).padStart(6,'0'))
       const button = document.createElement('button')
-      button.disabled = !choices && p.slot===active
+      button.disabled = !picking && p.slot===active
       button.textContent = button.disabled ? 'Playing' : 'Select'
       button.onclick = () => {
         try { switchTo(p); party.close() } catch (error) { report(error) }
       }
       line.append(button)
+      if (!linked) addRename(line, 'Player name', p.name, 18, async name => {
+        const [updated] = await action('rename-player',{owner,slot:p.slot,name})
+        if (active === p.slot) usePlayer(updated)
+        else rememberPlayer(owner,p.slot,updated)
+        Object.assign(p,updated)
+        if (party.open) {
+          await showPlayers(profiles, picking)
+          $('#party [role=status]').textContent = 'Saved as ' + updated.name
+        }
+      })
       $('#profiles').append(line)
     }
   } catch (error) { report(error) }
@@ -140,6 +150,36 @@ $('#look').onsubmit = async e => {
   finally { save.disabled=false }
 }
 
+function addRename (line, title, value, limit, save) {
+  const rename = document.createElement('button')
+  rename.textContent = 'Rename'
+  rename.onclick = () => {
+    const form = document.createElement('form')
+    form.className = 'join rename'
+    form.innerHTML = '<input required autocomplete="off"><button>Save</button><button type="button">Cancel</button>'
+    const input = form.querySelector('input')
+    input.setAttribute('aria-label',title)
+    input.maxLength = limit
+    input.value = value
+    form.lastElementChild.onclick = () => { form.replaceWith(line); rename.focus() }
+    form.onsubmit = async event => {
+      event.preventDefault()
+      const label = input.value.trim()
+      if (!label) return input.focus()
+      if (form.querySelector('button').disabled) return
+      for (const el of form.elements) el.disabled = true
+      try { await save(label) } catch (error) {
+        for (const el of form.elements) el.disabled = false
+        report(error)
+        input.focus()
+      }
+    }
+    line.replaceWith(form)
+    input.focus()
+    input.select()
+  }
+  line.append(rename)
+}
 function row (name, detail) {
   const line = document.createElement('div')
   line.className = 'row'
@@ -243,30 +283,11 @@ async function showDevices () {
       const end = d.guest ? ' · Expires '+new Date(d.expires*1000).toLocaleDateString() : ''
       const line = row(d.label+(d.current ? ' · This device' : ''),(d.guest?'Guest':'Full')+' · Last seen '+seen+end)
       if (!linked || d.current) {
-        const rename = document.createElement('button')
-        rename.textContent = 'Rename'
-        rename.onclick = () => {
-          const form = document.createElement('form')
-          form.className = 'join'
-          form.innerHTML = '<input aria-label="Device name" maxlength="32" required autocomplete="off"><button>Save</button><button type="button">Cancel</button>'
-          const input = form.querySelector('input')
-          input.value = d.label
-          form.lastElementChild.onclick = () => { form.replaceWith(line); rename.focus() }
-          form.onsubmit = async event => {
-            event.preventDefault()
-            const label = input.value.trim()
-            if (!label) return input.focus()
-            try {
-              await action('rename-device',{device:d.device,label})
-              await showDevices()
-              deviceStatus.textContent = 'Saved as ' + label
-            } catch (error) { report(error) }
-          }
-          line.replaceWith(form)
-          input.focus()
-          input.select()
-        }
-        line.append(rename)
+        addRename(line, 'Device name', d.label, 32, async label => {
+          await action('rename-device',{device:d.device,label})
+          await showDevices()
+          deviceStatus.textContent = 'Saved as ' + label
+        })
         if (!linked && d.guest) {
           const revoke = document.createElement('button')
           revoke.textContent = 'Revoke'
