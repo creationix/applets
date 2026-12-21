@@ -101,3 +101,34 @@ dialog.code-keys output { text-align:center; font:bold 4vh monospace; letter-spa
 
 #editor button,#editor select,#editor input { scroll-margin-block:10px }
 @media(max-width:600px){ #editor button,#editor select,#editor input { scroll-margin-top:calc(21dvh + 12px) } }
+
+.pad-colors,.pad-help { display:none }
+/* Keep the model, all ten rows and Save visible together on a TV. */
+@media (min-aspect-ratio: 6/5) and (min-width: 600px) {
+  :is(.tv,.pad-nav) #editor { width:min(94vw,145vh); padding:2vh 3vh; font-size:3vh }
+  :is(.tv,.pad-nav) #look { display:grid; grid-template-columns:42% 1fr; gap:1.5vh 3vh }
+  :is(.tv,.pad-nav) #look .bar { grid-column:1/-1 }
+  :is(.tv,.pad-nav) #edit-title { font-size:4vh }
+  :is(.tv,.pad-nav) #look .layout,:is(.tv,.pad-nav) #look .wardrobe { display:contents }
+  :is(.tv,.pad-nav) #look .studio { position:static; grid-row:2/4; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:1vh }
+  :is(.tv,.pad-nav) #preview { width:min(100%,49vh) }
+  :is(.tv,.pad-nav) #look :is(.paint-picker,fieldset,small,#turn) { display:none }
+  :is(.tv,.pad-nav) #look .pad-help { display:block; font-size:2.55vh; line-height:1.9; color:#edf6ff }
+  .pad-help b { color:#ffe095; margin-left:1vh }
+  :is(.tv,.pad-nav) #look .options { width:100%; min-width:0 }
+  :is(.tv,.pad-nav) #look .pad-colors { display:block }
+  :is(.tv,.pad-nav) #look label { display:grid; grid-template-columns:38% 62%; align-items:center; margin:0; height:6.7vh; font-size:2.8vh; color:#c0d4e6 }
+  :is(.tv,.pad-nav) #look label:focus-within { color:#ffe095 }
+  :is(.tv,.pad-nav) #look :is(input,select,button) { margin:0; min-height:0; height:5.4vh; padding:0 1.5vh; font-size:2.9vh; scroll-margin:0 }
+  :is(.tv,.pad-nav) #look select { appearance:none; text-align:center; font-weight:700 }
+  :is(.tv,.pad-nav) #look label:has(select) { position:relative }
+  :is(.tv,.pad-nav) #look label:has(select)::before,:is(.tv,.pad-nav) #look label:has(select)::after { position:absolute; top:0; line-height:6.3vh; font-size:4vh; color:#99ecca; pointer-events:none }
+  :is(.tv,.pad-nav) #look label:has(select)::before { content:'‹'; left:40% }
+  :is(.tv,.pad-nav) #look label:has(select)::after { content:'›'; right:2% }
+  :is(.tv,.pad-nav) #look .pad-colors select { background:radial-gradient(circle at 15% 50%,var(--chip) 1.25vh,#fff9 1.3vh,transparent 1.5vh),#101b28 }
+  :is(.tv,.pad-nav) #look .primary { grid-column:2; grid-row:3; height:6vh }
+  :is(.tv,.pad-nav) #look [role=status] { grid-column:1/-1; margin:0 }
+  dialog.name-keys { width:min(88vw,120vh); font-size:3vh }
+  dialog.name-keys button { min-height:7vh; font-size:3vh; padding:1vh }
+  dialog.name-keys small { display:block; margin-top:2vh; text-align:center }
+}

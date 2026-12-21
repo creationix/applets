@@ -25,18 +25,28 @@ const costumes = [
   ['Space racer',{outfit:5,skin:0,hair:6,dye:6,hat:7,coat:9,trim:0,pack:1}],
   ['Sea captain',{outfit:7,skin:4,hair:1,dye:9,hat:0,coat:10,trim:7,pack:0}]
 ]
+const padColors = {coat:colorNames,trim:colorNames,dye:colorNames}
+const styleChoices = {...styles,...padColors}
 const preset = $('#preset'), part = $('#paint-part')
 preset.add(new Option('Custom', ''))
 for (const [name] of costumes) preset.add(new Option(name,name))
+let customLook
 preset.onchange = () => {
   const choice = costumes.find(([name])=>name===preset.value)
-  if (choice) Object.assign(draft,choice[1])
+  if (choice) {
+    customLook ??= {...draft}
+    Object.assign(draft,choice[1])
+  } else if (customLook) draft = {...customLook}
   turn=.38
   paint()
 }
 part.onchange = () => paint()
 function paint () {
-  for (const key of Object.keys(styles)) $('#'+key).value=draft[key]
+  for (const key of Object.keys(styleChoices)) {
+    const select = $('#'+key)
+    select.value = draft[key]
+    if (key in padColors) select.style.setProperty('--chip','#'+colors[draft[key]].toString(16).padStart(6,'0'))
+  }
   const index = draft[part.value]
   $('#color-name').textContent = part.selectedOptions[0].text+' · '+colorNames[index]
   Array.from($('#swatches').children).forEach((button,i)=>{
@@ -69,20 +79,22 @@ colors.forEach((color,i)=>{
   button.title = colorNames[i]
   button.setAttribute('aria-label',colorNames[i])
   button.style.backgroundColor = '#'+color.toString(16).padStart(6,'0')
-  button.onclick = () => { draft[part.value]=i; preset.value=''; paint() }
+  button.onclick = () => { draft[part.value]=i; customLook=null; preset.value=''; paint() }
   $('#swatches').append(button)
 })
-for (const [key,items] of Object.entries(styles)) {
+for (const [key,items] of Object.entries(styleChoices)) {
   const select = $('#'+key)
   items.forEach((text,i)=>select.add(new Option(text,i)))
   select.onchange = () => {
     draft[key]=Number(select.value)
-    preset.value=''
+    customLook=null; preset.value=''
     turn=key==='pack' || (key==='hair' && draft.hair===5) ? 2.66 : .38
     paint()
   }
 }
-$('#turn').onclick = () => { turn+=Math.PI/2; paint() }
+function rotate (step) { turn+=step*Math.PI/2; paint() }
+$('#turn').onclick = () => rotate(1)
+editor.onrotate = rotate
 const party = $('#party')
 function usePlayer (p) {
   active = p.slot
@@ -139,12 +151,15 @@ function edit (add) {
   creating=add
   $('#edit-title').textContent = add ? 'New player' : 'Your explorer'
   draft=add ? {...appearance(),name:'',coat:(saved.coat+1)%colors.length} : {...saved}
+  if (document.body.classList.contains('tv')) $('#nickname').inputMode='none'
   $('#nickname').value = draft.name
-  preset.value=''
+  customLook=null; preset.value=''
   part.value='coat'
   $('#editor p').textContent = ''
   if ($('canvas')) $('#preview').append($('canvas'))
+  turn=.38
   editor.showModal()
+  if (document.body.matches('.pad-nav,.tv')) (add ? $('#nickname') : preset).focus()
   paint()
 }
 editor.onclose = () => {

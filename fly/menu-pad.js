@@ -4,6 +4,7 @@
   style.textContent = 'body.pad-nav :focus{outline:4px solid #ffda69!important;outline-offset:2px}.pad-keys{background:#172737;color:white;padding:18px}.pad-keys section{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.pad-keys button{padding:10px 4px}.pad-keys output{display:block;min-height:2em}'
   document.head.append(style)
   document.addEventListener('pointerdown', () => document.body.classList.remove('pad-nav'))
+  const X = 1<<2, Y = 1<<3, LB = 1<<4, RB = 1<<5, START = 1<<9
   function keyboard (input) {
     const dialog = document.createElement('dialog')
     dialog.className = 'pad-keys'
@@ -13,31 +14,50 @@
     const login = input.id === 'device-code'
     if (login) dialog.classList.add('code-keys')
     const keys = login ? [...'0123456789ABCDEF','⌫','Done'] : [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789','Space','-','⌫','Done']
+    function type (key) {
+      if (key === 'Done') {
+        input.value = value.textContent
+        input.dispatchEvent(new Event('input',{bubbles:true}))
+        dialog.close()
+      } else if (key === '⌫') value.textContent = value.textContent.slice(0,-1)
+      else if (value.textContent.length < (login ? 12 : input.maxLength)) value.textContent += key === 'Space' ? ' ' : key
+    }
     for (const key of keys) {
       const button = document.createElement('button')
       button.textContent = key
-      button.onclick = () => {
-        if (key === 'Done') {
-          input.value = value.textContent
-          input.dispatchEvent(new Event('input',{bubbles:true}))
-          dialog.close()
-        } else if (key === '⌫') value.textContent = value.textContent.slice(0,-1)
-        else if (value.textContent.length < (login ? 12 : input.maxLength)) value.textContent += key === 'Space' ? ' ' : key
-      }
+      button.onclick = () => type(key)
       dialog.querySelector('section').append(button)
+    }
+    if (input.id==='nickname') {
+      const help = document.createElement('small')
+      help.textContent = 'X Delete · Y Space · Start Done · B Cancel'
+      dialog.append(help)
+      dialog.classList.add('name-keys')
+      dialog.typeKey = type
     }
     dialog.onclose = () => dialog.remove()
     document.body.append(dialog)
     dialog.showModal()
   }
-  function navigate (step, confirm, back) {
+  function navigate (step, confirm, back, shortcuts) {
     if (window.guideInput) return window.guideInput(step,confirm,back)
     const dialog = document.querySelector('dialog.pad-keys[open]') || document.querySelector('dialog[open]')
     const root = dialog || document.querySelector('#join-error') || document
+    document.body.classList.add('pad-nav')
+    if (!back && shortcuts) {
+      if (dialog?.id==='editor') {
+        if (shortcuts & START) return dialog.querySelector('.primary').click()
+        if (shortcuts & (LB|RB)) return dialog.onrotate(shortcuts & LB ? -1 : 1)
+      } else if (dialog?.classList.contains('name-keys')) {
+        if (shortcuts & START) return dialog.typeKey('Done')
+        if (shortcuts & X) return dialog.typeKey('⌫')
+        if (shortcuts & Y) return dialog.typeKey('Space')
+      }
+      if (!step && !confirm) return
+    }
     const list = [...root.querySelectorAll('a[href],button,input,select')].filter(el =>
       !el.disabled && !el.closest('[inert]') && el.getClientRects().length)
     if (!list.length) return
-    document.body.classList.add('pad-nav')
     let el = document.activeElement
     if (!list.includes(el)) el = list.find(item => item.matches('.start .primary,.play')) || list[0]
     if (back) {
@@ -89,12 +109,13 @@
     const [x,y] = pad.axes
     const direction = down(12) || y < -.6 ? -8 : down(13) || y > .6 ? 8 :
       down(14) || x < -.6 ? -1 : down(15) || x > .6 ? 1 : 0
-    const buttons = Number(down(0)) + 2*Number(down(1)) + (viewer ? 4*Number(down(4))+8*Number(down(5)) : 0)
+    let buttons = 0
+    for (const i of [0,1,2,3,4,5,9]) if (down(i)) buttons |= 1 << i
     const tapped = buttons & ~held
-    if (tapped & 12) document.getElementById(tapped & 4 ? 'prev' : 'next').click()
+    if (viewer && tapped & (LB|RB)) document.getElementById(tapped & LB ? 'prev' : 'next').click()
     const step = previous !== direction || now >= repeat ? direction : 0
     if (step) repeat = now + (previous === direction ? 150 : 400)
-    if (step || (tapped & 3) || !connected) navigate(step, tapped & 1, tapped & 2)
+    if (step || tapped || !connected) navigate(step, tapped & 1, tapped & 2, tapped & ~3)
     previous = direction
     held = buttons
     connected = true
