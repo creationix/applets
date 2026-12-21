@@ -129,8 +129,10 @@
     }
     #palette:not([hidden]) {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 5px;
+      --cell: clamp(68px, 7vw, 94px);
+      width: min(94vw, 1240px, max(330px, calc(var(--items, 12) * (var(--cell) + 8px) + 36px)));
+      grid-template-columns: repeat(auto-fill, minmax(var(--cell), 1fr));
+      gap: 6px;
       position: absolute;
       bottom: calc(100% + 8px);
       left: 50%;
@@ -139,24 +141,35 @@
       background: #15232df7;
       border-radius: 14px;
       padding: 8px;
-      max-height: calc(100dvh - 125px);
+      max-height: calc(100vh - 100% - 92px);
+      max-height: calc(100dvh - 100% - 92px - env(safe-area-inset-bottom));
       overflow-y: auto;
       overscroll-behavior: contain;
     }
     #tools #palette button {
       min-width: 0;
-      width: clamp(60px, 17vw, 82px);
-      padding: 4px 0;
-      font-size: 12px;
+      width: 100%;
+      align-content: center;
+      min-height: 52px;
+      padding: 5px 2px;
+      font-size: clamp(12px, 1.15vw, 15px);
+      overflow-wrap: anywhere;
     }
     #tools #palette button[hidden] { display:none }
     .empty-slot { font-size:25px; line-height:32px; color:#aac8d8 }
-    .empty-pack { grid-column:1/-1; width:min(270px,72vw); padding:10px; color:white; line-height:1.45 }
+    .empty-pack { grid-column:1/-1; text-align:center; padding:10px; color:white; line-height:1.45 }
     #palette[data-slot]::before {
       content:attr(data-slot); grid-column:1/-1; position:sticky; top:-8px;
       z-index:2; background:#15232d; color:#ffdf7e; padding:5px; font: bold 14px system-ui;
     }
-    #palette { scroll-padding-top:36px }
+    #palette { scroll-padding:40px 0 6px; }
+    #tools #palette button:hover { background:#405665 }
+    #tools #palette button[aria-pressed=true] { border-color:#ffdf7e; background:#4a4435 }
+    @media(max-height:560px) {
+      #tools #palette button { padding:2px 1px; gap:2px }
+      #tools #palette .tile { width:26px; height:26px }
+      #palette .empty-slot { font-size:22px; line-height:26px }
+    }
     #pause :focus, #workbench button:focus { outline:3px solid #ffdf7e; outline-offset:2px }
     #tools #palette button.cursor { outline: 3px solid #9dfaff; }
     #tools #palette, #tools #palette * { touch-action: pan-y; }
@@ -398,7 +411,6 @@
     @media (max-width: 620px) {
       .playground #tools { display: grid; grid-template-columns: repeat(5, 1fr); }
       #tools > button { width: min(18vw, 68px); }
-      #palette:not([hidden]) { max-height: calc(100dvh - 160px); }
       #tools small { font-size: 10px; }
     }
 
@@ -446,7 +458,7 @@
     .touch #tools>button { width:clamp(44px,6vw,68px); min-width:0; padding:4px 1px; font-size:clamp(10px,1.3vw,13px); overflow:hidden }
     .touch #tools>button>span:last-child { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
     .touch #tools>button svg,.touch #tools>button .tile { width:clamp(24px,4vw,36px); height:clamp(24px,4vw,36px) }
-    .touch #tools #palette { bottom:calc(100% + 8px); top:auto; max-height:calc(100dvh - 155px) }
+
     @media(max-height:510px), (max-width:700px) {
       .stick { top:64% }
       .touch #tools>button { width:min(8vw,calc((100vw - 180px) / 9)); font-size:0; padding:3px 0 }
@@ -459,6 +471,7 @@
       #touch-controls #touch-pause { top:62px; left:auto; right:10px; transform:none }
       .touch.playground #tools { gap:2px; padding:3px; bottom:calc(68px + env(safe-area-inset-bottom)) }
       .touch #tools>button { width:9.6vw }
+      .touch #tools #palette { max-height:calc(100dvh - 100% - 145px - env(safe-area-inset-bottom)) }
     }
 
     #update {

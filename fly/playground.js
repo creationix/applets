@@ -62,6 +62,16 @@ export function controls (canvas, scene, drag) {
     button.classList.add('cursor')
     button.scrollIntoView({ block: 'nearest' })
   }
+  function moveCursor (step) {
+    const count = options().length
+    if (!count) return
+    const columns = getComputedStyle(palette).gridTemplateColumns.split(' ').length
+    if (Math.abs(step)===1 || count<=columns) return pointAtMaterial(cursor+Math.sign(step))
+    const row = Math.floor(cursor/columns)
+    const rows = Math.ceil(count/columns)
+    const next = (row+Math.sign(step)+rows)%rows
+    pointAtMaterial(Math.min(count-1,next*columns+cursor%columns))
+  }
   function showPalette (show, keepCursor = false) {
     if (!show && !palette.hidden) {
       // Clicking a hotbar slot can also close the pack or open another menu.
@@ -76,6 +86,7 @@ export function controls (canvas, scene, drag) {
       palette.dataset.slot = 'Slot ' + (active + 1) + ' / ' + slots.length + (padMode ? ' · LB/RB to switch' : '')
       if (!keepCursor) cursor = Math.max(0,options().indexOf(palette.children[slots[active].material]))
       if (padMode) pointAtMaterial(cursor)
+      else if (!keepCursor) palette.scrollTop = 0
       for (let i = 0; i < palette.children.length; i++) {
         palette.children[i].setAttribute('aria-pressed', String(i === slots[active].material))
       }
@@ -301,7 +312,17 @@ export function controls (canvas, scene, drag) {
       return
     }
     if (e.code === 'KeyE') return togglePack()
-    if (!palette.hidden) return
+    if (!palette.hidden) {
+      const step = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-4,ArrowDown:4}[e.code]
+      if (step) {
+        e.preventDefault()
+        moveCursor(step)
+      } else if (e.code==='Enter' && palette.querySelector('.cursor')) {
+        e.preventDefault()
+        options()[cursor]?.click()
+      }
+      return
+    }
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)
     if (digit) selectItem(Number(digit[1]) - 1)
     if (e.code === 'KeyQ') drop = true
@@ -463,7 +484,9 @@ export function controls (canvas, scene, drag) {
         palette.children[i].hidden = !available(item)
         badge(palette.children[i],item)
       }
-      empty.hidden = !!options().length
+      const count = options().length
+      empty.hidden = count>0
+      palette.style.setProperty('--items',count)
       if (!palette.hidden && padMode) {
         palette.querySelector('.cursor')?.classList.remove('cursor')
         pointAtMaterial(cursor)
@@ -484,7 +507,7 @@ export function controls (canvas, scene, drag) {
     }
     if (pad.inventory) togglePack()
     if (!palette.hidden) {
-      if (pad.navigate) pointAtMaterial(cursor + (options().length<5 ? Math.sign(pad.navigate) : pad.navigate))
+      if (pad.navigate) moveCursor(pad.navigate)
       if (pad.confirm) options()[cursor]?.click()
       if (pad.cancel) closePalette()
     }
