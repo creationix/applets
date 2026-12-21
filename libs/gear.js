@@ -24,7 +24,8 @@ export const choices = [...parts, ...recipes,
 ]
 const wood = new Set([blocks.oakLog, blocks.strippedOak, blocks.oakPlanks, blocks.bookshelf,
   blocks.craftingTable, blocks.barrel, blocks.spruce, blocks.cherry, blocks.parquet, blocks.stair, blocks.loom, blocks.musicBox].map(b => b.index))
-const stone = new Set([blocks.stone, blocks.stoneBrick, blocks.mossBrick, blocks.slateBrick, blocks.basalt, blocks.cobblestone, blocks.furnace, blocks.furnaceOn].map(b => b.index))
+const stone = new Set([blocks.stone, blocks.sandstone, blocks.limestone, blocks.shale, blocks.marble, blocks.granite, blocks.gabbro,
+  blocks.stoneBrick, blocks.mossBrick, blocks.slateBrick, blocks.basalt, blocks.cobblestone, blocks.furnace, blocks.furnaceOn].map(b => b.index))
 const baseResource = kind => wood.has(kind) ? 'wood' : stone.has(kind) ? 'stone' : null
 const resources = new Map(materials.map(({name,kind})=>[name,
   baseResource(kind) || (['Leaves','Fir','Hay'].includes(name) ? 'fiber' :

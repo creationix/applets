@@ -26,9 +26,9 @@ View in a WebXR capable browser (such as Oculus Browser) for an immersive view a
 ## Streaming worlds
 
 Open `/fly/?seed=meadow` or `/xr/?seed=meadow` to visit the same terrain.
-The default seed is `craft`. In Creative, double-tap Space to toggle flight. Hold Space to climb or Shift to descend.
+Play starts a random seed on first use. Continue reopens it and New world rolls another seed. The HUD shows the seed beneath the coordinates. In Creative, double-tap Space to toggle flight. Hold Space to climb or Shift to descend.
 
-The world extends horizontally and spans 80 layers from Y=−16 to Y=63.
+The world extends horizontally and spans 96 layers from Y=−32 to Y=63.
 A worker meshes the nonempty 16³ chunks with a one-block neighbor border and
 transfers the vertices to the renderer. Columns load nearest first within
 five columns of the camera. With sustained fast frames this expands to

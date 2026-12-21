@@ -1,3 +1,4 @@
+import { floorY } from '../libs/height.js'
 import assert from 'node:assert/strict'
 import { makeBlast } from '../libs/blast.js'
 import { makePlayer } from '../libs/player.js'
@@ -43,7 +44,7 @@ console.log('Safe jumps, water, flight and scaled landing impacts passed')
 const ground = { top:8, solid:(x,y,z)=>y<=ground.top, loaded:()=>true, edits:[] }
 const game = makeBlast(ground)
 const p = makePlayer(ground.solid,.5,9,.5)
-for (let i=0; i<7; i++) {
+for (let i=0; i<=(8-floorY)/4; i++) {
   game.mobs.stats.hearts=5
   p.move(.1,0,0,false,84)
   for (let frame=0;frame<65;frame++) {
@@ -51,11 +52,11 @@ for (let i=0; i<7; i++) {
     if (!landing) continue
     const before = ground.edits.length
     game.update(i*8000+frame*100,null,p.feet,p.eye,landing)
-    if (ground.edits.length>before) ground.top=Math.max(-16,ground.top-4)
+    if (ground.edits.length>before) ground.top=Math.max(floorY,ground.top-4)
   }
   assert.equal(game.mobs.stats.hearts,2)
   assert.equal(ground.edits.length,i+1)
-  assert.equal(ground.edits[i][1], Math.max(-15,8-i*4))
+  assert.equal(ground.edits[i][1], Math.max(floorY+1,8-i*4))
 }
 
 const dive = makePlayer((x,y)=>y<=8,.5,2057,.5)

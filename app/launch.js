@@ -1,7 +1,16 @@
+import { lastSeed } from '../libs/world-seed.js'
 import { detectVR, requestVR } from './device.js'
 import { setBusy, updateWhenIdle } from '../update.js'
 
 const $ = selector => document.querySelector(selector)
+function showWorld () {
+  const seed = lastSeed()
+  $('.start .primary').textContent = seed ? 'Continue · '+seed : 'Play now'
+  $('#new-world').hidden = !seed
+}
+window.addEventListener('pageshow',showWorld)
+window.addEventListener('storage',showWorld)
+showWorld()
 let immersive = false, entering = false
 setBusy(() => entering || !!$('dialog[open]'))
 document.addEventListener('close',updateWhenIdle,true)

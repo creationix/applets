@@ -24,6 +24,7 @@ canvas { display:block; width:100%; touch-action:pan-y }
 .welcome { flex:1; min-width:0 }
 .eyebrow { font-size:12px; color:#9ee8dc; font-weight:800; letter-spacing:1.4px; text-transform:uppercase }
 #name { margin:3px 0 12px; font-size:clamp(21px,4vw,30px); line-height:1.16; overflow-wrap:anywhere }
+.start a { overflow-wrap:anywhere }
 .start { display:grid; gap:12px; width:31% }
 .card { margin-top:16px }
 p,small,#notice,#version { color:#b4c6d6 }

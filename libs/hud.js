@@ -79,8 +79,8 @@ function paintGear (ctx, gear) {
 }
 
 // Top edges in the headset texture. Leave unused rows transparent.
-const xrRows = { air:166, reward:212, gems:318, notice:376, height:424 }
-export function makeCombatView (gl, game) {
+const xrRows = { air:204, reward:250, gems:356, notice:414, height:462 }
+export function makeCombatView (gl, game, seed) {
   const { program, uniforms } = createProgram(gl, vertex, fragment)
   const panel = gl.createTexture()
   const vao = gl.createVertexArray()
@@ -113,7 +113,7 @@ export function makeCombatView (gl, game) {
     if (key !== last) {
       last = key
       const badges = !dead && gear.equipped.size > 0 && !reward
-      const height = fixed ? xrRows.height : (dead ? 74 : 120) + (gear.selected ? 46 : 0) + (air >= 0 ? 46 : 0) +
+      const height = fixed ? xrRows.height : (dead ? 74 : 158) + (gear.selected ? 46 : 0) + (air >= 0 ? 46 : 0) +
         (reward ? 106 : badges ? 44 : 0) + (gems ? 58 : 0) + (notice ? 48 : 0)
       if (ctx.canvas.height !== height) ctx.canvas.height = height
       else ctx.clearRect(0,0,420,height)
@@ -137,15 +137,18 @@ export function makeCombatView (gl, game) {
         ctx.fillStyle = '#ffffff'
         ctx.fillText(String(stats.gems),357,36,96)
         ctx.fillStyle = '#102031'
-        ctx.fillRect(0,74,420,46)
+        ctx.fillRect(0,74,420,84)
         ctx.font = 'bold 32px monospace'
         ctx.fillStyle = '#d3e6f5'
         ctx.fillText('X '+bx,70,97,134)
         ctx.fillText('Z '+bz,350,97,134)
         ctx.fillStyle = '#ffe17c'
         ctx.fillText('Y '+by,210,97,134)
+        ctx.fillStyle = '#b3d1df'
+        ctx.font = 'bold 28px monospace'
+        ctx.fillText('Seed '+seed,210,138,400)
       }
-      let row = dead ? 74 : 120
+      let row = dead ? 74 : 158
       if (gear.selected) {
         ctx.fillStyle = '#142332'
         ctx.fillRect(0,row,420,46)

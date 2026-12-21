@@ -85,7 +85,13 @@ export const blocks = {
   violet: Array(6).fill(62),
   pink: Array(6).fill(63),
   stair: [44, 44, 51, 44, 44, 44],
-  ice: Array(6).fill(64)
+  ice: Array(6).fill(64),
+  sandstone: Array(6).fill(65),
+  limestone: Array(6).fill(66),
+  shale: Array(6).fill(67),
+  marble: Array(6).fill(68),
+  granite: Array(6).fill(69),
+  gabbro: Array(6).fill(70)
 }
 
 export const transLevel = {

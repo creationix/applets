@@ -19,7 +19,7 @@ function load (seed='craft', shared=false) {
   return {world, liquids, save}
 }
 const a = load()
-a.world.edits.push([0,8,0,2])
+a.world.edits.push([0,8,0,2],[-1,-28,-1,0,blocks.gabbro.index])
 a.save.flush()
 a.world.edits.push([-1,8,-1,0,blocks.barrel.index,12])
 a.liquids.pour(-2,10,-3,'water')
@@ -29,6 +29,7 @@ assert.equal(load('craft',true).world.saved.size,0)
 const b = load()
 assert.deepEqual(a.save.snapshot(),b.world.saved,'Hosting mid-game includes edits made since loading')
 assert.equal(b.world.saved.get('-1,-1').get(index(-1,8,-1)), ((blocks.barrel.index+1)<<5)|12)
+assert.equal(b.world.saved.get('-1,-1').get(index(-1,-28,-1)), ((blocks.gabbro.index+1)<<5)|24)
 assert.equal(b.world.saved.get('0,0').get(index(0,8,0)),0)
 b.liquids.columnReady(-1,-1)
 assert.ok(b.liquids.source(-2,10,-3))

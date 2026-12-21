@@ -94,6 +94,19 @@ extraTiles.push(tile((x,y,n) => {
   if (streak === 4 || (streak === 7 && x < 8)) return 0xd5fcff
   return shade(x===0 || y===15 ? 0x579ac9 : 0x82c4ec, n*.38)
 }))
+// Bedded sandstone, fossil limestone, shale, veined marble and two
+// coarse igneous rocks. Keep the grain aligned across tile edges.
+extraTiles.push(
+  tile((x,y,n) => shade(0xc78645,n*.5+((y+Math.round(1.4*Math.sin(x*Math.PI/8)))&3)*8)),
+  tile((x,y,n) => shade(n<3 ? 0x98896e : 0xc7b999,n*.65-(y%8===0 ? 19 : 0))),
+  tile((x,y,n) => shade(0x445468,n*.4+(y%4===0 ? -18 : y%4===1 ? 12 : 0))),
+  tile((x,y,n) => {
+    const line = (x+y+Math.round(2*Math.sin(y*Math.PI/4)+n/28))&15
+    return shade(line===0 ? 0x8696a3 : line<3 ? 0xb5c5ca : 0xd6dede,n*.5)
+  }),
+  tile((x,y,n) => shade(n<6 ? 0x563d41 : n>37 ? 0xc59581 : 0xa15f52,n)),
+  tile((x,y,n) => shade(n>39 ? 0x6c8279 : n<9 ? 0x142022 : 0x263737,n*.65))
+)
 const icons = new Map()
 export function tileIcon (layer) {
   if (!icons.has(layer)) {

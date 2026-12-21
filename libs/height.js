@@ -1,11 +1,15 @@
-// Keep the original Y=0..31 slots stable. The underground slice follows
-// the four upper slices in storage, so old builds retain their coordinates.
-export const floorY = -16
+// Append underground slices in descending order, keeping rows within
+// each slice bottom-up so existing saved block addresses stay stable.
+export const floorY = -32
 export const ceiling = 64
 export const layers = ceiling - floorY
 export const editable = y => y > floorY && y < ceiling
-export const index = (x,y,z) => (x&15) + (z&15)*16 + (y<0 ? y+layers : y)*256
-export const slotY = slot => (slot>>8) >= ceiling ? (slot>>8)-layers : slot>>8
+const row = y => y>=0 ? y : ceiling + ((-1-y)&~15) + (y&15)
+export const index = (x,y,z) => (x&15) + (z&15)*16 + row(y)*256
+export function slotY (slot) {
+  const r = slot>>8
+  return r<ceiling ? r : (r&15)-16-((r-ceiling)&~15)
+}
 export const maskSize = Math.ceil(layers/32)*256
 export const word = slot => (slot&255) + (slot>>13)*256
 export const bit = slot => 1 << ((slot>>8)&31)

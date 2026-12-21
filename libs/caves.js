@@ -1,3 +1,4 @@
+import { floorY } from './height.js'
 import { stairRotation } from './orientation.js'
 // A district fits exactly seven chunks per side. Build its branching paths
 // once, then sample the same floor and roof from either side of a chunk seam.
@@ -51,7 +52,7 @@ function plan (left,back,rand,suitable) {
     node.parent = parent
     parent.children++
     node.depth = parent.depth+1
-    node.y = parent===start ? -5 : Math.max(-13,Math.min(-6,parent.y+pick([-5,-3,-2,1,3,4])))
+    node.y = parent===start ? -5 : Math.max(floorY+3,Math.min(-6,parent.y+pick([-6,-5,-4,-2,1,3])))
     paths.push(node)
   }
   extend(start,first)
@@ -161,7 +162,7 @@ export function carve (x,z,cave,put,tile,lava) {
   if (!h) return
   const y = cave.floor[s], kind = cave.kind[s]
   for (let k=1;k<=h;k++) put(x,y+k,z,0)
-  put(x,y,z,kind===stair ? (tile.stair & ~31) | cave.uphill[s] : kind===crystal ? tile.crystal : kind===copper ? tile.copper : tile.basalt)
+  if (kind!==rock) put(x,y,z,kind===stair ? (tile.stair & ~31) | cave.uphill[s] : kind===crystal ? tile.crystal : kind===copper ? tile.copper : tile.basalt)
   if (kind===lavaPit && lava) {
     // Recess lava beneath the dry path through the chamber.
     put(x,y,z,0)

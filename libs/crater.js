@@ -5,7 +5,9 @@ export const blastRadius = 4
 
 const cracked = new Map([
   [blocks.grass.index,blocks.dirt.index],
-  [blocks.stone.index,blocks.cobblestone.index],
+  [blocks.sandstone.index,blocks.sand.index],
+  ...[blocks.stone,blocks.limestone,blocks.shale,blocks.marble,blocks.granite,blocks.gabbro]
+    .map(b=>[b.index,blocks.cobblestone.index]),
   [blocks.stoneBrick.index,blocks.cobblestone.index],
   [blocks.slateBrick.index,blocks.cobblestone.index],
   [blocks.basalt.index,blocks.stone.index]

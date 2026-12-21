@@ -1,3 +1,4 @@
+import { geology } from './geology.js'
 import { stairRotation } from './orientation.js'
 import { cavePlanner, carve } from './caves.js'
 import { seededRandom, simplex2 } from './noise.js'
@@ -59,6 +60,7 @@ export default function terrain (seed) {
     return result
   }
 
+  const strata = geology(tile,dx,dz)
   const cavesNear = cavePlanner(random,(x,z) => {
     const site = landmark(x,z)
     if (Math.max(Math.abs(x-site.x),Math.abs(z-site.z)) < (site.type>=3 ? 24 : 11)) return false
@@ -119,7 +121,6 @@ export default function terrain (seed) {
 
   function generate (cx, cz, water, flowers, lava) {
     const data = new Uint16Array(layers*256)
-    data.fill(stone,ceiling*256)
     const left = cx * 16
     const back = cz * 16
     const caves = cavesNear(left,back)
@@ -132,6 +133,7 @@ export default function terrain (seed) {
     }
     for (let z = back; z < back + 16; z++) {
       for (let x = left; x < left + 16; x++) {
+        strata(data,x,z)
         const site = landmark(x, z)
         let h = bank(height(x,z),x,z,caves)
         let depth = 0, beach = false

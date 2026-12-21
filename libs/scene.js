@@ -1,3 +1,4 @@
+import { worldSeed } from './world-seed.js'
 import { identity } from './profile.js'
 import { showJoinError } from './room-code.js'
 import { resumeCharacter } from './character-save.js'
@@ -26,7 +27,7 @@ export default async function makeScene (gl, observer) {
   const params = new URLSearchParams(location.search)
   const hour = Number(params.get('hour') ?? 8)
   let day = makeDay(hour >= 0 && hour < 24 ? hour : 8)
-  const seed = params.get('seed') || 'craft'
+  let seed = observer?.seed ?? worldSeed(params)
   let coop = observer
   if (!observer && params.has('coop')) {
     try {
@@ -37,7 +38,8 @@ export default async function makeScene (gl, observer) {
       return null
     }
   }
-  const world = await makeWorld(gl, coop?.seed || seed)
+  seed = coop?.seed ?? seed
+  const world = await makeWorld(gl, seed)
   const audio = !observer ? effects() : null
   const blast = makeBlast(world, audio?.play)
   let state, warned = false
@@ -69,7 +71,7 @@ export default async function makeScene (gl, observer) {
     blast.look = look
     const role = owner && coop && !coop.hosting ? 'guest' : coop?.role || 'solo'
     const playerKey = saveOwner ? [saveOwner,slot] : slot>1 ? ['guest',slot] : []
-    const suffix = JSON.stringify([coop?.seed || seed,role,...playerKey])
+    const suffix = JSON.stringify([seed,role,...playerKey])
     const key = 'craft.pack.1.' + suffix
     let remote
     if (owner && coop && !coop.hosting) {
@@ -116,7 +118,7 @@ export default async function makeScene (gl, observer) {
     }
   }
   const view = makeBlastView(gl, blast, world.blocks)
-  const combat = !observer ? makeCombatView(gl, blast) : null
+  const combat = !observer ? makeCombatView(gl, blast, seed) : null
   const mobs = makeMobView(gl, blast)
   const liquids = makeLiquidView(gl, blast, world)
   const feedback = !observer && makeFeedback(gl, blast)
