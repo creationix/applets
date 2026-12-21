@@ -26,9 +26,12 @@ export function makeGear (stats, sound) {
   const names = new Map(materials.map(m=>[m.name,m]))
   const resource = kind => wood.has(kind) ? 'wood' : stone.has(kind) ? 'stone' : null
   let write
+  function snapshot () {
+    return {survival:gear.survival, items:[...inventory], gems:stats.gems, equipped:[...equipped], durability:{...durability}}
+  }
   function save () {
     gear.version++
-    write?.({survival:gear.survival, items:[...inventory], gems:stats.gems, equipped:[...equipped], durability:{...durability}})
+    write?.(snapshot())
   }
   function bind (data, persist) {
     if (data) {
@@ -108,7 +111,7 @@ export function makeGear (stats, sound) {
     save()
   }
   const gear = { hold, wear, durability, equipped, stats, message: '', until: 0, ready: 0, open: false, cursor: 0,
-    exchange, notice, survival:true, version:0, bind, count, collect, take, toggleMode, reset, mine, craft, loot, status, block, gem }
+    exchange, notice, survival:true, version:0, bind, snapshot, count, collect, take, toggleMode, reset, mine, craft, loot, status, block, gem }
   function reset () {
     equipped.clear()
     hold()

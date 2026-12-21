@@ -1,4 +1,5 @@
 import { advertise, appearance } from './profile.js'
+import { worldId } from './character-save.js'
 import { roomCode } from './room-code.js'
 import { maxCharges, craterRadius } from './blast.js'
 import { materials } from './materials.js'
@@ -47,10 +48,11 @@ async function guestSlot (seed, seat) {
 }
 
 // The game code grants editing rights. Nearby discovery lists a separate read-only feed.
-export async function connect (code, seed, observer) {
+export async function connect (code, seed, observer, shared = true) {
   const { create, join } = await import('/_revision/room.js')
   const hosting = !observer && code === 'new'
   const info = { type: 'craft-build', game:'Playground', follow:true, seed, test: new URLSearchParams(location.search).has('roomtest') }
+  if (hosting) info.world = worldId(seed,shared)
   const room = observer?.room ?? (hosting ? await create({ info }) : await join(roomCode(code)))
   if (hosting) room.setInfo({ ...info, host: room.id })
   if ((!observer && room.info?.type !== info.type) || typeof room.info.seed !== 'string' ||

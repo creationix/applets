@@ -9,6 +9,7 @@ export function roomCode (value) {
 
 export function roomError (reason) {
   switch (reason) {
+    case 'checkpoint': return 'Could not load this character. Reconnect and try again to keep your progress.'
     case 'bad-code': return 'Check the letters and numbers in the code.'
     case 'no-room': return 'No live room has that code. Ask the host for the current code.'
     case 'left': return 'The host has left. Ask them to start a new room.'

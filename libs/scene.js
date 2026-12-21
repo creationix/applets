@@ -1,5 +1,6 @@
 import { identity } from './profile.js'
 import { showJoinError } from './room-code.js'
+import { resumeCharacter } from './character-save.js'
 import { checkpoint } from './checkpoint.js'
 import { buildSave } from './build-save.js'
 import { makeDay } from './day.js'
@@ -44,6 +45,15 @@ export default async function makeScene (gl, observer) {
   const audio = playground && !observer ? effects() : null
   const blast = playground && makeBlast(world, audio?.play)
   let state, warned = false
+  let notice
+  function syncNotice (message) {
+    if (!message) return notice?.remove()
+    notice ??= document.createElement('div')
+    notice.setAttribute('role','status')
+    notice.style.cssText='position:fixed;bottom:20%;left:50%;transform:translateX(-50%);z-index:150;background:#712;color:white;padding:8px'
+    notice.textContent=message
+    document.body.append(notice)
+  }
   function saveFailed () {
     if (warned) return
     warned = true
@@ -64,12 +74,27 @@ export default async function makeScene (gl, observer) {
     const role = owner && coop && !coop.hosting ? 'guest' : coop?.role || 'solo'
     const suffix = JSON.stringify(saveOwner ? [coop?.seed || seed,role,saveOwner,slot] : [coop?.seed || seed,role])
     const key = 'craft.pack.1.' + suffix
+    let remote
+    if (owner && coop && !coop.hosting) {
+      try {
+        const { info, code } = coop.room
+        remote = await resumeCharacter(owner,slot,info.world || 'session:'+code+':'+info.host,syncNotice)
+      } catch {
+        coop.close()
+        world.dispose()
+        sky.dispose()
+        audio?.dispose()
+        showJoinError({reason:'checkpoint'},params.get('coop'))
+        return null
+      }
+    }
     try {
-      state = checkpoint(localStorage,'craft.player.1.'+suffix,blast,saveFailed)
+      state = checkpoint(remote ? null : localStorage,'craft.player.1.'+suffix,blast,saveFailed,remote)
       if (!params.has('hour') && Number.isFinite(state.resume?.hour)) day = makeDay(state.resume.hour)
     } catch { saveFailed() }
     try {
-      blast.gear.bind(JSON.parse(localStorage.getItem(key)), data => {
+      if (remote) blast.gear.bind(remote.saved?.pack)
+      else blast.gear.bind(JSON.parse(localStorage.getItem(key)), data => {
         try { localStorage.setItem(key,JSON.stringify(data)) }
         catch { saveFailed() }
       })
@@ -83,7 +108,7 @@ export default async function makeScene (gl, observer) {
   async function host () {
     if (coop) return coop
     const { connect } = await import('./coop.js')
-    const session = await connect('new',seed)
+    const session = await connect('new',seed,null,false)
     if (disposed) { session.close(); return }
     try {
       session.attach(world,blast,world.saved ?? world.save?.snapshot())

@@ -139,7 +139,12 @@ automatically in this browser for each seed, shared between Fly and XR.
 Rebuild erases this seed's solo save. Clearing site data removes local builds.
 The game saves your position, velocity, flight, view, hotbar, health, burn
 and breath timers, time of day, mode, collected blocks, gems and equipped
-gear. Loose drops, lit or placed TNT, world flames and creatures are temporary.
+gear. When a signed-in or paired player joins someone else's Playground,
+Craft saves their character and inventory together on Revision every 1.5
+seconds when changed, and on leaving. Choose the same player and join that
+host's world to resume on another device. Only the most recent session can
+save that character in that world. The host's builds stay on the host device.
+Loose drops, lit or placed TNT, world flames and creatures are temporary.
 
 Scroll the mouse wheel to cycle through all nine hotbar items.
 Keys 1–8 select configurable slots. Key 9 selects Fire. In Survival these start empty. Open
@@ -340,7 +345,7 @@ hosted Playground offers Play, VR and Watch. Other game modes and a
 guest’s own perspective offer Watch only. The game list refreshes every
 five seconds and entries expire after a minute without a heartbeat.
 Revision stores device registrations, profiles, friendships, temporary invitations and active
-room listings. Builds and inventories remain in browser storage.
+room listings and multiplayer character saves. Solo and host saves stay in browser storage.
 Preview and production have separate sign-ins and databases.
 
 ## Watching and building together
