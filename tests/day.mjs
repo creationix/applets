@@ -35,7 +35,7 @@ for (let x = -1; x <= 2; x++) for (let z = -1; z <= 2; z++) {
   }
   columns.set([x,z].join(),{ occupancy,kinds,pond })
 }
-assert.equal(benches,10)
+assert.equal(benches,generate.sites(0,0).filter(s=>s.village).length)
 const world = {
   columns, edits: [], loaded: (x,z)=>columns.has([x>>4,z>>4].join()),
   solid: (x,y,z)=>!!columns.get([x>>4,z>>4].join())?.kinds[index(x,y,z)]

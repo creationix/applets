@@ -48,7 +48,7 @@ shadows off. XR defaults to low when enabled. Try `&shadows=off`,
 
 The seed shapes the forests, open plains, flower meadows and mountain
 ridges. The starter village has a patch of dense woods to the west, a
-flower meadow to the south and a snow-capped ridge to the northwest.
+flower meadow to the south and a rocky ridge to the northwest.
 Flowers are decorative and do not block movement. Snow, basalt, sand,
 fir foliage and crystal blocks are also in the building palette.
 
@@ -59,19 +59,19 @@ lava. Explore far branches for gold-trimmed chests. Each yields copper
 and a gem in Survival and stays empty until a rebuild or new world.
 
 Forests, meadows and mountain ranges grow broader beyond the village.
-On seed `craft`, look for giant firs near (−118, −10) and a high snowy
-ridge near (−152, −152). Large landmarks are at least 256 blocks apart. Head east to the castle
-gate (382, 8) or south to the copper-domed library (8, 377). Walk into the wooden Step blocks inside each tower to follow its
+On seed `craft`, look for giant firs near (−198, 130) and a high snowy
+ridge near (−152, −152). Large landmarks are at least 210 blocks apart. Head east to the castle
+gate (361, 26) or south to the copper-domed library (21, 366). Walk into the wooden Step blocks inside each tower to follow its
 spiral to the rooftop chest. Watchtowers and castle turrets have TNT on
 the roof. Some cottages store it inside. The library treasure is at the far
 end of the blue carpet. Step blocks also work in your own Playground builds.
 
 Some cottages outside the village give way to local buildings with treasure.
-On seed `craft` visit the windmill at (−49, 9), the copper observatory at
-(74, −51) or the raised forest lodge at (1, −125). Look for the entrance
+On seed `craft` visit the windmill at (127, 21), the copper observatory at
+(102, −41) or the raised forest lodge at (−109, 5). Look for the entrance
 on the downhill side.
 
-For the rare target tower fly west to X=−376, Z=8. Its roof is at Y=58.
+For the rare target tower fly west to X=−368, Z=25. Its roof is at Y=58.
 Hover over the gold center with your feet at Y=91 or higher and double-tap
 Jump to stop flying. A direct hit from 32 blocks reaches the first fuse.
 The charges are five blocks apart so the chain travels down the tower.

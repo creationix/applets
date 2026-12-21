@@ -5,7 +5,7 @@ import { makeBlast } from '../libs/blast.js'
 import { makePlayer } from '../libs/player.js'
 
 const seed='craft', generate=terrain(seed)
-const x=-376,z=8, y=58
+const x=-368,z=25, y=58
 const map=new Map()
 function at (a,b,c) {
   const key=[a>>4,c>>4].join()

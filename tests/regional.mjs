@@ -15,7 +15,7 @@ function kind (x,y,z) {
 const solid = (x,y,z)=>kind(x,y,z)>=0
 solid.step = (x,y,z)=>kind(x,y,z)===blocks.stair.index
 const turns = new Set()
-for (const [x,z,build] of [[-49,9,mill],[74,-51,observatory],[1,-125,lodge],[-108,-44,observatory]]) {
+for (const [x,z,build] of [[127,21,mill],[-36,66,observatory],[-109,5,lodge],[102,-41,observatory]]) {
   const site = generate.site(x,z)
   assert.equal(site.build,build)
   const {y,turn} = site
@@ -37,3 +37,26 @@ for (const [id,data] of [...columns].reverse()) {
   assert.deepEqual(again(...id.split(',').map(Number),[],[],[]),data)
 }
 console.log('Regional entrances, stairs, rewards and reverse streaming order passed')
+
+for (const seed of ['craft','honey','cinder','marigold']) {
+  const gen=terrain(seed), lots=[], counts=new Set(), crates=[]
+  for (let i=-5;i<=5;i++) for (let j=-5;j<=5;j++) {
+    const group=gen.sites(i,j)
+    if (i || j) counts.add(group.length)
+    lots.push(...group)
+    gen.powder(i,j,(x,y,z)=>crates.push([x,y,z]))
+  }
+  assert.ok(counts.has(0) && Math.max(...counts)>=3)
+  for (const s of lots) {
+    const r=s.type>=3 ? 18 : s.build ? 7 : 6
+    for (const a of [-r,r]) for (const b of [-r,r]) {
+      assert.deepEqual(gen.site(s.x+a,s.z+b),s,seed+' clipped lot '+[s.x,s.z])
+    }
+  }
+  for (const [x,y,z] of crates) {
+    const data=gen(x>>4,z>>4,[],[],[])
+    assert.equal(data[index(x,y,z)],0,seed+' blocked crate '+[x,y,z])
+    assert.ok(data[index(x,y-1,z)] || crates.some(([a,b,c])=>a===x && b===y-1 && c===z),
+      seed+' unsupported crate '+[x,y,z])
+  }
+}

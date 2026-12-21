@@ -1,9 +1,9 @@
 import { cavePlanner, carve } from './caves.js'
-import { seededRandom } from './noise.js'
+import { seededRandom, simplex2 } from './noise.js'
 import { index, floorY, ceiling, layers } from './height.js'
 import { blocks } from './blocks.js'
 import { tower, keep, library, targetTower, targetHeight } from './landmarks.js'
-import { mill, lodge, observatory } from './regional.js'
+import { settlements } from './settlements.js'
 import { landscape } from './landscape.js'
 
 const tile = {}
@@ -18,21 +18,9 @@ export default function terrain (seed) {
   const dz = random(0, 0, 91) * 10000
   const { ridge, woodland, flower, bank } = landscape(random,dx,dz)
 
-  // Doors face the meadow. Generate the lots in world coordinates so
-  // a roof or porch can span two columns regardless of streaming order.
-  const lots = [
-    [8,8,0], [-6,8,1], [-6,22,1], [28,7,3], [30,20,3],
-    [29,33,2], [15,34,2], [1,34,2], [7,-6,0], [21,-6,0]
-  ].map(([x,z,turn], i) => ({
-    x, z, turn, y: 8, type: 0, village: true,
-    variant: i ? 1 + Math.floor(random(x,z,92)*3) : 0
-  }))
-
-  // Keep clearings away from district edges. Adjacent columns can reconstruct
-  // the same landmark and clip it to their bounds in any generation order.
   function grand (i,j) {
     // One large landmark per 6×6 districts, with a one-district jitter.
-    // Even neighboring regions leave at least 256 blocks between centers.
+    // Even neighboring regions leave at least 210 blocks between centers.
     const a = Math.round(i/6), b = Math.round(j/6)
     if (!a && !b) return
     if (a===-1 && !b) return i===-6 && !j ? 5 : undefined
@@ -43,68 +31,10 @@ export default function terrain (seed) {
     if (random(a,b,309)<.16) return 5
     return random(a,b,302)<.5 ? 3 : 4
   }
-  // A small direct-mapped cache avoids resampling the biome and slope for
-  // every voxel column. Coordinates, not generation order, decide each site.
-  const sites = new Array(16)
-  function district (i,j) {
-    const slot = (i&3) + (j&3)*4
-    const known = sites[slot]
-    if (known?.i===i && known.j===j) return known
-    const x = 8 + i * 64 + Math.floor(random(i, j, 1) * 25) - 12
-    const z = 8 + j * 64 + Math.floor(random(i, j, 2) * 25) - 12
-    const elevation = Math.round(ridge(x,z))
-    const y = Math.min(38,elevation)
-    const type = random(i,j,3)<.12 ? 1 : random(i,j,305)<.65 ? 0 : 2
-    const site = { i,j,x,y,z,type,turn:0 }
-    sites[slot] = site
-    if (type!==0 || random(i,j,310)<.25 || Math.hypot(x-12,z-15)<52) return site
-    const woods = woodland(x,z)
-    if (y>=19) {
-      site.build = observatory
-      site.y = Math.min(49,elevation)
-    } else if (woods>.28) site.build = lodge
-    else if (woods<-.08 && random(i,j,311)<.62) site.build = mill
-    if (site.build) {
-      const slopes = [ridge(x,z+10),ridge(x+10,z),ridge(x,z-10),ridge(x-10,z)]
-      site.turn = slopes.indexOf(Math.min(...slopes))
-    }
-    return site
-  }
-  function landmark (x, z) {
-    const i = Math.round((x - 8) / 64)
-    const j = Math.round((z - 8) / 64)
-    const type = grand(i,j)
-    if (type) return { x:8+i*64, z:8+j*64, y:8, type, turn:type===3 ? 3 : 2 }
-    if (x >= -22 && x <= 46 && z >= -22 && z <= 50) {
-      let closest, best = Infinity
-      for (const lot of lots) {
-        const d = (lot.x-x)**2 + (lot.z-z)**2
-        if (d < best) {
-          best = d
-          closest = lot
-        }
-      }
-      if (best <= 16*16 || (!i && !j)) return closest
-    }
-    return district(i,j)
-  }
+  const { sites,landmark,lane,height } = settlements(random,ridge,woodland,grand,pondsNear)
+  generate.sites = sites
 
-  function height (x, z, site) {
-    // Extend the starting meadow toward the Fly camera, even on steep seeds.
-    let distance = Math.hypot(x - site.x, z - site.z)
-    if (site.type>=3) {
-      const d = Math.max(Math.abs(x-site.x),Math.abs(z-site.z))
-      distance = 7 + (d-18)*1.2
-    }
-    if (site.village) {
-      distance = Math.min(distance, Math.hypot(x - 15, z - 19)*.5)
-      if (distance <= 7) return 8
-    }
-    const t = Math.max(0, Math.min(1, (distance - 7) / 12))
-    return Math.round(site.y + (ridge(x, z) - site.y) * t * t * (3 - 2 * t))
-  }
-
-  // Each district has a basin on the opposite side from its landmark.
+  // Reserve ponds before choosing dry building sites.
   // Pad the banks so a spring cannot immediately flood the valley below.
   function pondsNear (left, back) {
     const result = []
@@ -121,6 +51,8 @@ export default function terrain (seed) {
       const x = i*64 + 8 + (random(i,j,1) < .5 ? 19 : -19)
       const z = j*64 + 8 + (random(i,j,2) < .5 ? 19 : -19)
       if (x >= -22 && x <= 47 && z >= -22 && z <= 52) continue
+      const a = i+(x>i*64+8 ? 1 : -1), b = j+(z>j*64+8 ? 1 : -1)
+      if (grand(a,j) || grand(i,b) || grand(a,b)) continue
       add(x,z,Math.max(5,Math.round(ridge(x,z))),3.1 + random(i,j,81)*1.3)
     }
     return result
@@ -129,15 +61,17 @@ export default function terrain (seed) {
   const cavesNear = cavePlanner(random,(x,z) => {
     const site = landmark(x,z)
     if (Math.max(Math.abs(x-site.x),Math.abs(z-site.z)) < (site.type>=3 ? 24 : 11)) return false
-    return height(x,z,site)<=15 && !pondsNear(x,z).some(p => Math.hypot(x-p.x,z-p.z)<13)
+    return height(x,z)<=15 && !pondsNear(x,z).some(p => Math.hypot(x-p.x,z-p.z)<13)
   })
   generate.site = landmark
   // Crates are entities. The host can stream them for a distant guest
   // without generating or meshing the guest's terrain.
   generate.powder = (i,j,add) => {
-    const site = landmark(8+64*i,8+64*j)
+    for (const site of sites(i,j)) stock(site,add)
+  }
+  function stock (site,add) {
     const {x,y,z,type} = site
-    if (!i && !j) {
+    if (site.village && x===8 && z===8) {
       // Approach and two stacks on either side of the starter cottage aisle.
       add(x,y+1,z+7)
       add(x,y+1,z+4)
@@ -164,16 +98,23 @@ export default function terrain (seed) {
         for (const a of [-3,3]) add(x-end*10,top,z+side*(14+a))
       }
     } else if (type===1) {
-      for (const a of [-3,3]) {
-        add(x+a,y+12,z)
-        add(x+a,y+12,z+1)
+      for (const a of [-3,3]) for (const b of [0,1]) {
+        add(x+[a,b,-a,-b][site.turn],y+12,z+[b,-a,-b,a][site.turn])
       }
-    } else if (type===0 && !site.village && random(i,j,310)<.25) {
-      add(x-2,y+1,z+1)
-      add(x-2,y+2,z+1)
+    } else if (site.powder) {
+      const a = x+[-2,1,2,-1][site.turn], b = z+[1,2,-1,-2][site.turn]
+      add(a,y+1,b)
+      add(a,y+2,b)
     }
   }
   return generate
+
+  function dominant (x,z,rank,r) {
+    for (let a=-r;a<=r;a++) for (let b=-r;b<=r;b++) {
+      if (a*a+b*b<=r*r && random(x+a,z+b,5)<rank) return false
+    }
+    return true
+  }
 
   function generate (cx, cz, water, flowers, lava) {
     const data = new Uint16Array(layers*256)
@@ -191,7 +132,7 @@ export default function terrain (seed) {
     for (let z = back; z < back + 16; z++) {
       for (let x = left; x < left + 16; x++) {
         const site = landmark(x, z)
-        let h = bank(height(x, z, site),x,z,caves)
+        let h = bank(height(x,z),x,z,caves)
         let depth = 0, beach = false
         for (const pond of ponds) {
           const distance = Math.hypot((x-pond.x)*pond.stretch,z-pond.z)
@@ -205,10 +146,8 @@ export default function terrain (seed) {
         const a = x - site.x, b = z - site.z
         const u = site.turn === 1 ? -b : site.turn === 2 ? -a : site.turn === 3 ? b : a
         const v = site.turn === 1 ? a : site.turn === 2 ? -b : site.turn === 3 ? -a : b
-        const lane = site.village && ((Math.abs(z-15) <= 1 && x >= -2 && x <= 25) ||
-          (Math.abs(x-16) <= 1 && z >= 0 && z <= 30) ||
-          (Math.abs(z-27) <= 1 && x >= 1 && x <= 29))
-        const path = lane || (site.type === 0 && v >= 3 && v < 14 && Math.abs(u - Math.round(Math.sin((v - 3) / 3))) <= 1)
+        const path = lane(x,z) || (!site.village && site.type===0 && v>=3 && v<14 &&
+          Math.abs(u-Math.round(Math.sin((v-3)/3)))<=1)
         const alpine = h >= 18 && !beach && !path
         const surface = beach ? tile.sand : path ? dirt : h >= 24 ? tile.snow : alpine ? stone : grass
         for (let y = 0; y <= h; y++) {
@@ -232,26 +171,28 @@ export default function terrain (seed) {
         }
       }
     }
-    // Include tree centers just beyond the boundary for overhanging branches.
-    for (let i = cx * 4 - 2; i <= cx * 4 + 5; i++) {
-      for (let j = cz * 4 - 2; j <= cz * 4 + 5; j++) {
-        const x = i * 4 + 1 + Math.floor(random(i, j, 5) * 2)
-        const z = j * 4 + 1 + Math.floor(random(i, j, 6) * 2)
+    // Local minima of a seeded field give trees breathing room without
+    // lining trunks up in cells. Include crowns rooted in adjacent chunks.
+    for (let x=left-6;x<=left+21;x++) {
+      for (let z=back-6;z<=back+21;z++) {
+        const rank = random(x,z,5)
+        if (rank>.14) continue
         const density = woodland(x,z)
-        const giants = density>.53 && Math.hypot(x-12,z-15)>56
-        const giant = giants && i%3===0 && j%3===0
-        if (!giant && (x<left-2 || x>left+17 || z<back-2 || z>back+17)) continue
-        if (!giant && random(i,j,4) > (giants ? .09 : density > .28 ? .92 : density > -.12 ? .16 : .008)) continue
+        const patch = simplex2((x+dx)/21,(z+dz)/21)
+        const cover = density+.32*patch+.12*simplex2((x+dx)/8,(z+dz)/8)
+        const giant = density>.48 && rank<.012 && Math.hypot(x-12,z-15)>56 && dominant(x,z,rank,8)
+        if (!giant && (x<left-2 || x>left+17 || z<back-2 || z>back+17 ||
+          rank>Math.max(.00035,.115*(cover+.09)) || !dominant(x,z,rank,2))) continue
         if (caves && Math.hypot(x-caves.x,z-caves.z)<10) continue
-        const site = landmark(x, z)
-        if (site.type>=3 && Math.max(Math.abs(x-site.x),Math.abs(z-site.z))<=20) continue
-        if (Math.hypot(x - 15, z - 22) < 10) continue
-        if (ponds.some(p => Math.hypot(x-p.x,z-p.z) < 10)) continue
-        if (Math.hypot(x - site.x, z - site.z) < (site.build ? 14 : 12) || (Math.abs(x - site.x) < 5 && z > site.z && z < site.z + 18)) continue
-        const h = bank(height(x, z, site),x,z,caves)
+        const site = landmark(x,z)
+        const gap = site.type>=3 ? 21 : site.build ? 11 : 9
+        if (Math.max(Math.abs(x-site.x),Math.abs(z-site.z))<gap+(giant?4:0)) continue
+        if (Math.hypot(x-15,z-22)<10 || lane(x,z)) continue
+        if (ponds.some(p => Math.hypot(x-p.x,z-p.z)<10)) continue
+        const h = bank(height(x,z),x,z,caves)
         if (h >= 18) continue
         if (giant) {
-          const top = h+28+Math.floor(random(i,j,94)*12)
+          const top = h+28+Math.floor(random(x,z,94)*12)
           for (let y=h-2;y<=top;y++) {
             const d = top-y
             const crown = y<h+10 ? 0 : Math.min(6,Math.ceil(d/3)) - (d%4===0 ? 1 : 0)
@@ -259,7 +200,7 @@ export default function terrain (seed) {
             const radius = Math.max(trunk,crown)
             for (let a=-radius;a<=radius;a++) for (let b=-radius;b<=radius;b++) {
               const r = a*a+b*b
-              if (r>radius*radius || (y<=h && data[index(x+a,y,z+b)])) continue
+              if (r>radius*radius || (r>9 && r>(radius-1)**2 && random(x+a,z+b,600+y)<.28) || (y<=h && data[index(x+a,y,z+b)])) continue
               if (d>1 && (r<=trunk*trunk || (d%4===3 && (!a || !b) && r<crown*crown))) {
                 put(x+a,y,z+b,oakLog)
               } else if (!data[index(x+a,y,z+b)]) put(x+a,y,z+b,tile.fir)
@@ -267,14 +208,14 @@ export default function terrain (seed) {
           }
           continue
         }
-        const fir = density > .28 && random(i,j,85) < .62
-        const top = h + (density > .28 ? 7 : 5) + Math.floor(random(i, j, 7) * 4)
+        const fir = density > .28 && random(x,z,85) < .62
+        const top = h + (density > .28 ? 7 : 5) + Math.floor(random(x,z,7) * 5)
         for (let y = h + 1; y <= top; y++) {
           const r = y < h+3 ? -1 : y === top ? 0 : y >= top-2 ? 1 :
             fir ? 2-(top-y)%2 : y === h+4 ? 1 : 2
           for (let a = -r; a <= r; a++) {
             for (let b = -r; b <= r; b++) {
-              if (a*a + b*b <= r*r + 1 && !data[index(x+a,y,z+b)]) put(x+a,y,z+b,fir ? tile.fir : leaves)
+              if (a*a + b*b <= r*r + 1 && (a*a+b*b<4 || random(x+a,z+b,600+y)>.25) && !data[index(x+a,y,z+b)]) put(x+a,y,z+b,fir ? tile.fir : leaves)
             }
           }
           if (y < top) put(x, y, z, oakLog)
@@ -332,7 +273,7 @@ function cottage (u, v, stack, variant = 0) {
     if (a === 2 && v === 5) for (let y = 1; y <= 3; y++) stack(y, oakLog)
   }
   if (u === 3 && v === -2) for (let y = 2; y <= 9; y++) stack(y, cobblestone)
-  if (u === -4 && v === 5 || u === -3 && v === 4) stack(1, pumpkin)
+  if (u === -4 && v === 5 || u === -3 && v === 5) stack(1, pumpkin)
 }
 
 function arch (u, v, stack) {

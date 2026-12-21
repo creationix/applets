@@ -7,9 +7,9 @@ import terrain from '../libs/chunk-data.js'
 const generate = terrain('craft')
 const mountain = generate(-10,-10,[],[],[])
 assert.ok(mountain.subarray(48*256,64*256).some(b=>b>>5===blocks.snow.index+1))
-const forest = generate(-8,-1,[],[],[])
-assert.deepEqual(forest,generate(-8,-1,[],[],[]))
-for (let y=20;y<=46;y++) assert.equal(forest[index(-118,y,-10)]>>5,blocks.oakLog.index+1)
+const forest = generate(-13,8,[],[],[])
+assert.deepEqual(forest,generate(-13,8,[],[],[]))
+for (let y=15;y<=40;y++) assert.equal(forest[index(-198,y,130)]>>5,blocks.oakLog.index+1)
 
 const edits = new Map()
 const mesh = fill => {
