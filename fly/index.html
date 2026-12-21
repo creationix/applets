@@ -416,11 +416,15 @@
     .stick.held { opacity:.68 }
     .stick.held i { color:transparent; background:#c7edf0a6 }
     .stick.fast i { background:#ffcd62cf }
-    #touch-actions { position:absolute; inset:auto max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); display:flex; flex-direction:row-reverse; justify-content:space-between }
+    #touch-actions { position:absolute; inset:auto max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); display:flex; align-items:flex-end; flex-direction:row-reverse; justify-content:space-between }
     #touch-controls button {
       pointer-events:auto; font:bold clamp(12px,1.9vmin,16px) system-ui; color:white;
       background:#112233aa; border:2px solid #ffffffaa; box-shadow:0 2px 4px #0004;
       width:clamp(50px,9vmin,78px); aspect-ratio:1; border-radius:50%; padding:0;
+    }
+    #touch-controls #touch-jump {
+      position:relative; right:clamp(28px,5vw,76px); bottom:clamp(68px,10vmin,102px);
+      width:clamp(64px,11vmin,96px);
     }
     #touch-controls button.held, #touch-sneak[aria-pressed=true] { color:#112233; background:#bfffdcdd }
     #touch-controls #touch-pause { position:absolute; top:max(10px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); border-radius:10px; width:46px; height:42px; font-size:22px }
@@ -445,6 +449,7 @@
     }
     @media(max-width:600px) {
       #move-stick { left:18% }
+      .playground #touch-controls #touch-jump { bottom:132px }
       #touch-controls #touch-pause { top:62px; left:auto; right:10px; transform:none }
       .touch.playground #tools { gap:2px; padding:3px; bottom:calc(68px + env(safe-area-inset-bottom)) }
       .touch #tools>button { width:9.6vw }
