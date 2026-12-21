@@ -1,6 +1,9 @@
 // Shared silhouettes for the pack and hotbar.
 const shaft = '<path stroke="#63351d" stroke-width="5" d="M4 28L23 9"/><path stroke="#dd9453" stroke-width="2" d="M3 27L22 8"/>'
 const shapes = {
+  cord:'<path d="M25 26C5 29 1 16 9 8S29 9 24 17S10 20 14 14" fill="none" stroke="#ffce76" stroke-width="5"/>',
+  handle:shaft+'<path fill="#83cdb8" d="M6 19L13 26L9 30L2 23Z"/>',
+  coil:'<path fill="#64eaff" d="M16 1L25 10V22L16 31L7 22V10Z"/><path stroke="#fd9e55" stroke-width="4" d="M3 12L29 7M3 19L29 14M3 26L29 21"/>',
   shield: '<path d="M3 3H29V19L16 31L3 19Z"/><path fill="#3d6cac" d="M7 7H25V17L16 26L7 17Z"/><path fill="#70fff2" d="M16 8L22 15L16 22L10 15Z"/>',
   magnet: '<path fill="#ff6254" d="M3 4H12V19H20V4H29V24L23 30H9L3 24Z"/><path d="M3 4H12V12H3ZM20 4H29V12H20Z"/>',
   bucket: '<path d="M3 8H29L26 29H6Z"/><path fill="#4d7898" d="M5 10H27L23 16H9Z"/><path fill="none" stroke="#fff" stroke-width="2" d="M5 10L10 3H22L27 10"/>',

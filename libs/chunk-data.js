@@ -1,3 +1,4 @@
+import { seededRandom } from './noise.js'
 import { index, floorY, ceiling, layers } from './height.js'
 import { blocks } from './blocks.js'
 import { tower, keep, library, targetTower, targetHeight } from './landmarks.js'
@@ -11,15 +12,7 @@ const { stone, grass, dirt, oakLog, oakPlanks, cobblestone, glass, leaves, pumpk
 export { index }
 
 export default function terrain (seed) {
-  let key = 2166136261
-  for (const c of seed) key = Math.imul(key ^ c.codePointAt(0), 16777619)
-  function random (x, z, salt) {
-    let h = key ^ Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ salt
-    h = Math.imul(h ^ (h >>> 16), 0x7feb352d)
-    h = Math.imul(h ^ (h >>> 15), 0x846ca68b)
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296
-  }
-
+  const random = seededRandom(seed)
   const dx = random(0, 0, 73) * 10000
   const dz = random(0, 0, 91) * 10000
   const { ridge, woodland, flower, cavesNear, bank, carve } = landscape(random,dx,dz)
@@ -273,19 +266,23 @@ export default function terrain (seed) {
         }
       }
     }
-    // Seed a buried chest under one unbroken block of natural ground.
-    // Stay inside the column so all six neighbors can be checked locally.
-    if (random(cx,cz,410)<.52) for (let n=0;n<8;n++) {
+    // Keep the whole shaft solid and the chest clear of caves and buildings.
+    if (random(cx,cz,410)<.52) search: for (let n=0;n<8;n++) {
       const x = left+1+Math.floor(random(cx,cz,411+2*n)*14)
       const z = back+1+Math.floor(random(cx,cz,412+2*n)*14)
       const site = landmark(x,z)
       if (Math.max(Math.abs(x-site.x),Math.abs(z-site.z)) < (site.type>=3 ? 21 : 10)) continue
-      let top = index(x,ceiling-1,z)
-      while (top>=768 && !data[top]) top-=256
-      if (top<768 || (data[top]!==grass && data[top]!==tile.snow && data[top]!==stone)) continue
-      const at = top-256
-      if ((data[at]!==dirt && data[at]!==stone) || !data[at-256] ||
-          !data[at-1] || !data[at+1] || !data[at-16] || !data[at+16]) continue
+      let top = ceiling-1
+      while (top>0 && !data[index(x,top,z)]) top--
+      const surface = data[index(x,top,z)]
+      if (surface!==grass && surface!==tile.snow && surface!==stone) continue
+      const y = top-4-Math.floor(random(x,z,430)*4)
+      for (let h=top-1;h>=y;h--) {
+        const block = data[index(x,h,z)]
+        if (block!==dirt && block!==stone) continue search
+      }
+      const at = index(x,y,z)
+      if (!data[index(x,y-1,z)] || !data[at-1] || !data[at+1] || !data[at-16] || !data[at+16]) continue
       data[at] = tile.treasure
       break
     }

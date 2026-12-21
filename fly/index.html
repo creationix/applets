@@ -289,7 +289,7 @@
       width:min(96vw,1050px); max-width:96vw; max-height:95vh; max-height:95dvh;
       padding:clamp(10px,2vmin,22px); margin:auto;
       background:#142431; border:2px solid #678296; border-radius:16px;
-      color:#f1f8ff; font:clamp(15px,1.45vw,21px)/1.25 system-ui;
+      color:#f1f8ff; font:clamp(15px, min(1.45vw,2.42vh),21px)/1.2 system-ui;
       overscroll-behavior:contain;
     }
     #workbench[open] { display:grid; grid-template-columns:1fr auto; grid-template-rows:auto auto auto minmax(0,1fr) auto; align-items:center; gap:.55em }
@@ -307,12 +307,12 @@
     #workbench output { color:#91fff1; font-weight:bold; white-space:pre-wrap }
     #peer-modes { color:#bce5ff; overflow:auto; max-height:2.5em }
     #workbench section {
-      grid-row:4; display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+      grid-row:4; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:minmax(max-content,1fr);
       gap:.62em; padding:6px; margin:-6px; min-height:0; align-self:stretch; overflow:auto;
     }
     #workbench section button {
-      display:grid; grid-template-columns:auto 1fr; gap:.28em .6em; align-items:center; align-content:start;
-      padding:.76em; background:linear-gradient(140deg,#2a4053,#203446); border-color:#395062;
+      display:grid; grid-template-columns:auto 1fr; gap:.18em .5em; align-items:center; align-content:center;
+      padding:.46em .68em; background:linear-gradient(140deg,#2a4053,#203446); border-color:#395062;
     }
     #workbench i { grid-row:1/3; font:1.8em sans-serif; width:1.2em; text-align:center }
     #workbench svg { display:block; width:100% }
@@ -346,7 +346,7 @@
       #workbench section button { gap:1px 6px; padding:4px 6px }
       #workbench i { font-size:1.45em; grid-row:1/4 }
       #workbench b { grid-column:2 }
-      #workbench output { white-space:normal }
+      #workbench output { font-size:13px }
     }
     #pause {
       border: 2px solid #9ab3be;

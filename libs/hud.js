@@ -1,4 +1,4 @@
-import { recipes, choices } from './gear.js'
+import { recipes, choices, ingredients, hint } from './gear.js'
 import { maxHearts } from './mobs.js'
 import { createProgram } from './gl.js'
 
@@ -51,13 +51,13 @@ export function paintHearts (ctx,value,total,x,y,spacing) {
 // The playground uses the same screen-space panel in Fly and stereo XR.
 // Only upload new pixels when the health, gem count or feedback changes.
 function paintGear (ctx, gear) {
-  const { wood, stone, gems } = gear.stats
+  const selected = choices[gear.cursor]
   ctx.fillStyle = '#142332'
   ctx.fillRect(0, 0, 720, 520)
   ctx.textAlign = 'left'
   ctx.fillStyle = '#91fff1'
   ctx.font = 'bold 30px system-ui'
-  ctx.fillText('Wood ' + wood + '     Stone ' + stone + '     Gems ' + gems, 28, 46)
+  ctx.fillText(gear.status(selected)==='Need more' ? hint(selected,gear) : selected.effect, 28, 46, 664)
   const first = Math.max(0,gear.cursor-5)
   choices.forEach((r, i) => {
     if (i<first || i>=first+6) return
@@ -68,10 +68,11 @@ function paintGear (ctx, gear) {
     ctx.font = 'bold 26px system-ui'
     ctx.fillText(r.name, 34, y + 23)
     ctx.fillStyle = '#ffdd95'
-    const cost = Object.entries(r.cost).map(([k,n]) => n + ' ' + k).join(' + ')
-    ctx.fillText(gear.status(r)==='Craft' || gear.status(r)==='Need more' ? cost : gear.status(r), 398, y + 23)
+    const status = gear.status(r)
+    const need = status==='Need more'
+    ctx.fillText(need ? 'Need '+ingredients(gear.cost(r),gear.stats) : status, 278, y + 23, 405)
     ctx.font = '23px system-ui'
-    ctx.fillText(r.effect, 34, y + 52)
+    ctx.fillText(need || status==='Craft' ? 'Cost · '+ingredients(gear.cost(r)) : r.effect, 34, y + 52, 645)
   })
   ctx.fillStyle = '#fff'
   ctx.fillText('Left trigger/grip choose  ·  Right trigger selects  ·  Y closes', 28, 490)

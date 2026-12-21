@@ -5,7 +5,7 @@ import {makeBlast} from '../libs/blast.js'
 import {blocks} from '../libs/blocks.js'
 import {fox} from '../libs/fox.js'
 
-for (const [x,z,seed='craft'] of [[14,20],[-49,9],[74,-51],[1,-125],[14,20,'honey'],[14,20,'marigold'],[14,20,'cinder']]) {
+for (const [x,z,seed='craft'] of [[14,20],[-49,27],[64,-61],[-25,-72],[26,130],[33,-33,'honey'],[-67,-32,'marigold'],[-49,66,'cinder']]) {
   const columns = new Map(), eye=[x,12,z]
   const next=createWorld(seed,()=>null)
   const at = (a,b)=>columns.get([a>>4,b>>4].join())
@@ -21,6 +21,7 @@ for (const [x,z,seed='craft'] of [[14,20],[-49,9],[74,-51],[1,-125],[14,20,'hone
   const {animals,stats,interact,update}=game.mobs
   update(0,eye,false,null,false,true)
   const guide=animals.find(m=>m.type==='fox')
+  if (x===14) { assert.ok(!guide); continue }
   assert.ok(guide,'fox at '+[x,z])
   assert.ok(animals.every(m=>!m.hostile))
   const p=guide.p
@@ -30,8 +31,11 @@ for (const [x,z,seed='craft'] of [[14,20],[-49,9],[74,-51],[1,-125],[14,20,'hone
   assert.ok(stats.trail,'trail at '+[x,z])
   const {chest,path}=stats.trail
   assert.ok(path.length>1 && path.length<=80)
-  assert.deepEqual(path.at(-1),[chest[0],chest[1]+2,chest[2]])
-  assert.ok(solid(chest[0],chest[1]+1,chest[2]))
+  const depth = path.at(-1)[1]-chest[1]-1
+  assert.ok(depth>=4 && depth<=7)
+  assert.deepEqual(path.at(-1),[chest[0],chest[1]+depth+1,chest[2]])
+  for(let i=1;i<=depth;i++) assert.ok(solid(chest[0],chest[1]+i,chest[2]))
+  assert.equal(stats.trail.depth,depth)
   assert.ok(Math.hypot(chest[0]-x,chest[2]-z)>6)
   assert.equal(kindAt(...chest),blocks.treasure.index)
   for (const [a,b,c] of path) {

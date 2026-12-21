@@ -5,36 +5,33 @@ import { blocks } from './blocks.js'
 // in the search. Only target covered chests, never a landmark’s visible loot.
 const directions = [[1,0],[0,1],[-1,0],[0,-1]]
 export function findTrail (world,liquids,p) {
-  const goals = []
+  const goals = new Map()
   for (const c of world.columns.values()) {
     if (!c.treasures) continue
     for (const slot of c.treasures) {
       const x = c.x*16+(slot&15), y = slotY(slot), z = c.z*16+((slot>>4)&15)
       const d = Math.hypot(x-p[0],y-p[1],z-p[2])
       if (d>38 || d<5 || !world.loaded(x,z) || world.kindAt(x,y,z)!==blocks.treasure.index) continue
-      const cover = world.kindAt(x,y+1,z)
-      if (cover!==blocks.grass.index && cover!==blocks.snow.index && cover!==blocks.stone.index) continue
-      if (world.solid(x,y+2,z) || world.solid(x,y+3,z) || liquids.get(x,y+2,z)) continue
-      goals.push({x,y,z,d:Math.abs(d-22)})
+      let surface = y+1
+      while (surface<=y+7 && world.solid(x,surface,z)) surface++
+      const cover = world.kindAt(x,surface-1,z)
+      if (surface<y+5 || (cover!==blocks.grass.index && cover!==blocks.snow.index && cover!==blocks.stone.index)) continue
+      if (world.solid(x,surface,z) || world.solid(x,surface+1,z) || liquids.get(x,surface,z)) continue
+      goals.set([x,surface,z].join(),{y,d:Math.abs(d-26)})
     }
   }
-  goals.sort((a,b)=>a.d-b.d)
-  for (const goal of goals.slice(0,5)) {
-    const trail = route(world,liquids,p.map(Math.floor),goal)
-    if (trail) return trail
-  }
-}
-
-function route ({solid,loaded},liquids,start,goal) {
-  const left = Math.min(start[0],goal.x)-6, right = Math.max(start[0],goal.x)+6
-  const back = Math.min(start[2],goal.z)-6, front = Math.max(start[2],goal.z)+6
+  if (!goals.size) return
+  // One bounded flood fill finds reachable alternatives behind steep slopes.
+  const {solid,loaded} = world
+  const start = p.map(Math.floor)
+  let best, score = Infinity
   const queue = [start], parents = [-1]
   const seen = new Set([start.join()])
-  for (let i=0;i<queue.length && i<1600;i++) {
+  for (let i=0;i<queue.length && i<4200;i++) {
     const [x,y,z] = queue[i]
     for (const [dx,dz] of directions) {
       const a = x+dx, b = z+dz
-      if (a<left || a>right || b<back || b>front || !loaded(a,b)) continue
+      if (!loaded(a,b)) continue
       const floor = solid(a,y,b) ? y+1 : solid(a,y-1,b) ? y : y-1
       const key = a+','+floor+','+b
       if (seen.has(key)) continue
@@ -42,16 +39,21 @@ function route ({solid,loaded},liquids,start,goal) {
       seen.add(key)
       if (!solid(a,floor-1,b) || solid(a,floor,b) || solid(a,floor+1,b) ||
           liquids.get(a,floor,b)) continue
-      if (a===goal.x && b===goal.z && floor===goal.y+2) {
+      const goal = goals.get(key)
+      if (goal && goal.d<score) {
         const path = [[a,floor,b]]
         for (let j=i;j>=0;j=parents[j]) path.push(queue[j])
-        if (path.length>80) return
-        return {path:path.reverse(),chest:[a,goal.y,b],step:1}
+        if (path.length<=80) {
+          best = {path:path.reverse(),chest:[a,goal.y,b],step:1,depth:floor-goal.y-1}
+          score = goal.d
+          if (score<5) return best
+        }
       }
       queue.push([a,floor,b])
       parents.push(i)
     }
   }
+  return best
 }
 
 export function fox (box,m,wave,blink,now) {

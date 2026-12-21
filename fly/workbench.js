@@ -1,18 +1,5 @@
-import { choices } from '../libs/gear.js'
+import { choices, hint, ingredients } from '../libs/gear.js'
 import { toolArt } from './tool-art.js'
-
-function ingredients (cost, have) {
-  return Object.entries(cost).map(([key,n]) => {
-    const amount = n - (have?.[key] || 0)
-    return amount>0 ? amount+' '+(amount===1 && key==='gems' ? 'gem' : key) : ''
-  }).filter(Boolean).join(' + ')
-}
-
-function source (recipe,stats) {
-  if (recipe.cost.wood>stats.wood) return 'Mine logs or planks'
-  if (recipe.cost.stone>stats.stone) return 'Mine rock with a pickaxe'
-  return 'Find gems in loot'
-}
 
 export function workbench (scene, release, capture, slot, equip) {
   const gear = scene.blast.gear
@@ -34,14 +21,16 @@ export function workbench (scene, release, capture, slot, equip) {
     }
     row.onfocus = () => {
       gear.cursor = i
-      feedback.textContent = i===mode ? (scene.coop ? 'Changing mode only affects you.' : 'Switch between collecting materials and unlimited building.') : recipe.effect
+      feedback.textContent = i===mode ? (scene.coop ? 'Changing mode only affects you.' : 'Switch between collecting materials and unlimited building.') : gear.status(recipe)==='Need more' ? hint(recipe,gear) : recipe.effect
     }
     row.onclick = () => {
       gear.cursor = i
       scene.unlockAudio()
       const status = gear.status(recipe)
       if (status==='Need more') {
-        feedback.textContent = source(recipe,gear.stats)+' · '+recipe.effect
+        feedback.textContent = hint(recipe,gear)+' · '+recipe.effect
+      } else if (status==='Not needed') {
+        feedback.textContent = 'Creative tools and blocks are unlimited.'
       } else if (status==='Unlimited' || (recipe.uses && gear.durability[recipe.id])) {
         equip(recipe)
         toggle()
@@ -58,8 +47,9 @@ export function workbench (scene, release, capture, slot, equip) {
   })
 
   function paint () {
-    const { wood, stone, gems } = gear.stats
-    stock.textContent = 'Wood '+wood+'   ·   Stone '+stone+'   ·   Gems '+gems
+    const { wood, stone, gems, fiber, cord, handle, coil, copper, crystal, sand } = gear.stats
+    stock.textContent = gear.survival ? 'Wood '+wood+' · Fiber '+fiber+' · Stone '+stone+' · Sand '+sand+' · Gems '+gems+
+      '\nCopper '+copper+' · Crystal '+crystal+' · Cord '+cord+' · Handles '+handle+' · Coils '+coil : 'Unlimited tools · Stone '+stone+' · Gems '+gems
     buttons.forEach((row,i) => {
       const recipe = choices[i]
       const status = gear.status(recipe)
@@ -69,12 +59,12 @@ export function workbench (scene, release, capture, slot, equip) {
         return
       }
       row.dataset.status = status
-      const cost = ingredients(recipe.cost)
-      const missing = ingredients(recipe.cost,gear.stats)
+      const cost = ingredients(gear.cost(recipe))
+      const missing = ingredients(gear.cost(recipe),gear.stats)
       const canEquip = status==='Unlimited' || (recipe.uses && gear.durability[recipe.id])
       row.querySelector('em').textContent = status==='Need more' ? 'Need '+missing : canEquip ? 'Equip · Slot '+slot() : status
       row.querySelector('b').textContent = canEquip ? (status==='Unlimited' ? status : status+' uses left') :
-        status==='Equipped' ? 'Always active' : missing===cost ? source(recipe,gear.stats) : 'Cost · '+cost
+        status==='Equipped' ? 'Always active' : status==='Not needed' ? 'Survival only' : 'Cost · '+cost
     })
   }
   function toggle () {

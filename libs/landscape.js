@@ -84,7 +84,7 @@ export function landscape (random, dx, dz) {
     const pool = lava && Math.hypot(u-7,v-4)<3+noise*.6
     const roof = -9+Math.floor(Math.max(0,chamber)*.62)
     for (let y=-11;y<=roof;y++) put(x,y,z,0)
-    put(x,-12,z,pool ? 0 : noise>.62 ? tile.crystal : tile.basalt)
+    put(x,-12,z,pool ? 0 : noise>.62 ? tile.crystal : noise<-.56 ? tile.copper : tile.basalt)
     if (pool) lava(x,-12,z)
     if (noise<-.48 && roof>=-7) {
       put(x,roof,z,tile.basalt)
@@ -124,7 +124,7 @@ export function landscape (random, dx, dz) {
       const pool = lava && Math.hypot(u*.82,v-20) < 3.5 + noise*.65
       for (let y=3; y<=roof; y++) put(x,y,z,0)
       if (u>=15 && u<=17 && v<=22) continue
-      put(x,2,z,pool ? 0 : tile.basalt)
+      put(x,2,z,pool ? 0 : link && u>=7 && u<=10 ? tile.copper : tile.basalt)
       if (!pool && ((link && u%4===0 && v===21) || (hall < 6 && hall > 4.7 && noise > .45))) {
         put(x,2,z,tile.crystal)
       }

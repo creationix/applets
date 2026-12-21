@@ -519,7 +519,7 @@ export function makeBlast (world, sound = () => {}) {
     const item = charge ? 'tnt' : materials.find(m=>m.kind!==undefined && m.kind===kind)
     if (survival && item && harvest) {
       toss(item,p.map(n=>n+.5),[0,.35,0],now,charge ? 'TNT' : item.name)
-    } else if (harvest && !charge) gear.mine(kind,now)
+    } else if (harvest && !charge) gear.mine(kind,now,p)
     if (survival && held) gear.wear(now,held)
     burst(p,now,false,materialSound(kind))
   }

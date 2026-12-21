@@ -55,8 +55,7 @@ fir foliage and crystal blocks are also in the building palette.
 In Playground follow the village path north to the timber arch marked
 with two cyan crystals (x=16, z=2). Descend the stone steps, walk around
 the lava lake and follow the crystals into the east passage. Mine the
-gold-trimmed chest to equip an upgrade or receive a gem if you already
-have them all. The mined chest stays gone until a rebuild or new world.
+gold-trimmed chest for copper and a gem in Survival. The mined chest stays gone until a rebuild or new world.
 Beyond the chest, turn south down the second staircase. Follow the dry
 ledge around the lower lava pool to another treasure at Y=−11.
 Other districts also have caves, marked with the same arch.
@@ -112,7 +111,7 @@ Open `/fly/` or `/xr/`. New games and Rebuild start in **Survival**.
 Open the crafting menu with C, the mode button, gamepad X or XR Y.
 Select the mode row to switch. Survival disables flight. Walk over mined
 blocks to collect them, then choose materials from your pack.
-Craft one TNT with one wood and one stone. Creative has unlimited building
+Craft TNT with a cord, three sand and one crystal. Creative has unlimited building
 supplies, flight and quarter damage. Up to 320 TNT charges can be present
 at once, including starter charges.
 
@@ -197,7 +196,7 @@ the burning block. Blasts can start new fires just outside the crater.
 
 ### Water and lava
 
-Craft a bucket with one wood and two stone, then choose it in your pack.
+Craft a bucket with one cord and three copper, then choose it in your pack.
 Use it on a source, then use the filled bucket on a face to pour.
 Creative also has free buckets, unlimited Water and Lava, and direct source
 mining. In Survival mining passes through fluids to the solid surface. Water spreads up to seven steps on level ground and
@@ -233,10 +232,11 @@ hostile creatures at 18:00. Co-op remains peaceful.
 
 ### Animals
 
-During daylight, pet the orange fox near the village mine at (16, 5) or
-in the countryside. Follow it along the gold sparks. It waits if you fall
-behind. Dig one block under the gold X to uncover a chest. The trail
-lasts a minute or until someone mines the chest.
+During daylight, look for foxes away from the village. Each 96×96 region
+has at most one candidate area. Pet a fox and follow the gold sparks.
+It waits if you fall behind. Dig through four to seven blocks under the X.
+The trail lasts a minute or until someone mines the chest. In Survival,
+mine your marked chest during the trail for a coil and a gem.
 Each player has their own fox and trail in co-op. The treasure is shared.
 
 Pigs, sheep and chickens wander near the cottage and spawn on exposed
@@ -283,25 +283,33 @@ The closest simultaneous blast counts. Shields and hit immunity still apply.
 
 Mine logs or planks for wood and stone or cobblestone for stone. Walk over
 gems from defeated enemies to collect them. Rams also drop a gold chest.
-Walk into it to collect a missing upgrade, or get an extra gem if you have
-them all. Crafting uses gathered resources. Creative building stays unlimited.
+Survival chests and ram caches give copper and a gem. Copper and patina
+from roofs count as copper, as do copper blocks in cave floors. Mine blue
+crystals underground. Leaves, fir and hay count as fiber. For a first pickaxe,
+gather five wood and three fiber, then craft cord, a handle and the pickaxe.
+Components stay in the pack between sessions. Creative keeps unlimited
+building and tools, with the shield costing three stone and one gem and
+the magnet costing two gems.
 
 Open Craft with C, the on-screen mode button or gamepad X (Square).
 Choose a recipe by clicking or tapping it. On gamepad use the D-pad and
 A (Cross) to craft, B (Circle) to close. In VR, press Y to open or close
 crafting, use left trigger/grip to choose and the right trigger to craft.
 
-| Gear | Cost | Effect |
+| Gear | Survival cost | Effect |
 |---|---|---|
-| Pickaxe | 2 wood | Harvest stone and metals |
-| Axe | 3 wood | Cut wood twice as fast |
-| Shovel | 1 wood | Dig soil twice as fast |
-| Shears | 2 stone | Cut leaves and fabric five times faster |
-| Bucket | 1 wood and 2 stone | Move a liquid source |
-| TNT | 1 wood and 1 stone | Place an explosive charge |
-| Stone sword | 1 wood and 2 stone | Deal two damage per hit |
-| Gem shield | 3 stone and 1 gem | Block a hit every seven seconds |
-| Loot magnet | 2 gems | Collect gems and chests within five blocks |
+| Cord | 3 fiber | Bind handles, buckets, shears and TNT |
+| Handle | 1 cord and 2 wood | Make a handled tool |
+| Coil | 2 copper and 1 crystal | Power shields or magnets |
+| Pickaxe | 1 handle + 3 wood | Harvest stone and metals |
+| Axe | 1 handle + 4 stone | Cut wood twice as fast |
+| Shovel | 1 handle + 2 wood | Dig soil twice as fast |
+| Shears | 1 cord + 2 copper | Cut leaves and fabric five times faster |
+| Bucket | 1 cord + 3 copper | Move a liquid source |
+| TNT | 1 cord + 3 sand + 1 crystal | Place an explosive charge |
+| Stone sword | 1 handle + 5 stone + 1 copper | Deal two damage per hit |
+| Gem shield | 1 coil + 6 stone + 3 gems | Block a hit every seven seconds |
+| Loot magnet | 2 coils + 4 gems | Collect gems and chests within five blocks |
 
 Shield and magnet are passive. Select a pickaxe, sword, axe, shovel or
 shears from your pack and assign it to a slot. In Survival, the number

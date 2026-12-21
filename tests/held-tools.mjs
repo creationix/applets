@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { makeBlast } from '../libs/blast.js'
 import { blocks } from '../libs/blocks.js'
 import { miningPlan } from '../libs/mining.js'
-import { handTools, recipes } from '../libs/gear.js'
+import { handTools, choices } from '../libs/gear.js'
 
 const rock = blocks.stone.index
 const world = { loaded:()=>true, solid:(x,y,z)=>y<=8, kindAt:()=>rock, edits:[] }
@@ -10,8 +10,10 @@ const game = makeBlast(world)
 const gear = game.gear
 let saved
 gear.bind(null,data=>{ saved=data })
-for (let i=0;i<4;i++) gear.collect('Planks',0)
-const recipe = recipes.findIndex(r=>r.id==='pick')
+for (let i=0;i<6;i++) gear.collect('Planks',0)
+gear.collect('Handle',0)
+gear.collect('Handle',0)
+const recipe = choices.findIndex(r=>r.id==='pick')
 assert.ok(gear.craft(recipe,1))
 assert.equal(miningPlan(rock,gear).harvest,false)
 gear.hold('pick')

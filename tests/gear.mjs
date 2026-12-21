@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { makeBlast } from '../libs/blast.js'
 import { blocks } from '../libs/blocks.js'
-import { recipes } from '../libs/gear.js'
+import { recipes, choices } from '../libs/gear.js'
 
 let kind = blocks.oakPlanks.index
 const stone = blocks.stone.index
@@ -17,7 +17,7 @@ const { stats } = gear
 const eye = [30, 11, 30], feet = [30,9,30]
 const mine = { origin:eye, direction:[0,-1,0], mine:true }
 const tick = (t, action) => game.update(t, action, feet, eye)
-const craft = name => gear.craft(recipes.findIndex(r => r.id === name), game.now)
+const craft = name => gear.craft(choices.findIndex(r => r.id === name), game.now)
 assert.equal(craft('pick'), false)
 for (let t = 0; t < 800; t += 400) {
   tick(t, mine)

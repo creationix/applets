@@ -1,3 +1,4 @@
+import { seededRandom } from './noise.js'
 import { findTrail } from './fox.js'
 import { ceiling, surface as groundHeight, slotY } from './height.js'
 import { makeGear } from './gear.js'
@@ -131,6 +132,9 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     if (!aquatic) {
       const kind = col.kinds[slot + (y - 1) * 256] - 1
       if (liquids.get(x,y,z)) return
+      // Avoid stranding a guide on a one-block ledge.
+      if (type==='fox' && [[1,0],[0,1],[-1,0],[0,-1]].some(([a,b])=>
+        solid(x+a,y+1,z+b) || !solid(x+a,y-2,z+b))) return
       if (kind !== blocks.grass.index && kind !== blocks.dirt.index &&
           !(type==='fox' && (kind===blocks.snow.index || kind===blocks.stone.index))) return
     }
@@ -169,21 +173,19 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     }
   }
 
+  const random = seededRandom(world.seed || '')
   function guides (eye,now) {
-    if (!world.seed || animals.length >= mobLimit) return
-    spawn(16,5,'fox','village fox',eye,now)
-    // One trail guide per patch of countryside, independent of buildings.
-    const cx = Math.floor(eye[0]/32), cz = Math.floor(eye[2]/32)
-    let count = animals.filter(m=>m.type==='fox').length
-    for (let i=cx-1;i<=cx+1 && count<2;i++) for (let j=cz-1;j<=cz+1 && count<2;j++) {
-      const home = 'fox'+i+','+j
-      if (animals.some(m=>m.home===home)) continue
-      for (let n=0;n<6;n++) {
-        const x=i*32+5+(n*11+7)%23, z=j*32+5+(n*7+13)%23
-        if (Math.hypot(x-16,z-5)<24 || Math.hypot(x-eye[0],z-eye[2])>32) continue
+    if (!world.seed || animals.length >= mobLimit || animals.some(m=>m.type==='fox')) return
+    // One small search area per 96-block region, away from the starter village.
+    const cx = Math.floor(eye[0]/96), cz = Math.floor(eye[2]/96)
+    for (let i=cx-1;i<=cx+1;i++) for (let j=cz-1;j<=cz+1;j++) {
+      const x = i*96+16+Math.floor(random(i,j,452)*64)
+      const z = j*96+16+Math.floor(random(i,j,453)*64)
+      if (Math.hypot(x-eye[0],z-eye[2])>32 || Math.hypot(x-14,z-23)<55) continue
+      for (let n=0;n<13;n++) {
         const before = animals.length
-        spawn(x,z,'fox',home,eye,now)
-        if (before<animals.length) { count++; break }
+        spawn(x+(n*5)%13-6,z+(n*7)%13-6,'fox','fox'+i+','+j,eye,now)
+        if (before<animals.length) return
       }
     }
   }
@@ -236,7 +238,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     if (trail && (now>=trail.until || world.kindAt(...trail.chest)!==blocks.treasure.index)) trail = stats.trail = null
     if (trail && !trail.arrived && Math.hypot(eye[0]-trail.chest[0]-.5,eye[2]-trail.chest[2]-.5)<3) {
       trail.arrived = true
-      gear.notice('Dig under the gold X!',now)
+      gear.notice('Gold X · Dig '+trail.depth+' blocks to the chest',now)
     }
     if (isNight !== night || peaceful !== shared) {
       shared = peaceful

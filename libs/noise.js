@@ -298,3 +298,14 @@ export function perlin3 (x, y, z) {
       lerp(n011, n111, u), w),
     v)
 };
+
+export function seededRandom (seed) {
+  let key = 2166136261
+  for (const c of seed) key = Math.imul(key ^ c.codePointAt(0), 16777619)
+  return function random (x, z, salt) {
+    let h = key ^ Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ salt
+    h = Math.imul(h ^ (h >>> 16), 0x7feb352d)
+    h = Math.imul(h ^ (h >>> 15), 0x846ca68b)
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+  }
+}

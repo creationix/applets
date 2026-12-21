@@ -77,7 +77,7 @@ assert.equal(read(), null)
 left[5] = null
 right[0] = press
 read()
-assert.equal(gear.status(choices[0]),'Unlimited')
+assert.equal(gear.status(choices.find(r=>r.id==='pick')),'Unlimited')
 left[5] = press
 read()
 assert.equal(read().mine, false)

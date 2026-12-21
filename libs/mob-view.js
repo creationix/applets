@@ -369,7 +369,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       }
       x = chest[0]+.5-eyePos[0]
       z = chest[2]+.5-eyePos[2]
-      y = chest[1]+2.12+.06*Math.sin(tick*2)-eyePos[1]
+      y = path[path.length-1][1]+.12+.06*Math.sin(tick*2)-eyePos[1]
       c = s = Math.SQRT1_2
       box(0,0,0,1,.08,.16,0xffc422)
       box(0,0,0,.16,.08,1,0xffc422)

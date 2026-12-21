@@ -41,7 +41,7 @@ for (const type of ['water','lava']) {
   game.update(400,bucket,feet,eye)
   if (type==='water') {
     assert.ok(game.liquids.source(3,9,4))
-    for (const item of ['Log','Stone','Stone']) g.collect(item,401)
+    for (const item of ['Cord','Copper','Copper','Patina']) g.collect(item,401)
     assert.ok(g.craft(choices.findIndex(r=>r.id==='bucket'),402))
     game.update(405,bucket,feet,eye)
   }
