@@ -1,6 +1,7 @@
 import { editable, floorY, ceiling, slotY } from './height.js'
 import { strikePose } from './held-tool.js'
 import { handTools } from './gear.js'
+import { share } from './share.js'
 import { advertise, appearance } from './profile.js'
 import { worldId } from './character-save.js'
 import { roomCode } from './room-code.js'
@@ -50,11 +51,11 @@ async function guestSlot (seed, seat) {
   return { role:role(seat) }
 }
 
-// The game code grants editing rights. Nearby discovery lists a separate read-only feed.
+// The game code grants editing rights. Guest listings use a separate read-only feed.
 export async function connect (code, seed, observer, shared = true) {
   const { create, join } = await import('/_revision/room.js')
   const hosting = !observer && code === 'new'
-  const info = { type: 'craft-build', game:'Playground', follow:true, seed, test: new URLSearchParams(location.search).has('roomtest') }
+  const info = { type: 'craft-build', game:'Playground', follow:true, seed }
   if (hosting) info.world = worldId(seed,shared)
   const room = observer?.room ?? (hosting ? await create({ info }) : await join(roomCode(code)))
   if (hosting) room.setInfo({ ...info, host: room.id })
@@ -69,7 +70,7 @@ export async function connect (code, seed, observer, shared = true) {
   const slot = observer ? {role:'observer'} : hosting ? { role:'host' } : await guestSlot(room.info.seed,seat)
   let ended, retry
   let online = true, synced = hosting, closed = false, next = 0, version = -1
-  let unlist, world, game, local, lastState, hostHour, offset = 0
+  let unlist, closeView, world, game, local, lastState, hostHour, offset = 0
   const players = new Map(), log = []
   const roster = document.querySelector('#peer-modes')
   function showModes () {
@@ -89,13 +90,14 @@ export async function connect (code, seed, observer, shared = true) {
   }
   status(hosting ? '' : 'Joining…')
   const close = event => {
-    if (event?.persisted) return
+    if (closed || event?.persisted) return
     closed = true
     clearTimeout(retry)
     synced = false
     online = false
     players.clear()
     showModes()
+    closeView?.()
     unlist?.()
     slot.release?.()
     room.close()
@@ -151,7 +153,7 @@ export async function connect (code, seed, observer, shared = true) {
     status(hosting ? '' : 'Syncing…')
     sync()
   })
-  // Nearby viewers use a distinct room with no path to command().
+  // Viewers following a guest use a distinct room with no path to command().
   const feeds = new Map()
   const watching = () => [...feeds.values()].some(ids => ids.size)
   function mirror (message) {
@@ -352,8 +354,10 @@ export async function connect (code, seed, observer, shared = true) {
     world = terrain
     game = blast
     game.coop = { hosting, players, command, seat, get waiting () { return !hosting && !synced } }
+    const xr = location.pathname.startsWith('/xr/')
+    if (!observer) closeView = share({room,hosting,subscribe,snapshot},game.account,xr)
     if (hosting) {
-      unlist = advertise(game.account,room,'Playground',location.pathname.startsWith('/xr/'))
+      unlist = advertise(game.account,room,'Playground',xr)
       world.record = record
       // Joining peers start with pristine terrain. Clear before replacing
       // so blocks placed in a previously mined space survive the replay.
@@ -375,7 +379,7 @@ export async function connect (code, seed, observer, shared = true) {
       mirror({resetView:true})
     }
   }
-  return { room, players, subscribe, snapshot, clearLog,
+  return { room, players, clearLog,
     host, get ended () { return ended }, get synced () { return synced },
     role:slot.role, seed: room.info.seed, attach, update, close, hosting,
     get hostHour () { return hostHour },

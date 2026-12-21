@@ -6,7 +6,6 @@ let immersive = false, entering = false
 setBusy(() => entering || !!$('dialog[open]'))
 document.addEventListener('close',updateWhenIdle,true)
 function showOptions () {
-  $('#sharing').hidden = !immersive || !navigator.onLine
   $('#multiplayer').hidden = !navigator.onLine
   $('#live').hidden = !navigator.onLine || $('#switch').hidden
 }

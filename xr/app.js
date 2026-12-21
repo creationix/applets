@@ -1,4 +1,3 @@
-import { share } from '../libs/share.js'
 import { makeRoomLabel } from '../libs/hud.js'
 import { makeTools } from './tools.js'
 import { makeMovement } from './movement.js'
@@ -40,7 +39,7 @@ if (xrButton) {
 }
 
 let scene, movement, previousFrame, playTime
-let tools, stream, label, roomText
+let tools, label, roomText
 if (xrButton) {
   document.querySelector('main p').textContent += ' Aim with your right hand. Right trigger mines or attacks. Right grip uses the selected item. Left trigger and grip cycle items. X picks a block. Y opens crafting. Hold the right stick down for 1.2 seconds to rebuild.'
 }
@@ -78,18 +77,16 @@ export async function onSessionStarted (session) {
   scene = ready
   label = makeRoomLabel(gl)
   roomText = 'Connecting…'
-  const nearby = document.querySelector('#nearby').checked
-  async function startSharing () {
+  async function startHosting () {
     if (!scene.coop) {
       try { await scene.host() } catch {
         if (session === xrSession) roomText = 'Offline'
         return
       }
     }
-    if (session === xrSession) stream = share(true,nearby,text => { roomText = text },scene)
   }
   // A slow room connection must not block headset rendering.
-  if (navigator.onLine) startSharing()
+  if (navigator.onLine) startHosting()
   else roomText = 'Offline'
   previousFrame = undefined
   playTime = 0
@@ -120,9 +117,8 @@ function onSessionEnded (event) {
 
   // In this simple case discard the WebGL context too, since we're not
   // rendering anything else to the screen with it.
-  stream?.close()
   label?.dispose()
-  stream = label = null
+  label = null
   scene?.dispose()
   scene = null
   movement = null

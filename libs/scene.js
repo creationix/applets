@@ -115,20 +115,13 @@ export default async function makeScene (gl, observer) {
       throw error
     }
   }
-  function stopHosting () {
-    coop?.close()
-    coop = null
-    world.record = null
-    blast.coop = null
-    document.querySelector('#players').hidden = true
-  }
   const view = makeBlastView(gl, blast, world.blocks)
   const combat = !observer ? makeCombatView(gl, blast) : null
   const mobs = makeMobView(gl, blast)
   const liquids = makeLiquidView(gl, blast, world)
   const feedback = !observer && makeFeedback(gl, blast)
   return {
-    blast, account, seed, get hour () { return day.hour }, host, stopHosting, get coop () { return coop }, feedback, state, unlockAudio: audio?.unlock,
+    blast, account, seed, get hour () { return day.hour }, host, get coop () { return coop }, feedback, state, unlockAudio: audio?.unlock,
     update (eye, feet, action, now = performance.now(), yaw = 0, hands, landing, framebuffer = null, viewYaw, viewPitch) {
       day.update(now, coop?.hostHour)
       if (observer) {

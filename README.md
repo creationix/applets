@@ -377,14 +377,14 @@ Use the on-screen arrows, keyboard arrows or LB/RB to cycle through players.
 Drag or use the right stick to orbit. Double-click or press R3 to recenter.
 When the followed player leaves, the camera returns to the host.
 Spectators send no pose or edits and do not join the player count.
-Nearby discovery uses a separate read-only room. Spectators receive
-the world seed and build edits, while the game code stays private.
+Watching a guest uses a read-only room so the guest's friends never
+receive the host's editable game code.
 
-Choose Play now to start or resume your Playground.
-Signed-in Playgrounds are automatically available to your other devices
-and friends. Guests can start hosting from the pause menu. When hosting
-your current world, friends’ edits persist in your solo save. VR shares automatically until exit. Clear the nearby checkbox before
-entering VR for code-only sharing. The host orders terrain edits
+Choose Play now to start or resume your Playground. Signed-in games
+appear automatically for your other devices and friends. Signed-out
+players can choose Host by code from the pause menu. In VR the game
+code appears automatically when online. Friends’ edits persist in
+the host's world. The host orders terrain edits
 and runs the simulation. Stay near the host for fire, fluids and TNT.
 Mobs and world resets pause while other players are connected. Each player chooses
 Creative or Survival in their own crafting menu. The screen menu also

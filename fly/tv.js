@@ -26,7 +26,7 @@
   document.head.append(style)
   if (location.pathname.startsWith('/watch/')) {
     document.querySelector('main form').hidden = true
-    document.querySelector('main h2:last-of-type').hidden = true
+    document.querySelector('main h2').hidden = true
     document.querySelector('main p').textContent = 'LB/RB to switch players. Right stick to orbit, R3 to recenter, Back to leave.'
     style.textContent += 'body{overflow-x:hidden} section header{position:fixed;inset:0 0 auto;z-index:1;background:linear-gradient(#061421bd,transparent)} section canvas{height:100vh}'
   }

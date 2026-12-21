@@ -259,13 +259,6 @@
     .playground #camera { right:142px; }
     @media (max-width:560px) {
       .playground #camera { right:128px; }
-      .playground #sharing { top:auto; bottom:100px; }
-    }
-    #sharing {
-      position: absolute; z-index: 122; left: 50%; transform: translateX(-50%);
-      top: max(8px, env(safe-area-inset-top)); color: #afffce; background: #142332;
-      border: 1px solid #84bf9a; padding: 7px; border-radius: 8px; cursor: pointer;
-      font: bold clamp(10px, 2.6vw, 15px) system-ui;
     }
     #craft, #pack { display: none; }
     .playground :is(#craft,#pack) {
@@ -442,7 +435,6 @@
     }
     #touch-controls button.held, #touch-sneak[aria-pressed=true] { color:#112233; background:#bfffdcdd }
     #touch-controls #touch-pause { position:absolute; top:max(10px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); border-radius:10px; width:46px; height:42px; font-size:22px }
-    .touch #sharing { top:62px; bottom:auto }
     .touch #camera,.touch #craft { min-height:44px }
     .touch #craft { font-size:0 }
     .touch #craft::after { content:'Craft'; font-size:16px }
@@ -492,7 +484,6 @@
       <path d="M2 6h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="12" r="4"/>
     </svg>
   </button>
-  <button type="button" hidden id="sharing" title="Stop sharing"></button>
   <button type="button" id="pack" aria-keyshortcuts="E" aria-controls="palette">Pack</button>
   <button type="button" id="craft" aria-keyshortcuts="C">Craft · C</button>
   <dialog id="workbench" aria-labelledby="work-title">
@@ -514,7 +505,7 @@
     <a id="read-guide" href="/app/guide/#controls">How to play</a>
     <button id="auto-jump" type="button" aria-pressed="false">Auto-jump</button>
     <button id="fullscreen" type="button" hidden>Fullscreen · F</button>
-    <button id="share" type="button">Share nearby</button>
+    <button id="host-code" type="button" hidden>Host by code</button>
     <button id="restart" type="button">Rebuild world</button>
   </dialog>
   <div id="aim" hidden></div>

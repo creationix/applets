@@ -82,8 +82,6 @@ output { color:#97f1c6; font:bold 20px monospace; display:block; margin:12px 0 }
 }
 #install-bar { margin:-6px 0 16px }
 #instructions p { margin:16px 0 }
-#sharing { margin-top:12px }
-#sharing input { vertical-align:middle; min-height:0; width:20px; height:20px }
 .accounts { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px }
 #login-code { display:block; color:#ffdc82; font:bold clamp(20px,5vw,36px) monospace; text-align:center; margin:24px 0 }
 #issue-code button { margin-top:12px }

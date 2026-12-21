@@ -1,6 +1,5 @@
 import { resizeView } from '../libs/gl.js'
 import { followCamera, facing } from './camera.js'
-import { share } from '../libs/share.js'
 import { controls } from './playground.js'
 import { touchControls } from './touch.js'
 import { makeGamepad } from './gamepad.js'
@@ -57,53 +56,25 @@ makeScene(gl).then(scene => {
   window.onresize = resize
   resize()
 
-  let stream
-  const badge = document.querySelector('#sharing')
-  const toggle = document.querySelector('#share')
-  let explicit = !!scene.coop, listed = false
-  let nearby = false
-  function refreshSharing () {
-    badge.hidden = !nearby
-    toggle.textContent = nearby ? (explicit ? 'Hide nearby' : 'Stop sharing')
-      : !explicit ? 'Host & share nearby' : 'Share nearby'
-    if (stream && scene.coop?.hosting) return stream.setNearby(nearby)
-    stream?.close()
-    stream = scene.coop && (nearby || listed || scene.coop.hosting) ? share(false, nearby, text => {
-      badge.textContent = 'Nearby · ' + text + ' ×'
-    },scene) : null
+  // Linked players host automatically. Unlinked players can still invite
+  // someone by code without listing their world in a family account.
+  const invite = document.querySelector('#host-code')
+  async function hostByCode () {
+    invite.disabled = true
+    try {
+      await scene.host()
+      invite.hidden = true
+    } catch {
+      invite.textContent = 'Could not host · Retry'
+      invite.hidden = false
+    } finally { invite.disabled = false }
   }
-  async function toggleSharing () {
-    if (toggle.disabled) return
-    if (!scene.coop || !explicit) {
-      if (nearby) scene.stopHosting()
-      else {
-        toggle.disabled = true
-        try { await scene.host() }
-        catch {
-          toggle.textContent = 'Could not host · Retry'
-          return
-        } finally { toggle.disabled = false }
-      }
-    }
-    nearby = !nearby
-    refreshSharing()
-  }
-  badge.onclick = toggle.onclick = toggleSharing
-  const autoShare = new URLSearchParams(location.search).has('share')
-  if (autoShare) toggleSharing()
-  else refreshSharing()
-  scene.account.then(async ({owner}) => {
-    if (!owner) return
-    listed = true
-    if (!scene.coop && !toggle.disabled) {
-      toggle.disabled = true
-      try { await scene.host() }
-      catch { listed = false; return }
-      finally { toggle.disabled = false }
-    }
-    explicit = true
-    if (!toggle.disabled) refreshSharing()
+  scene.account.then(({owner,offline}) => {
+    if (scene.coop || offline) return
+    if (owner) hostByCode()
+    else invite.hidden = false
   })
+  invite.onclick = hostByCode
   const resume = scene.state?.resume
   const playground = controls(canvas, scene, onDrag)
   const follow = followCamera(scene.solid)
