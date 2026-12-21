@@ -317,3 +317,16 @@ export function setUniforms (gl, uniformInfo, uniforms) {
     setter(gl, location, size, value)
   }
 }
+
+// TV WebViews expose a logical viewport (often 960×540 on a 1080p surface).
+// Resize only the backing buffer, leaving the CSS layout and controls alone.
+export function resizeView (gl, width, height, tv) {
+  const scale = tv ? Math.min(window.devicePixelRatio || 1,1920/width,1080/height) : 1
+  const w = Math.round(width*scale), h = Math.round(height*scale)
+  const canvas = gl.canvas
+  if (canvas.width===w && canvas.height===h) return false
+  canvas.width = w
+  canvas.height = h
+  gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
+  return true
+}

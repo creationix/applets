@@ -1,3 +1,4 @@
+import { resizeView } from '../libs/gl.js'
 import { followCamera, facing } from './camera.js'
 import { share } from '../libs/share.js'
 import { controls } from './playground.js'
@@ -30,8 +31,9 @@ document.body.appendChild(canvas)
 let width
 /** @type {number} Height of viewport in pixels */
 let height
+const tv = document.body.classList.contains('tv')
 const ctx = canvas.getContext('webgl2', {
-  antialias: true
+  antialias: !tv
 })
 if (!ctx) throw new Error('Problem getting webgl2 context')
 const gl = ctx
@@ -50,9 +52,7 @@ makeScene(gl).then(scene => {
   function resize() {
     width = window.innerWidth
     height = window.innerHeight
-    canvas.setAttribute('width', width)
-    canvas.setAttribute('height', height)
-    gl.viewport(0, 0, width, height)
+    resizeView(gl,width,height,tv)
   }
   window.onresize = resize
   resize()

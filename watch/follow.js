@@ -1,3 +1,4 @@
+import { resizeView } from '../libs/gl.js'
 import * as mat4 from '../vendor/gl-matrix-3.3.0/mat4.js'
 import { followCamera, spectatorRotation } from '../fly/camera.js'
 import { connect } from '../libs/coop.js'
@@ -6,6 +7,7 @@ import makeScene from '../libs/scene.js'
 // No player, physics, save or input loop on the viewer. Network updates
 // move the subject. The camera and the renderer run at display speed.
 export async function followHost (canvas, room, subject, status, end) {
+  const tv = document.body.classList.contains('tv')
   const gl = canvas.getContext('webgl2',{alpha:false})
   if (!gl) throw new Error('WebGL 2 unavailable')
   gl.enable(gl.DEPTH_TEST)
@@ -75,10 +77,7 @@ export async function followHost (canvas, room, subject, status, end) {
     if (Math.abs(canvas.orbitY) > .18) tilt = Math.min(Math.PI,Math.max(-Math.PI,tilt-canvas.orbitY*dt*.002))
     const width = canvas.clientWidth, height = canvas.clientHeight
     if (!height || !width) return
-    if (!aspect || canvas.width!==width || canvas.height!==height) {
-      canvas.width=width
-      canvas.height=height
-      gl.viewport(0,0,width,height)
+    if (resizeView(gl,width,height,tv) || !aspect) {
       aspect = width/height
       mat4.perspective(projection,Math.PI/3,aspect,.1,1000)
     }

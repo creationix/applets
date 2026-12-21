@@ -85,7 +85,7 @@ export function makeCombatView (gl, game) {
   const panel = gl.createTexture()
   const vao = gl.createVertexArray()
   const ctx = canvas(420, 74)
-  const hudScale = document.body.classList.contains('tv') ? .68 : 1
+  const tv = document.body.classList.contains('tv')
   const stats = game.mobs.stats
   const gear = game.gear
   let menu
@@ -215,11 +215,13 @@ export function makeCombatView (gl, game) {
     } else {
       const age = game.now - Math.max(gear.rewardUntil-4200,gear.gemUntil-2500)
       const pop = age >= 0 && age < 320 ? .12*Math.sin(Math.PI*age/320) : 0
+      const scale = tv ? gl.drawingBufferWidth/window.innerWidth : 1
+      const hudScale = tv ? .68*scale : 1
       const w = Math.min((reward || gems ? 296 : 210)*(1+pop)*hudScale, gl.drawingBufferWidth*.52)
       const h = w*ctx.canvas.height/420
       const sx = w/gl.drawingBufferWidth, sy = h/gl.drawingBufferHeight
-      gl.uniform4f(uniforms.panel.location, dead ? 0 : -1+sx+20/gl.drawingBufferWidth,
-        dead ? 0 : 1-sy-20/gl.drawingBufferHeight, sx*2, sy*2)
+      gl.uniform4f(uniforms.panel.location, dead ? 0 : -1+sx+20*scale/gl.drawingBufferWidth,
+        dead ? 0 : 1-sy-20*scale/gl.drawingBufferHeight, sx*2, sy*2)
     }
     gl.disable(gl.DEPTH_TEST)
     gl.depthMask(false)
