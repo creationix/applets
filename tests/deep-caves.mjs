@@ -26,3 +26,8 @@ for(let u=-26;u<=26;u++) if(at(u,-12,0)===-1) span++
 assert.ok(span>=30,span)
 assert.deepEqual(terrain('craft').cave(-336,0).vault,cave.vault)
 console.log('Deep vault and open span passed',x,y,z,span)
+const fault = u => Math.round(13+2*Math.sin(u/5+cave.vault.phase))
+assert.ok(at(0,-20,fault(0))>=0)
+assert.equal(at(0,-25,fault(0)),-1)
+assert.equal(at(5,-23,fault(5)),-1)
+assert.ok(at(5,floorY+1,fault(5))>=0)
