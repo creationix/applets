@@ -94,7 +94,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     healReady.clear()
   }
 
-  function spawn (x, z, type, home, eye, now, surface) {
+  function spawn (x, z, type, home, eye, now, surface, highGround = false) {
     const aquatic = type === 'snapper'
     const hostile = !!enemyHealth[type]
     if (defeated.has(home) || animals.some(m => m.home === home)) return
@@ -106,9 +106,14 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     if (!aquatic) {
       const kind = col.kinds[slot + (y - 1) * 256] - 1
       if (liquids.get(x,y,z)) return
-      // Avoid stranding a guide on a one-block ledge.
-      if (type==='fox' && [[1,0],[0,1],[-1,0],[0,-1]].some(([a,b])=>
-        solid(x+a,y+1,z+b) || !solid(x+a,y-2,z+b))) return
+      // Avoid stranding guides high above the player. A valley floor
+      // beside a cliff is fine if the fox has two ways out.
+      if (type==='fox') {
+        if (!highGround && Math.abs(y-eye[1])>6) return
+        const exits = [[1,0],[0,1],[-1,0],[0,-1]].filter(([a,b])=>
+          !solid(x+a,y+1,z+b) && solid(x+a,y-2,z+b))
+        if (exits.length<(highGround ? 4 : 2)) return
+      }
       if (kind !== blocks.grass.index && kind !== blocks.dirt.index &&
           !(type==='fox' && (kind===blocks.snow.index || kind===blocks.stone.index))) return
     }
@@ -158,9 +163,9 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       const x = i*96+16+Math.floor(random(i,j,452)*64)
       const z = j*96+16+Math.floor(random(i,j,453)*64)
       if (Math.hypot(x-eye[0],z-eye[2])>32 || Math.hypot(x-14,z-23)<55) continue
-      for (let n=0;n<13;n++) {
+      for (const high of [false,true]) for (let n=0;n<13;n++) {
         const before = animals.length
-        spawn(x+(n*5)%13-6,z+(n*7)%13-6,'fox','fox'+i+','+j,eye,now)
+        spawn(x+(n*5)%13-6,z+(n*7)%13-6,'fox','fox'+i+','+j,eye,now,undefined,high)
         if (before<animals.length) return
       }
     }

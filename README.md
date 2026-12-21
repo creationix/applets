@@ -69,8 +69,9 @@ Each block has two half-height treads you can climb without jumping.
 
 Some cottages outside the village give way to local buildings with treasure.
 On seed `craft` visit the windmill at (127, 21), the copper observatory at
-(102, −41) or the raised forest lodge at (−109, 5). Look for the entrance
-on the downhill side.
+(−122, −58), the snow-roofed chalet at (102, −41) or the raised forest
+lodge at (−109, 5). Look for the entrance on the downhill side. Observatories
+are at least 224 blocks apart. Some ranges have none.
 
 For the rare target tower fly west to X=−368, Z=25. Its roof is at Y=58.
 Hover over the gold center with your feet at Y=91 or higher and double-tap

@@ -1,4 +1,4 @@
-import { mill, lodge, observatory } from './regional.js'
+import { mill, lodge, observatory, chalet } from './regional.js'
 import { simplex2 } from './noise.js'
 
 const empty = { x:Infinity, z:Infinity, type:-1 }
@@ -35,7 +35,7 @@ export function settlements (random,ridge,woodland,grand,pondsNear) {
   function district (i,j) {
     const id=i+','+j
     if (cache.has(id)) return cache.get(id)
-    if (cache.size>=100) cache.delete(cache.keys().next().value)
+    if (cache.size>=256) cache.delete(cache.keys().next().value)
     const lots = []
     cache.set(id,lots)
     const type = grand(i,j)
@@ -69,7 +69,7 @@ export function settlements (random,ridge,woodland,grand,pondsNear) {
     }
     return lots
   }
-  function sites (i,j) {
+  function localLots (i,j) {
     const lots = district(i,j)
     if (lots.accepted) return lots.accepted
     const nearby = village.slice()
@@ -79,6 +79,38 @@ export function settlements (random,ridge,woodland,grand,pondsNear) {
       distance(t,s.x,s.z)<(t.type>=3 ? 39 : 19)))
     if (!i && !j) accepted.push(...village)
     return lots.accepted = accepted
+  }
+  // Compare the original mountain lots, never the results of neighboring
+  // decisions. The winner is independent of chunk streaming order.
+  const spacing = 224
+  const reach = Math.ceil(spacing/64)
+  function mountainBuild (s,cx,cz) {
+    let nearest = spacing
+    for (let i=cx-reach;i<=cx+reach;i++) {
+      for (let j=cz-reach;j<=cz+reach;j++) {
+        for (const t of localLots(i,j)) {
+          if (t.build!==observatory || t.priority<s.priority) continue
+          if (t.priority===s.priority && (t.x>s.x || t.x===s.x && t.z>=s.z)) continue
+          nearest = Math.min(nearest,Math.hypot(t.x-s.x,t.z-s.z))
+          if (nearest<64) return
+        }
+      }
+    }
+    if (nearest===spacing) return observatory
+    if (random(s.x,s.z,519)<.5) return chalet
+  }
+  function sites (i,j) {
+    const lots = localLots(i,j)
+    if (lots.final) return lots.final
+    const result = []
+    for (const s of lots) {
+      if (s.build!==observatory) result.push(s)
+      else {
+        const build = mountainBuild(s,i,j)
+        if (build) result.push({...s,build})
+      }
+    }
+    return lots.final = result
   }
   const chunks = new Array(64)
   function nearby (x,z) {

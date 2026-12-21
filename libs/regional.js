@@ -69,6 +69,35 @@ export function lodge (u,v,put,t) {
   if (v===-3 && u===3) put(1,t.barrel)
 }
 
+// A small trail shelter with deep eaves and a chimney on one side.
+export function chalet (u,v,put,t) {
+  const a = Math.abs(u), b = Math.abs(v)
+  if (a<=3 && b<=3) {
+    put(0,t.parquet)
+    if (a===3 || b===3) {
+      for (let y=1;y<=7-a;y++) {
+        if (!u && v===3 && y<=2) continue
+        const window = y===2 && (a===3 ? b<=1 : a===2)
+        put(y,window ? t.glass : a===3 || y===1 ? t.spruce : t.strippedOak)
+      }
+    }
+  }
+  if (a<=4 && b<=4) {
+    put(7-a,t.spruce)
+    put(8-a,t.snow)
+  }
+  if (u===2 && v===-2) {
+    for (let y=1;y<=8;y++) put(y,y===1 ? t.furnaceOn : t.stoneBrick)
+  }
+  if (v===4 && a<=2) {
+    put(0,t.spruce)
+    if (a===2) for (let y=1;y<=4;y++) put(y,t.oakLog)
+    if (a===1) put(3,t.lantern)
+  }
+  if (u===-2 && v===-2) put(1,t.treasure)
+  if (u===-1 && v===-2) put(1,t.craftingTable)
+}
+
 // Snow-line observatory. The copper dome opens along a glass meridian.
 export function observatory (u,v,put,t) {
   const a = Math.abs(u), b = Math.abs(v)

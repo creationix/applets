@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import terrain, { index } from '../libs/chunk-data.js'
-import { mill, lodge, observatory } from '../libs/regional.js'
+import { mill, lodge, observatory, chalet } from '../libs/regional.js'
 import { makePlayer } from '../libs/player.js'
 import { blocks } from '../libs/blocks.js'
 
@@ -15,7 +15,7 @@ function kind (x,y,z) {
 const solid = (x,y,z)=>kind(x,y,z)>=0
 solid.step = (x,y,z)=>kind(x,y,z)===blocks.stair.index && (columns.get([x>>4,z>>4].join())[index(x,y,z)]&31)
 const turns = new Set()
-for (const [x,z,build] of [[127,21,mill],[-36,66,observatory],[-109,5,lodge],[102,-41,observatory]]) {
+for (const [x,z,build] of [[127,21,mill],[11,118,lodge],[-122,-58,observatory],[-109,5,lodge],[102,-41,chalet]]) {
   const site = generate.site(x,z)
   assert.equal(site.build,build)
   const {y,turn} = site
@@ -47,6 +47,12 @@ for (const seed of ['craft','honey','cinder','marigold']) {
     gen.powder(i,j,(x,y,z)=>crates.push([x,y,z]))
   }
   assert.ok(counts.has(0) && Math.max(...counts)>=3)
+  const peaks=lots.filter(s=>s.build===observatory || s.build===chalet)
+  for (const s of peaks) for (const t of peaks) {
+    if (s===t) continue
+    const separation = s.build===observatory && t.build===observatory ? 224 : 64
+    assert.ok(Math.hypot(s.x-t.x,s.z-t.z)>=separation,seed+' mountain spacing')
+  }
   for (const s of lots) {
     const r=s.type>=3 ? 18 : s.build ? 7 : 6
     for (const a of [-r,r]) for (const b of [-r,r]) {
