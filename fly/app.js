@@ -63,14 +63,15 @@ makeScene(gl).then(scene => {
   const toggle = document.querySelector('#share')
   let explicit = !!scene.coop, listed = false
   let nearby = false
-  function video () {
-    stream?.close()
+  function refreshSharing () {
     badge.hidden = !nearby
     toggle.textContent = nearby ? (explicit ? 'Hide nearby' : 'Stop sharing')
       : scene.blast && !explicit ? 'Host & share nearby' : 'Share nearby'
+    if (stream && scene.coop?.hosting) return stream.setNearby(nearby)
+    stream?.close()
     stream = nearby || listed || scene.coop?.hosting ? share(false, nearby, text => {
       badge.textContent = (scene.coop ? 'Nearby · ' : 'Watch ') + text + ' ×'
-    },scene.coop,scene.account) : null
+    },scene) : null
   }
   async function toggleSharing () {
     if (toggle.disabled) return
@@ -86,12 +87,12 @@ makeScene(gl).then(scene => {
       }
     }
     nearby = !nearby
-    video()
+    refreshSharing()
   }
   badge.onclick = toggle.onclick = toggleSharing
   const autoShare = new URLSearchParams(location.search).has('share')
   if (autoShare) toggleSharing()
-  else video()
+  else refreshSharing()
   scene.account.then(async ({owner}) => {
     if (!owner) return
     listed = true
@@ -102,7 +103,7 @@ makeScene(gl).then(scene => {
       finally { toggle.disabled = false }
     }
     explicit = true
-    if (!toggle.disabled) video()
+    if (!toggle.disabled) refreshSharing()
   })
   const hunt = scene.game
   const resume = scene.state?.resume
@@ -343,7 +344,7 @@ makeScene(gl).then(scene => {
       scene.feedback.shake(V)
     }
     scene.draw(V, { avatar, light1Pos: player.eye, light2Pos: [position[0] + 40, 100, position[2] + 30], eyePos: position })
-    if (stream?.due(now)) stream.capture(canvas)
+    stream?.pose?.(now,player.eye,player.feet,yaw,null,ry,rx)
     updateWhenIdle()
 
     window.requestAnimationFrame(render)

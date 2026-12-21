@@ -50,7 +50,7 @@ async function guestSlot (seed, seat) {
 export async function connect (code, seed, observer) {
   const { create, join } = await import('/_revision/room.js')
   const hosting = !observer && code === 'new'
-  const info = { type: 'craft-build', game:'Playground', video:true, follow:true, seed, test: new URLSearchParams(location.search).has('roomtest') }
+  const info = { type: 'craft-build', game:'Playground', follow:true, seed, test: new URLSearchParams(location.search).has('roomtest') }
   const room = observer?.room ?? (hosting ? await create({ info }) : await join(roomCode(code)))
   if (hosting) room.setInfo({ ...info, host: room.id })
   if ((!observer && room.info?.type !== info.type) || typeof room.info.seed !== 'string' ||
@@ -63,7 +63,7 @@ export async function connect (code, seed, observer) {
   const seat = hosting ? 0 : Math.max(1, room.members.size - 1)
   const slot = observer ? {role:'observer'} : hosting ? { role:'host' } : await guestSlot(room.info.seed,seat)
   let online = true, synced = hosting, closed = false, next = 0, version = -1
-  let unlist, world, game, local, lastState, hostHour, offset = 0
+  let unlist, world, game, hunt, local, lastState, hostHour, offset = 0
   const players = new Map(), log = []
   const roster = document.querySelector('#peer-modes')
   function showModes () {
@@ -76,7 +76,7 @@ export async function connect (code, seed, observer) {
   }
   const badge = document.querySelector('#players')
   function status (text) {
-    if (observer) return observer.status(text || 'Live · Following host')
+    if (observer) return text && observer.status(text)
     showModes()
     badge.hidden = false
     badge.textContent = text || 'Game ' + room.code + ' · ' + (players.size + 1)
@@ -205,15 +205,45 @@ export async function connect (code, seed, observer) {
     }
     game.apply(op, p, a, b)
   }
+  function receivePose (id, data) {
+    if (!validPoint(data?.feet) || !validPoint(data.eye) || !Number.isFinite(data.yaw)) return
+    const old = players.get(id)
+    const hands = Array.isArray(data.hands) ? data.hands.slice(0,2).map(h =>
+      Array.isArray(h) && h.length === 6 && h.every(Number.isFinite) &&
+      Math.hypot(h[0]-data.eye[0], h[1]-data.eye[1], h[2]-data.eye[2]) < 3 ? h : null) : null
+    const viewYaw = Number.isFinite(data.viewYaw) ? data.viewYaw : data.yaw - Math.PI
+    const viewPitch = Number.isFinite(data.viewPitch) ? Math.max(-Math.PI/2,Math.min(Math.PI/2,data.viewPitch)) : -.32
+    players.set(id, { viewYaw,viewPitch, feet: data.feet, eye: data.eye, yaw: data.yaw, at: performance.now(),
+      from: old?.feet || data.feet, oldEye: old?.eye || data.eye, oldYaw: old?.yaw ?? data.yaw,
+      hands, oldHands: old?.hands, seat: Number.isInteger(data.seat) ? Math.abs(data.seat) : 0,
+      look: data.look ? appearance(data.look) : undefined,
+      survival: typeof data.survival === 'boolean' ? data.survival : undefined,
+      using: !!data.using, burning: !!data.burning })
+    if (!old && !observer) status()
+    else if (old && (old.survival !== data.survival || old.look?.name !== data.look?.name)) showModes()
+    return true
+  }
   room.on('message', (id, data) => {
     if (!game || !online || !data) return
     if (observer && room.info.type==='craft-view' && id!==host) return
+    if (observer && room.info.game!=='Playground') {
+      if (id!==host) return
+      if (data.ready) { synced=true; status() }
+      if (Number.isFinite(data.hour)) hostHour=data.hour
+      if (hunt && Array.isArray(data.hunt?.visible)) {
+        const {score,hearts,phase,message,visible}=data.hunt
+        Object.assign(hunt,{score,hearts,phase,message,visible:visible.slice(0,256).filter(item=>item && Number.isFinite(item.x))})
+      }
+      receivePose(id,data)
+      return
+    }
     if (observer && id===host && data.resetView) {
       offset = 0
       game.rebuild()
       return
     }
-    if (data.feet && validPoint(data.feet) && validPoint(data.eye) && Number.isFinite(data.yaw)) {
+    if (data.feet) {
+      if (!receivePose(id,data)) return
       if (id === host && Number.isFinite(data.hour)) hostHour = data.hour
       if (observer && id===host && Array.isArray(data.animals)) {
         game.mobs.animals = data.animals.slice(0,24).filter(m=>validPoint(m?.p))
@@ -222,20 +252,15 @@ export async function connect (code, seed, observer) {
           if (validPoint(d?.p)) game.drops.push(d)
         }
       }
-      const old = players.get(id)
-      const hands = Array.isArray(data.hands) ? data.hands.slice(0,2).map(h =>
-        Array.isArray(h) && h.length === 6 && h.every(Number.isFinite) &&
-        Math.hypot(h[0]-data.eye[0], h[1]-data.eye[1], h[2]-data.eye[2]) < 3 ? h : null) : null
-      const viewYaw = Number.isFinite(data.viewYaw) ? data.viewYaw : data.yaw - Math.PI
-      const viewPitch = Number.isFinite(data.viewPitch) ? Math.max(-Math.PI/2,Math.min(Math.PI/2,data.viewPitch)) : -.32
-      players.set(id, { viewYaw,viewPitch, feet: data.feet, eye: data.eye, yaw: data.yaw, at: performance.now(),
-        from: old?.feet || data.feet, oldEye: old?.eye || data.eye, oldYaw: old?.yaw ?? data.yaw,
-        hands, oldHands: old?.hands, seat: Number.isInteger(data.seat) ? Math.abs(data.seat) : 0,
-        look: data.look ? appearance(data.look) : undefined,
-        survival: typeof data.survival === 'boolean' ? data.survival : undefined,
-        using: !!data.using, burning: !!data.burning })
-      if (!old) status()
-      else if (old.survival !== data.survival || old.look?.name !== data.look?.name) showModes()
+      if (observer && id===host && room.info.type==='craft-view' && Array.isArray(data.peers)) {
+        const present = new Set([host])
+        for (const peer of data.peers.slice(0,31)) {
+          if (typeof peer?.id!=='string' || present.has(peer.id)) continue
+          present.add(peer.id)
+          receivePose(peer.id,peer)
+        }
+        for (const key of players.keys()) if (!present.has(key)) players.delete(key)
+      }
     } else if (hosting) {
       if (Number.isInteger(data.sync) && data.sync >= 0 && data.sync <= log.length) {
         snapshot(room,id,data.sync)
@@ -268,17 +293,24 @@ export async function connect (code, seed, observer) {
     const watched = hosting && watching()
     if (hosting && room.members.size===1 && !watched) return
     next = now + 100
-    const pose = { hour, look:game.look, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now }
+    const pose = { hour, viewYaw, viewPitch, look:game.look, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now }
     if (watched) {
-      pose.viewYaw = viewYaw
-      pose.viewPitch = viewPitch
       pose.animals = game.mobs.animals.filter(m=>!m.dead).map(m=>({
         p:m.p, type:m.type, x:m.x, yaw:m.yaw, stride:m.stride, speed:m.speed,
         hostile:m.hostile, aquatic:m.aquatic, grounded:m.grounded, hp:m.hp, r:m.r, height:m.height,
         burning:m.burning>game.now ? 1e12 : 0, warning:m.warning>game.now ? 1e12 : 0
       }))
       pose.loot = game.drops.map(({item,p})=>({item,p}))
-      mirror(pose)
+      // Build-room spectators already hear each player. A read-only room
+      // receives the roster through the host, without any editing credentials.
+      if (feeds.size>1) {
+        const peers = []
+        for (const [id,p] of players) {
+          const {eye,feet,yaw,viewYaw,viewPitch,look,hands,seat,using,burning,survival} = p
+          peers.push({id,eye,feet,yaw,viewYaw,viewPitch,look,hands,seat,using,burning,survival})
+        }
+        mirror({...pose,peers})
+      }
     }
     if (room.members.size>1) room.broadcast(pose)
     if (hosting && (players.size || watched)) {
@@ -292,7 +324,8 @@ export async function connect (code, seed, observer) {
       version = game.liquids.version
     }
   }
-  function attach (terrain, blast, saved = terrain.saved) {
+  function attach (terrain, blast, saved = terrain.saved, stars) {
+    hunt = stars
     world = terrain
     game = blast
     game.coop = { hosting, players, command, seat }
@@ -320,7 +353,7 @@ export async function connect (code, seed, observer) {
     }
   }
   return { room, players, subscribe, snapshot, clearLog,
-    get subject () { return synced && players.get(host) },
+    host, get synced () { return synced },
     role:slot.role, seed: room.info.seed, attach, update, close, hosting,
     get hostHour () { return hostHour },
     get label () { return badge.textContent } }

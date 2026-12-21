@@ -43,9 +43,9 @@ export function showJoinError (error, code) {
     </form>
     <a href="?blast&coop=new">Host a new game</a>
   </section>`
-  panel.querySelector('h1').textContent = watch ? 'This stream is view-only' : hosting ? 'Could not host' : 'Could not join'
+  panel.querySelector('h1').textContent = watch ? 'This code is for watching' : hosting ? 'Could not host' : 'Could not join'
   panel.querySelector('p').textContent = watch
-    ? 'You can watch this stream. To play together, ask the host to open the latest Playground and share its game code.'
+    ? 'To play together, ask the host for the Playground game code.'
     : roomError(error?.reason)
   if (watch) {
     const link = panel.querySelector('#watch-room')

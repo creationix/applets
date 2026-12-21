@@ -20,15 +20,17 @@
     header { padding:.5rem 1rem; flex-wrap:wrap }
     header span { flex:1 }
     canvas { touch-action:none; cursor:grab }
-    img,canvas { width:100%; height:calc(100dvh - 80px); object-fit:contain; background:#070b0d }
-    img:fullscreen,canvas:fullscreen { height:100% }
+    section:not([hidden]) { display:flex; flex-direction:column; height:100vh; height:100dvh }
+    canvas { width:100%; flex:1; min-height:0; background:#070b0d }
+    #switches button { min-width:44px; padding:.7em }
+    @media(max-width:600px) { header { padding:.4rem; gap:.4rem } header span { flex-basis:100% } }
   </style>
 </head>
 <body>
   <main>
     <a href="/app/">← Craft</a>
     <h1>Watch live</h1>
-    <p>Follow the player in 3D. Drag to orbit and double-click to recenter. Only players can change the world.</p>
+    <p>Follow in 3D. Switch players with the arrows or controller bumpers. Drag to orbit and double-click to recenter. Only players can change the world.</p>
     <h2>Nearby games</h2>
     <div id="rooms">Looking for games…</div>
     <h2>Join by code</h2>
@@ -39,9 +41,15 @@
     <p id="error" role="status"></p>
   </main>
   <section hidden>
-    <header><span role="status"></span><button id="full">Full screen</button><button id="leave">Leave</button></header>
-    <canvas hidden aria-label="Follow camera"></canvas>
-    <img alt="Live game" hidden>
+    <header>
+      <span role="status"></span>
+      <div id="switches" hidden>
+        <button id="prev" aria-label="Previous player" title="Previous player · ← / LB">←</button>
+        <button id="next" aria-label="Next player" title="Next player · → / RB">→</button>
+      </div>
+      <button id="full">Full screen</button><button id="leave">Leave</button>
+    </header>
+    <canvas aria-label="Follow camera"></canvas>
   </section>
   <script type="module" src="app.js"></script>
   <script src="/fly/menu-pad.js"></script>

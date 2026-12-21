@@ -310,7 +310,8 @@ with code**, enter the 12 characters and optionally name the device.
 Each code works once for five minutes. Creating a new one replaces it.
 
 Devices lists Full and Guest devices. Full logins can rename devices and
-revoke one or all guest logins. Guests can view the list, choose profiles,
+revoke one or all guest logins. Guests cannot unlink themselves.
+They can rename their own device, view the list, choose profiles,
 host, play and watch for 30 days or until revoked. Account management,
 profile edits and friend pairing require a full login. Revocation removes
 account access and game listings. An already open room or a shared room
@@ -346,14 +347,15 @@ Preview and production have separate sign-ins and databases.
 
 A shared Playground has one game code. In the lobby enter it and
 choose Play or Watch. Anyone with the code can edit the world.
-Watch follows the Playground host in 3D, with the viewer's device
-rendering the world. The camera follows the host’s view direction even
-when the avatar turns to strafe or use a tool. Drag to orbit and double-click
-to recenter.
+Watch renders the world locally, including when following a VR headset.
+A game code starts on the host. A guest listing starts on that guest.
+Use the on-screen arrows, keyboard arrows or LB/RB to cycle through players.
+Drag or use the right stick to orbit. Double-click or press R3 to recenter.
+When the followed player leaves, the camera returns to the host.
 Spectators send no pose or edits and do not join the player count.
 Nearby discovery uses a separate read-only room. Spectators receive
 the world seed and build edits, while the game code stays private.
-Star Hunt, Free flight, guest feeds and older hosts use silent video.
+Star Hunt and Free flight send poses and game state for local rendering too.
 
 Host a separate world from the lobby or use your current Playground.
 Signed-in Playgrounds are automatically available to your other devices

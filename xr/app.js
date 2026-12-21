@@ -41,7 +41,6 @@ if (xrButton) {
 
 let scene, movement, previousFrame, playTime
 let tools, stream, label, roomText
-const spectator = mat4.perspective(mat4.create(), Math.PI / 2.6, 16 / 9, 0.1, 1000)
 if (xrButton && new URLSearchParams(location.search).has('blast')) {
   document.querySelector('main p').textContent += ' Aim with your right hand. Right trigger mines or attacks. Right grip uses the selected item. Left trigger and grip cycle items. X picks a block. Y opens crafting. Hold the right stick down for 1.2 seconds to rebuild.'
 }
@@ -87,7 +86,7 @@ export async function onSessionStarted (session) {
         return
       }
     }
-    if (session === xrSession) stream = share(true,nearby,text => { roomText = text },scene.coop,scene.account)
+    if (session === xrSession) stream = share(true,nearby,text => { roomText = text },scene)
   }
   // A slow room connection must not block headset rendering.
   if (navigator.onLine) startSharing()
@@ -132,6 +131,9 @@ function onSessionEnded (event) {
 
 const V = mat4.create()
 const VP = mat4.create()
+const hud = mat4.create()
+const panel = mat4.fromScaling(mat4.create(),[2.5,2.5,1])
+panel[14] = -2.5
 const eyePos = new Float32Array(3)
 const light1Pos = new Float32Array(3)
 const light2Pos = new Float32Array(3)
@@ -191,6 +193,7 @@ function onXRFrame (time, frame) {
       return
     }
     if (scene.feedback) scene.feedback.update(playTime, eyePos, null, session.inputSources)
+    stream?.pose?.(time,eyePos,movement.feet,yaw,hands,viewYaw,viewPitch)
     for (const view of pose.views) {
       const { x, y, width, height } = glLayer.getViewport(view)
       gl.viewport(x, y, width, height)
@@ -199,23 +202,12 @@ function onXRFrame (time, frame) {
       mat4.rotateY(V, V, -movement.yaw)
       mat4.multiply(VP, view.projectionMatrix, V)
       movement.point(eyePos, view.transform.matrix)
-      scene.draw(VP, { projection: view.projectionMatrix, eyePos, light1Pos, light2Pos, avatar })
-      label.draw(view.projectionMatrix, scene.coop ? scene.coop.label : scene.blast ? roomText : 'Watch ' + roomText)
-    }
-    // The XR layer belongs to the headset. Render a small, centered view
-    // into the ordinary canvas only when a spectator is ready.
-    if (stream?.due(time)) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-      gl.viewport(0, 0, gl.canvas.width, gl.canvas.height)
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-      mat4.copy(V, pose.transform.inverse.matrix)
-      V[12] = V[13] = V[14] = 0
-      mat4.rotateY(V, V, -movement.yaw)
-      mat4.multiply(VP, spectator, V)
-      movement.point(eyePos, pose.transform.matrix)
-      scene.draw(VP, { projection: spectator, eyePos, light1Pos, light2Pos, avatar })
-      stream.capture(gl.canvas)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, glLayer.framebuffer)
+      // Project one head-relative plane through both eyes, including eye separation.
+      mat4.multiply(hud, view.transform.inverse.matrix, head)
+      mat4.multiply(hud, hud, panel)
+      mat4.multiply(hud, view.projectionMatrix, hud)
+      scene.draw(VP, { projection: view.projectionMatrix, hud, eyePos, light1Pos, light2Pos, avatar })
+      label.draw(hud, scene.coop ? scene.coop.label : scene.blast ? roomText : 'Watch ' + roomText)
     }
   }
   updateWhenIdle()

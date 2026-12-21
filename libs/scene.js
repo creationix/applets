@@ -23,9 +23,10 @@ window.addEventListener('wheel', event => {
 export default async function makeScene (gl, observer) {
   const account = observer ? null : identity()
   const sky = await makeSky(gl, '../imgs/blue-sky.webp')
-  const game = !observer && new URLSearchParams(location.search).has('hunt') ? makeHunt() : null
-  const playground = !!observer || !game && new URLSearchParams(location.search).has('blast')
   const params = new URLSearchParams(location.search)
+  const mode = observer?.room.info.game
+  const game = (observer ? mode==='Star Hunt' : params.has('hunt')) ? makeHunt() : null
+  const playground = observer ? mode==='Playground' : !game && params.has('blast')
   const hour = Number(params.get('hour') ?? 8)
   let day = makeDay(hour >= 0 && hour < 24 ? hour : 8)
   const seed = params.get('seed') || 'craft'
@@ -74,7 +75,8 @@ export default async function makeScene (gl, observer) {
       })
     } catch { saveFailed() }
   }
-  coop?.attach(world, blast)
+  const actors = blast || (observer ? {mobs:{animals:[]},drops:[]} : undefined)
+  coop?.attach(world, actors, world.saved, game)
   // A solo game can start hosting after the worker has consumed world.saved.
   // Replay its current build in the same way as an explicitly hosted world.
   let disposed = false
@@ -101,16 +103,21 @@ export default async function makeScene (gl, observer) {
   }
   const view = playground && makeBlastView(gl, blast, world.blocks)
   const combat = playground && !observer ? makeCombatView(gl, blast) : null
-  const mobs = makeMobView(gl, blast || undefined)
+  const mobs = makeMobView(gl, actors)
   const liquids = playground && makeLiquidView(gl, blast, world)
   const feedback = !observer && (blast || game) && makeFeedback(gl, blast, game)
   const hunt = game && makeHuntView(gl, game)
   return {
-    game, blast, account, host, stopHosting, get coop () { return coop }, feedback, state, unlockAudio: audio?.unlock,
+    game, blast, account, seed, get hour () { return day.hour }, host, stopHosting, get coop () { return coop }, feedback, state, unlockAudio: audio?.unlock,
     update (eye, feet, replay, action, now = performance.now(), yaw = 0, hands, landing, framebuffer = null, viewYaw, viewPitch) {
       day.update(now, coop?.hostHour)
       if (observer) {
-        blast.now = now
+        actors.now = now
+        if (!blast) {
+          world.update(eye)
+          hunt?.update()
+          return
+        }
         while (blast.fragments.length && now-blast.fragments[0].born>1400) blast.fragments.shift()
         while (blast.debris.length && now-blast.debris[0].born>1100) blast.debris.shift()
         world.update(eye,blast.scatter,blast.columnReady,blast.liquids.columnGone)

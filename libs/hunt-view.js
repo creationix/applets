@@ -9,6 +9,7 @@ uniform mat4 vp;
 uniform vec3 eye;
 in float wave;
 uniform vec4 panel;
+uniform mat4 panelProjection;
 out vec2 uv;
 out float alpha;
 void main() {
@@ -16,7 +17,7 @@ void main() {
   uv = vec2(corner.x, 1.0 - corner.y);
   alpha = 1.0;
   if (panel.z > 0.0) {
-    gl_Position = vec4(panel.xy + (corner - 0.5) * panel.zw, 0.0, 1.0);
+    gl_Position = panelProjection * vec4(panel.xy + (corner - 0.5) * panel.zw, 0.0, 1.0);
     return;
   }
   vec3 pos = item.xyz - eye;
@@ -43,6 +44,7 @@ void main() {
   color.a *= alpha;
 }`
 
+const screen = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1])
 function canvas (w, h) {
   const el = document.createElement('canvas')
   el.width = w
@@ -167,7 +169,7 @@ export function makeHuntView (gl, game) {
   gl.vertexAttribDivisor(loc, 1)
   gl.bindVertexArray(null)
   const atlas = sprites()
-  const hud = canvas(640, 210)
+  const score = canvas(640, 210)
   const icons = gl.createTexture()
   const panel = gl.createTexture()
   function upload (texture, image) {
@@ -193,7 +195,7 @@ export function makeHuntView (gl, game) {
     if (count) gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, count * 5)
   }
 
-  function draw (vp, { eyePos, projection }) {
+  function draw (vp, { eyePos, projection, hud }) {
     gl.useProgram(program)
     gl.bindVertexArray(vao)
     gl.enable(gl.BLEND)
@@ -207,16 +209,16 @@ export function makeHuntView (gl, game) {
 
     const key = game.phase + game.score + game.hearts + game.message
     if (last !== key) {
-      paint(hud, game, atlas, projection)
-      upload(panel, hud.canvas)
+      paint(score, game, atlas, projection)
+      upload(panel, score.canvas)
       last = key
     }
     gl.disable(gl.DEPTH_TEST)
     gl.bindTexture(gl.TEXTURE_2D, panel)
     const play = game.phase === 'play'
-    if (projection) {
-      gl.uniform4f(uniforms.panel.location, -projection[8], -projection[9] + (play ? 0.39 : 0),
-        projection[0] * 0.84, projection[5] * 0.84 * 210 / 640)
+    gl.uniformMatrix4fv(uniforms.panelProjection.location,false,hud || screen)
+    if (hud) {
+      gl.uniform4f(uniforms.panel.location, 0, play ? .32 : 0, .74, .74 * 210 / 640)
     } else {
       const width = Math.min(play ? (document.body.classList.contains('tv') ? 238 : 372) : 460, gl.drawingBufferWidth * (play ? 1.15 : 0.96), gl.drawingBufferHeight * 1.25)
       const height = width * 210 / 640
@@ -284,7 +286,7 @@ export function makeCombatView (gl, game) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   let last
-  function draw (vp, { projection }) {
+  function draw (vp, { hud }) {
     const dead = !!stats.respawn
     const hurt = stats.hit > game.now
     const healed = stats.pickup > game.now
@@ -296,7 +298,7 @@ export function makeCombatView (gl, game) {
     const digging = game.mining?.tool
     const notice = digging ? (game.mining.harvest ? 'Mining · '+digging : 'Pickaxe needed for drops') : gear.until > game.now && !dead && !hurt && !reward ? gear.message : ''
     const air = stats.airUntil != null && !dead ? Math.ceil(stats.air*10) : -1
-    const fixed = !!projection && !dead && !gear.open
+    const fixed = !!hud && !dead && !gear.open
     const key = [fixed, gear.version, reward?.id, gems, gear.healed, gear.equipped.size, air, dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, stats.wood, stats.stone, gear.selected].join()
     if (key !== last) {
       last = key
@@ -405,12 +407,12 @@ export function makeCombatView (gl, game) {
       }
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, gear.open ? menu.canvas : ctx.canvas)
     }
-    if (projection && gear.open) {
-      gl.uniform4f(uniforms.panel.location, -projection[8], -projection[9], projection[0]*1.05, projection[5]*1.05*520/720)
-    } else if (projection) {
-      const width = .48, height = width*ctx.canvas.height/420
-      gl.uniform4f(uniforms.panel.location, -projection[8], -projection[9] + (dead ? 0 : projection[5]*(.54-height/2)),
-        projection[0]*width, projection[5]*height)
+    gl.uniformMatrix4fv(uniforms.panelProjection.location,false,hud || screen)
+    if (hud && gear.open) {
+      gl.uniform4f(uniforms.panel.location, 0, 0, .92, .92*520/720)
+    } else if (hud) {
+      const width = .4, height = width*ctx.canvas.height/420
+      gl.uniform4f(uniforms.panel.location, 0, dead ? 0 : .46-height/2, width, height)
       if (fixed) {
         gl.enable(gl.BLEND)
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
@@ -447,7 +449,7 @@ export function makeRoomLabel (gl) {
   const vao = gl.createVertexArray()
   const ctx = canvas(480, 66)
   let last
-  function draw (projection, label) {
+  function draw (hud, label) {
     gl.useProgram(program)
     gl.bindVertexArray(vao)
     gl.bindTexture(gl.TEXTURE_2D, texture)
@@ -462,8 +464,8 @@ export function makeRoomLabel (gl) {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ctx.canvas)
     }
-    gl.uniform4f(uniforms.panel.location, -projection[8], -projection[9] - projection[5]*.48,
-      projection[0]*.56, projection[5]*.56*66/480)
+    gl.uniformMatrix4fv(uniforms.panelProjection.location,false,hud)
+    gl.uniform4f(uniforms.panel.location, 0, -.39, .48, .48*66/480)
     gl.disable(gl.DEPTH_TEST)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     gl.enable(gl.DEPTH_TEST)

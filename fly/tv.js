@@ -24,8 +24,8 @@
   style.textContent = '#install-bar,#fullscreen,#mouse-mode,#full{display:none!important} #pause a{display:block;padding:10px} .pad-keys{max-width:88vw} #players{font-size:1.6vw!important}'
   document.head.append(style)
   if (location.pathname.startsWith('/watch/')) {
-    document.querySelector('main p').textContent = 'Follow the host in 3D. Right stick to orbit, R3 to recenter, Back to leave.'
-    style.textContent += 'body{overflow-x:hidden} section header{position:fixed;inset:0 0 auto;z-index:1;background:linear-gradient(#061421bd,transparent)} section canvas,section img{height:100vh;vertical-align:top}'
+    document.querySelector('main p').textContent = 'LB/RB to switch players. Right stick to orbit, R3 to recenter, Back to leave.'
+    style.textContent += 'body{overflow-x:hidden} section header{position:fixed;inset:0 0 auto;z-index:1;background:linear-gradient(#061421bd,transparent)} section canvas{height:100vh}'
   }
   if (location.pathname.startsWith('/app/')) {
     const menu = document.createElement('a')

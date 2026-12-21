@@ -80,7 +80,7 @@
       return
     }
     const down = i => !!pad.buttons[i]?.pressed
-    if (viewer && !viewer.hidden) {
+    if (viewer && !viewer.closest('section').hidden) {
       viewer.orbitX = pad.axes[2]
       viewer.orbitY = pad.axes[3]
       if (down(11)) viewer.ondblclick?.()
@@ -88,11 +88,12 @@
     const [x,y] = pad.axes
     const direction = down(12) || y < -.6 ? -8 : down(13) || y > .6 ? 8 :
       down(14) || x < -.6 ? -1 : down(15) || x > .6 ? 1 : 0
-    const buttons = Number(down(0)) + 2*Number(down(1))
+    const buttons = Number(down(0)) + 2*Number(down(1)) + (viewer ? 4*Number(down(4))+8*Number(down(5)) : 0)
     const tapped = buttons & ~held
+    if (tapped & 12) document.getElementById(tapped & 4 ? 'prev' : 'next').click()
     const step = previous !== direction || now >= repeat ? direction : 0
     if (step) repeat = now + (previous === direction ? 150 : 400)
-    if (step || tapped || !connected) navigate(step, tapped & 1, tapped & 2)
+    if (step || (tapped & 3) || !connected) navigate(step, tapped & 1, tapped & 2)
     previous = direction
     held = buttons
     connected = true

@@ -1,146 +1,130 @@
 import { advertise } from './profile.js'
 
-// Playground followers request a world snapshot. Only video clients ask for
-// JPEG frames. Nearby discovery never publishes the editable game code.
-export function share (xr, nearby, status, coop, account) {
-  let room, unlist, retry, stopped = false, next = 0, encoding = false
-  const feeds = new Map()
-  const test = new URLSearchParams(location.search).has('roomtest')
-  const info = { type: 'craft-view', xr, test, game: location.search.includes('blast') ? 'Playground' :
-    location.search.includes('hunt') ? 'Star Hunt' : 'Fly' }
-  if (coop?.hosting) Object.assign(info,{follow:true,seed:coop.seed})
+// Only the host publishes world state. A guest listing points to the host's
+// read-only room and identifies the initial camera target, never the build code.
+export function share (xr, nearby, status, scene) {
+  const { coop, account, game, seed } = scene
+  const guest = coop && !coop.hosting
+  const info = { type:'craft-view', xr, follow:true, seed,
+    test:new URLSearchParams(location.search).has('roomtest'),
+    game:coop ? 'Playground' : game ? 'Star Hunt' : 'Fly' }
+  let room, opening, retry, stopped = false, unlist, next = 0, look
+  const off = [], feeds = new Map()
+  const guests = new Set()
   function update () {
-    if (stopped) return
     let count = 0
-    for (const feed of feeds.values()) count += feed.viewers.size
-    if (coop) status(count+' watching')
-    else status(room && feeds.get(room)?.online ? room.code+' · '+count+' watching' : 'Connecting…')
+    for (const ids of feeds.values()) count += ids.size
+    status((coop ? '' : room.code+' · ')+count+' watching')
   }
-  function listen (host, listed) {
-    const viewers = new Set(), ready = new Set()
-    const feed = { viewers, ready, online:true, off:[] }
-    feeds.set(host,feed)
-    const followers = new Set()
-    const unsubscribe = coop?.hosting && coop.subscribe(host,followers)
-    if (unsubscribe) feed.off.push(unsubscribe)
-    function remove (id) {
-      followers.delete(id)
-      ready.delete(id)
-      if (viewers.delete(id)) update()
+  function listen (feed) {
+    const ids = new Set()
+    feeds.set(feed,ids)
+    if (coop) {
+      const unsubscribe = coop.subscribe(feed,ids)
+      off.push(unsubscribe,feed.on('closed',unsubscribe))
     }
-    function connected () {
-      feed.online = true
-      update()
-      if (listed) host.announce().catch(() => {
-        if (!coop && room === host && feed.online) status(host.code+' · Code only')
-      })
-    }
-    feed.off.push(
-      host.on('message', (id, data) => {
-        if (!feed.online) return
-        if (coop?.hosting && Number.isInteger(data?.follow)) {
-          followers.add(id)
-          coop.snapshot(host,id,data.follow)
-        } else if (data === 'watch') ready.add(id)
-        else return
-        if (!viewers.has(id)) {
-          viewers.add(id)
-          update()
-        }
-      }),
-      host.on('leave',remove),
-      host.on('away',remove),
-      host.on('reconnecting', () => {
-        feed.online = false
-        followers.clear()
-        ready.clear()
-        viewers.clear()
+    const remove = id => { if (ids.delete(id)) update() }
+    off.push(
+      feed.on('message',(id,data)=>{
+        if (!Number.isInteger(data?.follow)) return
+        ids.add(id)
+        if (coop) coop.snapshot(feed,id,data.follow)
+        else feed.send(id,{ready:true,count:0})
         update()
       }),
-      host.on('reconnected',connected),
-      host.on('closed', () => {
-        if (unsubscribe) unsubscribe()
-        feeds.delete(host)
-        if (host === room) reconnect()
-        else update()
-      })
+      feed.on('leave',remove), feed.on('away',remove),
+      feed.on('reconnecting',()=>{ ids.clear(); update() })
     )
-    connected()
+  }
+  function publish () {
+    room.setInfo({...info,host:room.id})
+    if (nearby) room.announce().catch(()=>status('Nearby unavailable'))
+    for (const id of guests) coop.room.send(id,{watchRoom:room.code})
   }
   async function open () {
-    update()
+    if (opening || stopped || room) return
+    opening = true
     try {
       const { create } = await import('/_revision/room.js')
       if (stopped) return
-      const code = Array.from(crypto.getRandomValues(new Uint8Array(6)),
-        n => 'BCDFGHJKLMNPQRSTVWXZ23456789'[n % 28]).join('')
-      const host = await create({ code, info })
-      if (stopped) return host.close()
-      room = host
-      host.setInfo({ ...info, host: host.id })
-      if (!coop?.hosting && account) unlist = advertise(account,host,coop ? 'Guest' : info.game, xr)
-      listen(host, nearby)
-    } catch { reconnect() }
-  }
-  function reconnect () {
-    if (stopped) return
-    room = null
-    if (!coop) status('Offline · Retrying')
-    retry = setTimeout(open, 5000)
+      const feed = await create({info})
+      if (stopped) return feed.close()
+      room = feed
+      if (!guest) listen(feed)
+      publish()
+      if (!coop?.hosting) unlist = advertise(account,feed,guest ? 'Guest' : info.game,xr)
+      feed.on('reconnected',publish)
+      feed.on('closed',()=>{
+        if (stopped) return
+        feeds.delete(feed)
+        room = null
+        unlist?.()
+        retry = setTimeout(open,3000)
+      })
+      if (!guest) update()
+    } catch {
+      if (!stopped) {
+        status('Offline · Retrying')
+        retry = setTimeout(open,3000)
+      }
+    } finally { opening = false }
   }
   function close () {
+    if (stopped) return
     stopped = true
     clearTimeout(retry)
-    for (const feed of feeds.values()) for (const off of feed.off) off?.()
-    feeds.clear()
+    for (const fn of off) fn?.()
     unlist?.()
     room?.close()
-    window.removeEventListener('pagehide', close)
+    window.removeEventListener('pagehide',close)
   }
-  window.addEventListener('pagehide', close)
-  if (coop?.hosting) listen(coop.room,false)
-  if (!coop?.hosting || nearby) open()
-  let small
-  function capture (source) {
-    if (!xr) {
-      small ??= document.createElement('canvas')
-      const scale = Math.min(1, 640 / Math.max(source.width, source.height))
-      const w = Math.round(source.width * scale), h = Math.round(source.height * scale)
-      if (small.width !== w || small.height !== h) {
-        small.width = w
-        small.height = h
-      }
-      small.getContext('2d').drawImage(source, 0, 0, w, h)
-      source = small
+  window.addEventListener('pagehide',close)
+  if (coop) off.push(coop.room.on('closed',close))
+  if (guest) {
+    const host = coop.room.info.host
+    function request () {
+      clearTimeout(retry)
+      if (stopped) return
+      coop.room.send(host,{requestWatch:true})
+      retry = setTimeout(request,3000)
     }
-    encoding = true
-    source.toBlob(blob => {
-      if (!blob || blob.size > 700000 || stopped) {
-        encoding = false
-        return
-      }
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        encoding = false
-        if (stopped || !reader.result) return
-        for (const [host,feed] of feeds) {
-          if (!feed.online) continue
-          for (const id of feed.ready) host.send(id, reader.result)
-          feed.ready.clear()
-        }
-      }
-      reader.readAsDataURL(blob)
-    }, 'image/jpeg', 0.68)
+    off.push(coop.room.on('message',(id,data)=>{
+      if (id!==host || typeof data?.watchRoom!=='string') return
+      clearTimeout(retry)
+      info.watchRoom = data.watchRoom
+      info.subject = coop.room.id
+      if (room) publish()
+      else open()
+      status('Shared')
+    }),coop.room.on('reconnected',request),coop.room.on('back',id=>{ if (id===host) request() }))
+    request()
+  } else if (coop) {
+    listen(coop.room)
+    off.push(coop.room.on('message',(id,data)=>{
+      if (!data?.requestWatch) return
+      guests.add(id)
+      if (room) coop.room.send(id,{watchRoom:room.code})
+      else open()
+    }),coop.room.on('leave',id=>guests.delete(id)))
+    if (nearby) open()
+    update()
+  } else {
+    account.then(player=>{ look=player.look })
+    open()
   }
-  function due (now) {
-    if (encoding || now < next) return false
-    for (const feed of feeds.values()) {
-      if (feed.online && feed.ready.size) {
-        next = now + (xr ? 150 : 100)
-        return true
-      }
-    }
-    return false
+  // Free flight and Star Hunt have no editable terrain or multiplayer simulation.
+  function pose (time,eye,feet,yaw,hands,viewYaw,viewPitch) {
+    if (!room || !feeds.get(room)?.size || time<next) return
+    next = time+100
+    const hunt = game && {score:game.score,hearts:game.hearts,phase:game.phase,message:game.message,
+      visible:game.visible.map(({x,y,z,danger,wave})=>({x,y,z,danger,wave}))}
+    room.broadcast({eye:Array.from(eye),feet:Array.from(feet),yaw,hands,viewYaw,viewPitch,look,hour:scene.hour,hunt})
   }
-  return { close, due, capture }
+  function setNearby (enabled) {
+    nearby = enabled
+    if (!room && nearby) open()
+    else if (room && nearby) publish()
+    else if (room) room.hide()
+  }
+  return { close, setNearby, pose:coop ? undefined : pose }
 }
