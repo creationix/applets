@@ -134,7 +134,7 @@ function visible (m, x, y, z) {
   return true
 }
 
-export default async function makeWorld (gl, hunting, playground, seed) {
+export default async function makeWorld (gl, playground, seed) {
   const shadows = makeShadows(gl)
   const source = shadows ? frag.replace('#version 300 es','#version 300 es\n#define SHADOWS') : frag
   const { program, attributes, uniforms } = createProgram(gl, vert, source)
@@ -185,7 +185,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
       more = true
     }
     if (pending) {
-      const { x, z, meshes, occupancy, kinds, fuel, ground } = pending
+      const { x, z, meshes, occupancy, kinds, fuel } = pending
       const id = x + ',' + z
       if (columns.has(id)) release(columns.get(id))
       const parts = meshes.map(vertices => {
@@ -210,7 +210,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
       if ((pending.flowers.length || columns.get(id)?.flowers.length) &&
           Math.abs(x-cx)<=3 && Math.abs(z-cz)<=3) fields.refresh()
       const old = columns.get(id)
-      const column = { x,z,parts,occupancy,kinds,fuel,ground,flowers:pending.flowers, treasures:pending.treasures,
+      const column = { x,z,parts,occupancy,kinds,fuel,flowers:pending.flowers, treasures:pending.treasures,
         pond:pending.pond ?? old?.pond, lava:pending.lava ?? old?.lava, active:false }
       columns.set(id,column)
       if (old?.active) {
@@ -239,12 +239,12 @@ export default async function makeWorld (gl, hunting, playground, seed) {
       }
     }
     const now = performance.now()
-    const chaos = !hunting && !playground && now - lastShuffle >= 200
+    const chaos = !playground && now - lastShuffle >= 200
     if (!more && !chaos && !edits.length) return
     if (chaos) lastShuffle = now
     busy = true
     api.record?.(edits)
-    worker.postMessage({ radius, seed, eye, chaos, hunting, edits, reset, playground, saved: api.saved })
+    worker.postMessage({ radius, seed, eye, chaos, edits, reset, playground, saved: api.saved })
     api.saved = undefined
     api.save?.sent()
     edits.length = 0

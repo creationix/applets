@@ -108,17 +108,6 @@ running or flight boost. A (Cross) jumps. Hold B (Circle) to sneak and
 stay on ledges. Double-tap A to toggle flight in Creative or free exploration. While
 flying, hold A to ascend or B to descend.
 
-## Star Hunt
-
-Visit `/fly/?hunt` or `/xr/?hunt` for a walking game. Collect five glowing
-stars by touching them. Jump over red spikes or go around. Each hit costs
-a heart and one collected star. Three hits restart the round at the cottage.
-After winning, press Space or A, or tap the screen to play again.
-
-The meadow has a starter route. Other stars and spikes are randomized each
-round. The block shuffle pauses during a hunt. Progress lasts for this session.
-Use `/fly/` or `/xr/` for free exploration.
-
 ## Destruction Playground
 
 Open `/fly/?blast` or `/xr/?blast`. New games and Rebuild start in **Survival**.
@@ -383,7 +372,7 @@ When the followed player leaves, the camera returns to the host.
 Spectators send no pose or edits and do not join the player count.
 Nearby discovery uses a separate read-only room. Spectators receive
 the world seed and build edits, while the game code stays private.
-Star Hunt and Free flight send poses and game state for local rendering too.
+Free flight shares camera poses and the time of day for local rendering.
 
 Host a separate world from the lobby or use your current Playground.
 Signed-in Playgrounds are automatically available to your other devices

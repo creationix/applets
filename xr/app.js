@@ -1,5 +1,5 @@
 import { share } from '../libs/share.js'
-import { makeRoomLabel } from '../libs/hunt-view.js'
+import { makeRoomLabel } from '../libs/hud.js'
 import { makeTools } from './tools.js'
 import { makeMovement } from './movement.js'
 import makeScene from '../libs/scene.js'
@@ -95,7 +95,7 @@ export async function onSessionStarted (session) {
   playTime = 0
   const saved = scene.state?.resume
   tools = scene.blast && makeTools(scene.blast.gear,saved?.xr?.selected)
-  movement = makeMovement(scene.solid, scene.game, scene.blast,saved)
+  movement = makeMovement(scene.solid, scene.blast,saved)
   if (scene.state) scene.state.capture = () => ({...movement.snapshot(),desktop:saved?.desktop})
   if (scene.blast) session.addEventListener('selectstart', scene.unlockAudio)
 
@@ -188,8 +188,8 @@ function onXRFrame (time, frame) {
     const avatar = { xr: true, seat: scene.blast?.coop?.seat || 0, eye: Array.from(eyePos), feet: movement.feet, yaw, hands }
     const action = scene.blast && tools(frame, xrRefSpace, movement, playTime)
     if ((movement.landing || !scene.blast?.gear?.open) &&
-        scene.update(eyePos, movement.feet, movement.replay, action, playTime, yaw, hands, movement.landing, glLayer.framebuffer, viewYaw, viewPitch)) {
-      movement = makeMovement(scene.solid, scene.game, scene.blast)
+        scene.update(eyePos, movement.feet, action, playTime, yaw, hands, movement.landing, glLayer.framebuffer, viewYaw, viewPitch)) {
+      movement = makeMovement(scene.solid, scene.blast)
       return
     }
     if (scene.feedback) scene.feedback.update(playTime, eyePos, null, session.inputSources)

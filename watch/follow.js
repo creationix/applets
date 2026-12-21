@@ -92,7 +92,7 @@ export async function followHost (canvas, room, subject, status, end) {
     mat4.invert(vp,basis)
     mat4.multiply(vp,projection,vp)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-    scene.update(eye,p.feet,false,null,now)
+    scene.update(eye,p.feet,null,now)
     scene.draw(vp,{eyePos:position,light1Pos:p.hands?.[0]||eye,light2Pos:p.hands?.[1]||eye})
   }
   frame=requestAnimationFrame(render)

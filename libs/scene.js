@@ -13,8 +13,7 @@ import { makeBlastView } from './blast-view.js'
 import { effects } from './blast-audio.js'
 import makeSky from './sky.js'
 import makeWorld from './chunk.js'
-import { makeHunt } from './hunt.js'
-import { makeHuntView, makeCombatView } from './hunt-view.js'
+import { makeCombatView } from './hud.js'
 
 // Ctrl is sprint. Keep modified wheel input in the game on both pages.
 window.addEventListener('wheel', event => {
@@ -26,8 +25,7 @@ export default async function makeScene (gl, observer) {
   const sky = await makeSky(gl, '../imgs/blue-sky.webp')
   const params = new URLSearchParams(location.search)
   const mode = observer?.room.info.game
-  const game = (observer ? mode==='Star Hunt' : params.has('hunt')) ? makeHunt() : null
-  const playground = observer ? mode==='Playground' : !game && params.has('blast')
+  const playground = observer ? mode==='Playground' : params.has('blast')
   const hour = Number(params.get('hour') ?? 8)
   let day = makeDay(hour >= 0 && hour < 24 ? hour : 8)
   const seed = params.get('seed') || 'craft'
@@ -41,7 +39,7 @@ export default async function makeScene (gl, observer) {
       return null
     }
   }
-  const world = await makeWorld(gl, !!game, playground, coop?.seed || seed)
+  const world = await makeWorld(gl, playground, coop?.seed || seed)
   const audio = playground && !observer ? effects() : null
   const blast = playground && makeBlast(world, audio?.play)
   let state, warned = false
@@ -102,7 +100,7 @@ export default async function makeScene (gl, observer) {
     } catch { saveFailed() }
   }
   const actors = blast || (observer ? {mobs:{animals:[]},drops:[]} : undefined)
-  coop?.attach(world, actors, world.saved, game)
+  coop?.attach(world, actors)
   // A solo game can start hosting after the worker has consumed world.saved.
   // Replay its current build in the same way as an explicitly hosted world.
   let disposed = false
@@ -131,17 +129,15 @@ export default async function makeScene (gl, observer) {
   const combat = playground && !observer ? makeCombatView(gl, blast) : null
   const mobs = makeMobView(gl, actors)
   const liquids = playground && makeLiquidView(gl, blast, world)
-  const feedback = !observer && (blast || game) && makeFeedback(gl, blast, game)
-  const hunt = game && makeHuntView(gl, game)
+  const feedback = !observer && blast && makeFeedback(gl, blast)
   return {
-    game, blast, account, seed, get hour () { return day.hour }, host, stopHosting, get coop () { return coop }, feedback, state, unlockAudio: audio?.unlock,
-    update (eye, feet, replay, action, now = performance.now(), yaw = 0, hands, landing, framebuffer = null, viewYaw, viewPitch) {
+    blast, account, seed, get hour () { return day.hour }, host, stopHosting, get coop () { return coop }, feedback, state, unlockAudio: audio?.unlock,
+    update (eye, feet, action, now = performance.now(), yaw = 0, hands, landing, framebuffer = null, viewYaw, viewPitch) {
       day.update(now, coop?.hostHour)
       if (observer) {
         actors.now = now
         if (!blast) {
           world.update(eye)
-          hunt?.update()
           return
         }
         while (blast.fragments.length && now-blast.fragments[0].born>1400) blast.fragments.shift()
@@ -180,10 +176,7 @@ export default async function makeScene (gl, observer) {
       }
       world.cast?.(now,day,{feet,eye,yaw,hands,seat:blast?.coop?.seat || 0,
         using:action?.mine || action?.build},framebuffer,mobs)
-      if (!game) return false
-      const reset = game.update(world.columns, feet, performance.now(), replay)
-      hunt.update()
-      return reset
+      return false
     },
     serviceRoom (eye) {
       if (!coop?.hosting || !coop.players.size) return
@@ -201,8 +194,7 @@ export default async function makeScene (gl, observer) {
         liquids.draw(viewProjection, positions, day)
       }
       if (feedback) feedback.draw(positions.projection)
-      if (combat) combat.draw(viewProjection, positions)
-      hunt?.draw(viewProjection, positions)
+      if (combat) combat.draw(positions)
     },
     dispose () {
       disposed = true
@@ -216,7 +208,6 @@ export default async function makeScene (gl, observer) {
         view.dispose()
         audio?.dispose()
       }
-      hunt?.dispose()
       world.dispose()
       sky.dispose()
     }

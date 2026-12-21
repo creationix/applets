@@ -3,11 +3,11 @@ import { advertise } from './profile.js'
 // Only the host publishes world state. A guest listing points to the host's
 // read-only room and identifies the initial camera target, never the build code.
 export function share (xr, nearby, status, scene) {
-  const { coop, account, game, seed } = scene
+  const { coop, account, seed } = scene
   const guest = coop && !coop.hosting
   const info = { type:'craft-view', xr, follow:true, seed,
     test:new URLSearchParams(location.search).has('roomtest'),
-    game:coop ? 'Playground' : game ? 'Star Hunt' : 'Fly' }
+    game:coop ? 'Playground' : 'Fly' }
   let room, opening, retry, stopped = false, unlist, next = 0, look
   const off = [], feeds = new Map()
   const guests = new Set()
@@ -113,13 +113,11 @@ export function share (xr, nearby, status, scene) {
     account.then(player=>{ look=player.look })
     open()
   }
-  // Free flight and Star Hunt have no editable terrain or multiplayer simulation.
+  // Free flight viewers only need the camera pose and time of day.
   function pose (time,eye,feet,yaw,hands,viewYaw,viewPitch) {
     if (!room || !feeds.get(room)?.size || time<next) return
     next = time+100
-    const hunt = game && {score:game.score,hearts:game.hearts,phase:game.phase,message:game.message,
-      visible:game.visible.map(({x,y,z,danger,wave})=>({x,y,z,danger,wave}))}
-    room.broadcast({eye:Array.from(eye),feet:Array.from(feet),yaw,hands,viewYaw,viewPitch,look,hour:scene.hour,hunt})
+    room.broadcast({eye:Array.from(eye),feet:Array.from(feet),yaw,hands,viewYaw,viewPitch,look,hour:scene.hour})
   }
   function setNearby (enabled) {
     nearby = enabled

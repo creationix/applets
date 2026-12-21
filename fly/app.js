@@ -105,7 +105,6 @@ makeScene(gl).then(scene => {
     explicit = true
     if (!toggle.disabled) refreshSharing()
   })
-  const hunt = scene.game
   const resume = scene.state?.resume
   const playground = scene.blast && controls(canvas, scene, onDrag)
   const follow = followCamera(scene.solid)
@@ -127,13 +126,10 @@ makeScene(gl).then(scene => {
     camera.blur()
   }
   const survival = () => !!scene.blast?.gear?.survival
-  let flying = !hunt && !survival() && (resume?.flying ?? true)
+  let flying = !survival() && (resume?.flying ?? true)
   let groundedMode = survival()
-  let replay = false
-  if (hunt) document.body.classList.add('hunting')
   function jump () {
-    if (hunt?.phase === 'won') replay = true
-    else if (!flying) player.queueJump()
+    if (!flying) player.queueJump()
   }
   const move = {
     ShiftLeft: 0,
@@ -198,7 +194,7 @@ makeScene(gl).then(scene => {
     if (evt.repeat) return
     move[evt.code] = 1
     if (evt.code === 'Space') {
-      if (!hunt && !survival() && evt.timeStamp - lastSpace <= 300) {
+      if (!survival() && evt.timeStamp - lastSpace <= 300) {
         flying = !flying
         lastSpace = -Infinity
       } else {
@@ -229,8 +225,7 @@ makeScene(gl).then(scene => {
     mouse.display()
     canvas.onpointerdown = e => {
       if (e.pointerType !== 'mouse') return
-      if (hunt?.phase === 'won') replay = true
-      else if (!mouse.free) mouse.capture()
+      if (!mouse.free) mouse.capture()
       else canvas.setPointerCapture(e.pointerId)
     }
     canvas.onmousemove = e => {
@@ -266,7 +261,7 @@ makeScene(gl).then(scene => {
 
   const seat = scene.blast?.coop?.seat || 0
   const spawn = () => playground ? makePlayer(scene.solid, 14.5 - (seat % 4)*2, 13.5 - 1.62, 23.5 - Math.floor(seat/4))
-    : makePlayer(scene.solid, 16.5, hunt ? 9 : 16 - 1.62, 25)
+    : makePlayer(scene.solid, 16.5, 16 - 1.62, 25)
   let player = resume ? makePlayer(scene.solid,...resume.feet,resume.velocity) : spawn()
   if (scene.state) scene.state.capture = () => ({
     feet:player.feet, velocity:player.velocity, flying,
@@ -302,7 +297,7 @@ makeScene(gl).then(scene => {
       flying = !groundedMode
       lastSpace = -Infinity
     }
-    if (!hunt && !survival() && pad.toggle) flying = !flying
+    if (!survival() && pad.toggle) flying = !flying
     if (pad.camera) switchView()
     if (pad.jump) jump()
     gamepad.display(flying)
@@ -323,11 +318,8 @@ makeScene(gl).then(scene => {
     vec3.rotateY(T, T, [0, 0, 0], ry)
     const stats = scene.blast?.mobs?.stats
     const swimUp = !!stats?.swimming && !!(move.Space || pad.lift > 0)
-    let landing
-    if (!hunt || hunt.phase === 'play') {
-      landing = player.move(delta / 1000, T[0] * dist, T[2] * dist, swimUp, flying ? T[1] * dist : null,
-        sneak ? 1.32 : 1.62, sneak, stats?.current, stats?.swimming, autoJump)
-    }
+    const landing = player.move(delta / 1000, T[0] * dist, T[2] * dist, swimUp, flying ? T[1] * dist : null,
+      sneak ? 1.32 : 1.62, sneak, stats?.current, stats?.swimming, autoJump)
 
     quat.identity(Q)
     quat.rotateY(Q, Q, ry)
@@ -343,7 +335,7 @@ makeScene(gl).then(scene => {
     const action = playground && playground(pad, player.eye, Q, width / height, now)
     if (action && position !== player.eye) action.camera = position
     const yaw = face(playTime, delta, ry + Math.PI, third, T, action)
-    if (scene.update(player.eye, player.feet, replay, action, playTime, yaw, undefined, landing, null, ry, rx)) {
+    if (scene.update(player.eye, player.feet, action, playTime, yaw, undefined, landing, null, ry, rx)) {
       face = facing()
       player = spawn()
       position = player.eye
@@ -351,7 +343,6 @@ makeScene(gl).then(scene => {
       move.rotateY = playground ? 37 : 25
       move.rotateX = playground ? -21 : -12
     }
-    replay = false
     const avatar = {
       armOnly: position === player.eye,
       feet: player.feet, eye: player.eye, seat, yaw,

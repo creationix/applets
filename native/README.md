@@ -16,7 +16,7 @@ Keep signed packages and provisioning files out of git and the public site.
 Use adb to install Craft.apk and launch studio.roama.craft/.Main on TV.
 Use xcrun devicectl to install Craft.app on provisioned iPads.
 
-TV starts in a bundled menu. Play Solo, Star Hunt and Free Flight work
+TV starts in a bundled menu. Play Solo and Free Flight work
 offline. Host Game, Join Game, Watch Game, Watch Nearby and Family
 Games use the live Craft site in the same WebView. The TV package and
 hosted pages share fly/tv.js. Deploy the web pages before installing the APK.

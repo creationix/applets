@@ -69,7 +69,7 @@ export async function connect (code, seed, observer, shared = true) {
   const slot = observer ? {role:'observer'} : hosting ? { role:'host' } : await guestSlot(room.info.seed,seat)
   let ended, retry
   let online = true, synced = hosting, closed = false, next = 0, version = -1
-  let unlist, world, game, hunt, local, lastState, hostHour, offset = 0
+  let unlist, world, game, local, lastState, hostHour, offset = 0
   const players = new Map(), log = []
   const roster = document.querySelector('#peer-modes')
   function showModes () {
@@ -262,10 +262,6 @@ export async function connect (code, seed, observer, shared = true) {
       if (id!==host) return
       if (data.ready) { clearTimeout(retry); synced=true; status() }
       if (Number.isFinite(data.hour)) hostHour=data.hour
-      if (hunt && Array.isArray(data.hunt?.visible)) {
-        const {score,hearts,phase,message,visible}=data.hunt
-        Object.assign(hunt,{score,hearts,phase,message,visible:visible.slice(0,256).filter(item=>item && Number.isFinite(item.x))})
-      }
       receivePose(id,data)
       return
     }
@@ -359,8 +355,7 @@ export async function connect (code, seed, observer, shared = true) {
       version = game.liquids.version
     }
   }
-  function attach (terrain, blast, saved = terrain.saved, stars) {
-    hunt = stars
+  function attach (terrain, blast, saved = terrain.saved) {
     world = terrain
     game = blast
     game.coop = { hosting, players, command, seat, get waiting () { return !hosting && !synced } }

@@ -38,7 +38,7 @@ const next = createWorld('craft', () => null)
 const home = [3, 28, 3]
 const far = [400, 28, 400]
 const kind = name => materials.find(m => m.name === name).kind
-const read = edits => next(home, false, false, edits, true)
+const read = edits => next(home, false, edits, true)
 const slot = 3 + 3 * 16
 const built = read([[3, 28, 3, 0, kind('Planks')], [3, 29, 3, 0, kind('Glass')],
   [3, 29, 3, 0, kind('Planks')], [3, 30, 3, 0, kind('Barrel')]])

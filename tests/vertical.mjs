@@ -18,7 +18,7 @@ const mesh = fill => {
   return input
 }
 const next = createWorld('craft',mesh,edits)
-const load = changes => next([5,9,5],false,false,changes,true,0)
+const load = changes => next([5,9,5],false,changes,true,0)
 const before = load([])
 assert.equal(before.meshes.length,5)
 assert.equal(before.meshes[4],null)
@@ -37,6 +37,6 @@ for(let y=floorY;y<ceiling;y++) {
   assert.equal(!!(c.occupancy[word(slot)] & bit(slot)),kind(5,y)!==-1)
   assert.equal(!!(c.fuel[word(slot)] & bit(slot)),y===top || !!(before.fuel[word(slot)] & bit(slot)))
 }
-const reload = createWorld('craft',mesh,edits)([5,9,5],false,false,[],true,0)
+const reload = createWorld('craft',mesh,edits)([5,9,5],false,[],true,0)
 assert.deepEqual(reload.kinds,c.kinds)
 console.log('Giant firs, high ridges, vertical masks, crater rims and floor passed')

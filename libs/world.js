@@ -1,4 +1,4 @@
-import { floorY, ceiling, editable, word, bit, surface, maskSize } from './height.js'
+import { floorY, ceiling, editable, word, bit, maskSize } from './height.js'
 import { crater, soften } from './crater.js'
 import { blocks } from './blocks.js'
 import terrain, { index } from './chunk-data.js'
@@ -149,7 +149,7 @@ export function createWorld (seed, mesh, changes = new Map()) {
     })
   }
 
-  return function next (eye, chaos, hunting, edits, playground, range = 5) {
+  return function next (eye, chaos, edits, playground, range = 5) {
     withWater = playground
     const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
     if (x !== cx || z !== cz || range !== radius) {
@@ -190,16 +190,6 @@ export function createWorld (seed, mesh, changes = new Map()) {
       if (kinds && kinds[i]===blocks.treasure.index+1) (treasures ??= []).push(i)
       if (fuel && wood.has(c.data[i] >> 5)) fuel[word(i)] |= bit(i)
     }
-    // Spawn only on exposed grass and paths, never roofs or treetops.
-    let ground
-    if (hunting) {
-      ground = new Uint8Array(256)
-      for (let i = 0; i < 256; i++) {
-        const top = surface(occupancy,i)-1
-        const kind = (c.data[top * 256 + i] >> 5) - 1
-        if (kind === blocks.grass.index || kind === blocks.dirt.index) ground[i] = top + 1
-      }
-    }
     const meshes = []
     for (let y=floorY; y<ceiling; y+=16) {
       const present = slices & (1 << (index(0,y,0) >> 12))
@@ -207,6 +197,6 @@ export function createWorld (seed, mesh, changes = new Map()) {
     }
     const fragments = c.fragments
     c.fragments = null
-    return { x: c.x, z: c.z, pond, lava, flowers, treasures, occupancy, kinds, fuel, ground, fragments, meshes, more: !!(dirty.size || queue.length) }
+    return { x: c.x, z: c.z, pond, lava, flowers, treasures, occupancy, kinds, fuel, fragments, meshes, more: !!(dirty.size || queue.length) }
   }
 }

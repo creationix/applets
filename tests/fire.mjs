@@ -42,7 +42,7 @@ game.update(8000, input)
 game.rebuild()
 assert.equal(game.flames.size, 0)
 const next = createWorld('craft', () => null)
-const c = next([8,10,8], false, false, [], true)
+const c = next([8,10,8], false, [], true)
 assert.ok(c.fuel[11 * 16 + 11] & (1 << 10)) // plank
 assert.ok(!(c.fuel[11 * 16 + 10] & (1 << 10))) // window
 console.log('Wood and glass, spread, fire to TNT, burnout, mining and reset passed')

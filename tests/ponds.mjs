@@ -5,7 +5,7 @@ import { makePlayer } from '../libs/player.js'
 
 function first (seed) {
   const next = createWorld(seed, () => null)
-  return next([21.5,9,21.5],false,false,[],true)
+  return next([21.5,9,21.5],false,[],true)
 }
 const c = first('craft')
 assert.deepEqual(c.pond, first('craft').pond)

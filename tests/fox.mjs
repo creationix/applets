@@ -13,7 +13,7 @@ for (const [x,z] of [[14,20],[-49,9],[74,-51],[1,-125]]) {
   const solid=(a,y,b)=>!at(a,b) || kindAt(a,y,b)>=0
   const game=makeBlast({seed,columns,kindAt,solid,loaded:(a,b)=>!!at(a,b),edits:[]})
   for (;;) {
-    const c=next(eye,false,false,[],true,4)
+    const c=next(eye,false,[],true,4)
     if (!c) break
     columns.set([c.x,c.z].join(),c)
     game.columnReady(c.x,c.z,0,c.pond,c.lava)

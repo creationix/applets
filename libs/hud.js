@@ -1,47 +1,23 @@
 import { recipes, choices } from './gear.js'
 import { maxHearts } from './mobs.js'
 import { createProgram } from './gl.js'
-import { goal, lives } from './hunt.js'
 
 const vertex = `#version 300 es
-in vec4 item;
-uniform mat4 vp;
-uniform vec3 eye;
-in float wave;
 uniform vec4 panel;
 uniform mat4 panelProjection;
 out vec2 uv;
-out float alpha;
 void main() {
   vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
   uv = vec2(corner.x, 1.0 - corner.y);
-  alpha = 1.0;
-  if (panel.z > 0.0) {
-    gl_Position = panelProjection * vec4(panel.xy + (corner - 0.5) * panel.zw, 0.0, 1.0);
-    return;
-  }
-  vec3 pos = item.xyz - eye;
-  bool danger = item.w > 0.5;
-  pos.y += danger ? 0.54 + 0.22 * wave * wave : 1.08 + wave * 0.27;
-  vec3 right = normalize(vec3(-pos.z, 0.0, pos.x) + vec3(0.0001,0,0));
-  vec3 up = normalize(cross(right, pos));
-  float size = danger ? 1.65 : 2.25 + 0.08 * wave;
-  alpha = 1.0 - smoothstep(24.0,32.0,length(pos));
-  float tilt = wave * (danger ? 0.16 : 0.23);
-  vec2 local = mat2(cos(tilt), sin(tilt), -sin(tilt), cos(tilt)) * (corner - 0.5);
-  pos += (right * local.x + up * local.y) * size;
-  gl_Position = vp * vec4(pos, 1.0);
-  uv.x = (uv.x + item.w) * 0.5;
+  gl_Position = panelProjection * vec4(panel.xy + (corner - 0.5) * panel.zw, 0.0, 1.0);
 }`
 const fragment = `#version 300 es
 precision mediump float;
 uniform sampler2D art;
 in vec2 uv;
-in float alpha;
 out vec4 color;
 void main() {
   color = texture(art, uv);
-  color.a *= alpha;
 }`
 
 const screen = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1])
@@ -50,191 +26,6 @@ function canvas (w, h) {
   el.width = w
   el.height = h
   return el.getContext('2d')
-}
-
-function sprites () {
-  const ctx = canvas(512, 256)
-  for (const danger of [false, true]) {
-    ctx.save()
-    ctx.translate(danger ? 384 : 128, 128)
-    const glow = ctx.createRadialGradient(0, 0, 25, 0, 0, 127)
-    glow.addColorStop(0, danger ? '#ff2424ef' : '#fff952ff')
-    glow.addColorStop(1, danger ? '#ff242400' : '#ffdc3300')
-    ctx.fillStyle = glow
-    ctx.fillRect(-128, -128, 256, 256)
-    const points = danger ? 22 : 10
-    ctx.beginPath()
-    for (let i = 0; i < points; i++) {
-      const a = i * 2 * Math.PI / points
-      const r = danger ? (i % 2 ? 57 : 91) : (i % 2 ? 34 : 69)
-      ctx.lineTo(Math.sin(a) * r, -Math.cos(a) * r)
-    }
-    ctx.closePath()
-    ctx.lineJoin = 'round'
-    ctx.lineWidth = 12
-    ctx.strokeStyle = danger ? '#520f27' : '#ab5706'
-    ctx.stroke()
-    const fill = ctx.createLinearGradient(0, -60, 0, 60)
-    fill.addColorStop(0, danger ? '#ff7960' : '#fffeb2')
-    fill.addColorStop(0.55, danger ? '#fc263c' : '#ffd822')
-    fill.addColorStop(1, danger ? '#a30640' : '#ff9700')
-    ctx.fillStyle = fill
-    ctx.fill()
-    ctx.lineWidth = 5
-    ctx.strokeStyle = danger ? '#ff6b62' : '#fffeb3'
-    ctx.stroke()
-    for (const sign of [-1, 1]) {
-      ctx.save()
-      ctx.scale(sign, 1)
-      if (danger) {
-        ctx.fillStyle = '#fff'
-        ctx.fillRect(8, -14, 31, 27)
-        ctx.fillStyle = '#370c26'
-        ctx.fillRect(12, -10, 12, 19)
-        ctx.rotate(-0.39)
-        ctx.fillRect(6, -16, 41, 11)
-      } else {
-        ctx.fillStyle = '#713416'
-        ctx.fillRect(10, -11, 8, 17)
-        ctx.fillStyle = 'white'
-        ctx.fillRect(72, -43 * sign - 3, 24, 6)
-        ctx.fillRect(81, -43 * sign - 15, 6, 30)
-      }
-      ctx.restore()
-    }
-    ctx.restore()
-  }
-  return ctx.canvas
-}
-
-function paint (ctx, game, art, xr) {
-  ctx.clearRect(0, 0, 640, 210)
-  const play = game.phase === 'play'
-  const won = game.phase === 'won'
-  ctx.fillStyle = '#10182bea'
-  ctx.beginPath()
-  // Rounded outline using arcs for older browsers.
-  const w = play ? 424 : 612
-  const x = (640 - w) / 2
-  const h = play ? 142 : 198
-  ctx.moveTo(320, 6)
-  for (const [a, b, c, d] of [[x+w,6,x+w,h],[x+w,h,x,h],[x,h,x,6],[x,6,x+w,6]]) {
-    ctx.arcTo(a, b, c, d, 26)
-  }
-  ctx.closePath()
-  ctx.fill()
-  ctx.lineWidth = 3
-  ctx.strokeStyle = won ? '#ffdc50' : '#ffffff59'
-  ctx.stroke()
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  if (play) {
-    ctx.drawImage(art, 0, 0, 256, 256, 109, -9, 110, 110)
-    ctx.fillStyle = '#ffde58'
-    ctx.font = 'bold 44px system-ui'
-    ctx.fillText(game.score + ' / ' + goal, 253, 47)
-    paintHearts(ctx,game.hearts,lives,365,50,55)
-    ctx.font = 'bold 26px system-ui'
-    ctx.fillStyle = '#fff'
-    ctx.fillText(game.message || 'Find stars. Dodge spikes!', 320, 106)
-  } else {
-    ctx.font = 'bold 59px system-ui'
-    ctx.fillStyle = won ? '#ffdf55' : '#ff8794'
-    ctx.fillText(won ? 'You won!' : 'Out of hearts!', 320, 68)
-    ctx.fillStyle = 'white'
-    ctx.font = 'bold 28px system-ui'
-    ctx.fillText(won ? (xr ? 'Press A to play again' : 'Play again · Tap, Space or A') : 'Back to the cottage…', 320, 144)
-  }
-}
-
-export function makeHuntView (gl, game) {
-  const { program, uniforms, attributes } = createProgram(gl, vertex, fragment)
-  const vao = gl.createVertexArray()
-  gl.bindVertexArray(vao)
-  const buffer = gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-  const data = new Float32Array(256 * 5)
-  gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
-  const loc = attributes.item.location
-  gl.enableVertexAttribArray(loc)
-  gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 20, 0)
-  const wave = attributes.wave.location
-  gl.enableVertexAttribArray(wave)
-  gl.vertexAttribPointer(wave, 1, gl.FLOAT, false, 20, 16)
-  gl.vertexAttribDivisor(wave, 1)
-  gl.vertexAttribDivisor(loc, 1)
-  gl.bindVertexArray(null)
-  const atlas = sprites()
-  const score = canvas(640, 210)
-  const icons = gl.createTexture()
-  const panel = gl.createTexture()
-  function upload (texture, image) {
-    gl.bindTexture(gl.TEXTURE_2D, texture)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
-  }
-  upload(icons, atlas)
-  let last, count = 0
-  function update () {
-    count = 0
-    for (const item of game.visible) {
-      const i = count++ * 5
-      data[i] = item.x
-      data[i + 1] = item.y
-      data[i + 2] = item.z
-      data[i + 3] = +item.danger
-      data[i + 4] = item.wave
-    }
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-    if (count) gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, count * 5)
-  }
-
-  function draw (vp, { eyePos, projection, hud }) {
-    gl.useProgram(program)
-    gl.bindVertexArray(vao)
-    gl.enable(gl.BLEND)
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-    gl.depthMask(false)
-    gl.uniformMatrix4fv(uniforms.vp.location, false, vp)
-    gl.uniform3fv(uniforms.eye.location, eyePos)
-    gl.uniform4f(uniforms.panel.location, 0, 0, 0, 0)
-    gl.bindTexture(gl.TEXTURE_2D, icons)
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count)
-
-    const key = game.phase + game.score + game.hearts + game.message
-    if (last !== key) {
-      paint(score, game, atlas, projection)
-      upload(panel, score.canvas)
-      last = key
-    }
-    gl.disable(gl.DEPTH_TEST)
-    gl.bindTexture(gl.TEXTURE_2D, panel)
-    const play = game.phase === 'play'
-    gl.uniformMatrix4fv(uniforms.panelProjection.location,false,hud || screen)
-    if (hud) {
-      gl.uniform4f(uniforms.panel.location, 0, play ? .32 : 0, .74, .74 * 210 / 640)
-    } else {
-      const width = Math.min(play ? (document.body.classList.contains('tv') ? 238 : 372) : 460, gl.drawingBufferWidth * (play ? 1.15 : 0.96), gl.drawingBufferHeight * 1.25)
-      const height = width * 210 / 640
-      gl.uniform4f(uniforms.panel.location, 0, play ? 1 - (height + 20) / gl.drawingBufferHeight : 0,
-        width * 2 / gl.drawingBufferWidth, height * 2 / gl.drawingBufferHeight)
-    }
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1)
-    gl.enable(gl.DEPTH_TEST)
-    gl.depthMask(true)
-    gl.disable(gl.BLEND)
-    gl.bindVertexArray(null)
-  }
-  function dispose () {
-    gl.deleteVertexArray(vao)
-    gl.deleteBuffer(buffer)
-    gl.deleteTexture(panel)
-    gl.deleteTexture(icons)
-    gl.deleteProgram(program)
-  }
-  return { draw, update, dispose }
 }
 
 // Eight equal columns per heart. The smallest Creative hit costs 1/8.
@@ -302,7 +93,7 @@ export function makeCombatView (gl, game) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   let last
-  function draw (vp, { hud }) {
+  function draw ({ hud }) {
     const dead = !!stats.respawn
     const hurt = stats.hit > game.now
     const healed = stats.pickup > game.now

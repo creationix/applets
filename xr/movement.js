@@ -1,8 +1,8 @@
 import { makePlayer, moveSpeed } from '../libs/player.js'
 
-export function makeMovement (solid, game, blast, resume) {
+export function makeMovement (solid, blast, resume) {
   const seat = blast?.coop?.seat || 0
-  const player = resume ? makePlayer(solid,...resume.feet,resume.velocity) : blast ? makePlayer(solid, 8.5 + (seat % 4)*1.5, 9, 20.5 + Math.floor(seat/4)) : game ? makePlayer(solid, 16.5, 9, 25) : makePlayer(solid, 8.5, 9, 14.5)
+  const player = resume ? makePlayer(solid,...resume.feet,resume.velocity) : blast ? makePlayer(solid, 8.5 + (seat % 4)*1.5, 9, 20.5 + Math.floor(seat/4)) : makePlayer(solid, 8.5, 9, 14.5)
   const offset = new Float64Array(3)
   let lastX, lastZ, lastTime
   let running = !!resume?.xr?.running
@@ -55,7 +55,7 @@ export function makeMovement (solid, game, blast, resume) {
     if (blast?.gear?.survival) {
       flying = false
       lastTap = -Infinity
-    } else if (!game && jump && !held) {
+    } else if (jump && !held) {
       if (time - lastTap < 300) {
         flying = !flying
         lastTap = -Infinity
@@ -73,14 +73,10 @@ export function makeMovement (solid, game, blast, resume) {
     lastX = m[12]
     lastZ = m[14]
     lastTime = time
-    movement.replay = jump && !held
     held = jump
     const flight = flying ? (Number(jump) - Number(sneak)) * dt * pace : null
-    movement.landing = undefined
-    if (!game || game.phase === 'play') {
-      movement.landing = player.move(dt, cos * dx + sin * dz, -sin * dx + cos * dz, jump, flight,
-        m[13] - (sneak && !flying ? 0.25 : 0), sneak && !flying, blast?.mobs?.stats.current, blast?.mobs?.stats.swimming)
-    }
+    movement.landing = player.move(dt, cos * dx + sin * dz, -sin * dx + cos * dz, jump, flight,
+      m[13] - (sneak && !flying ? 0.25 : 0), sneak && !flying, blast?.mobs?.stats.current, blast?.mobs?.stats.swimming)
     // Translation at the center of the head.
     for (let i = 0; i < 3; i++) offset[i] = player.eye[i] - m[i + 12]
     return offset

@@ -1,6 +1,5 @@
 // Standard Gamepad layout. Keep controller input separate from touch input.
 export function makeGamepad (guide) {
-  const hunting = document.body.classList.contains('hunting')
   const blast = document.body.classList.contains('playground')
   const keys = guide.querySelectorAll('kbd')
   const mode = guide.querySelector('[data-mode]')
@@ -124,7 +123,7 @@ export function makeGamepad (guide) {
     state.sneak = playing && !!(pressed & 32)
     state.camera = playing && !!(tapped & 4096)
     state.jump = playing && !!(tapped & 16)
-    state.toggle = !hunting && !document.body.classList.contains('survival') && state.jump && now - lastJump <= 300
+    state.toggle = !document.body.classList.contains('survival') && state.jump && now - lastJump <= 300
     if (!playing || state.toggle) lastJump = -Infinity
     else if (state.jump) lastJump = now
     if (state.toggle) state.jump = false

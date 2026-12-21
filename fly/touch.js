@@ -100,8 +100,7 @@ export function touchControls (canvas, playground, scene) {
     e.preventDefault()
     el.setPointerCapture(e.pointerId)
     if (el===canvas) {
-      if (scene.game?.phase==='won') jumped=true
-      else if (!playground) start(e.clientX<innerWidth/2 ? move : aim,e)
+      if (!playground) start(e.clientX<innerWidth/2 ? move : aim,e)
       else if (onMoveStick(move.el.getBoundingClientRect(),e)) start(move,e)
       else touches.set(e.pointerId, {
         pointerId:e.pointerId, start:e.timeStamp, clientX:e.clientX, clientY:e.clientY,
@@ -114,7 +113,7 @@ export function touchControls (canvas, playground, scene) {
     held.set(el,e.pointerId)
     el.classList.add('held')
     if (el===jump) {
-      toggle=e.timeStamp-lastJump<=300 && !scene.game && !scene.blast?.gear.survival
+      toggle=e.timeStamp-lastJump<=300 && !scene.blast?.gear.survival
       lastJump=toggle ? -Infinity : e.timeStamp
       jumped=!toggle
     }

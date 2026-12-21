@@ -1,5 +1,4 @@
 import { createProgram } from './gl.js'
-import { lives } from './hunt.js'
 import { maxHearts } from './mobs.js'
 
 export function rumble (pad, strength) {
@@ -52,15 +51,14 @@ void main() {
   color = vec4(tint, shade);
 }`
 
-export function makeFeedback (gl, blast, game) {
+export function makeFeedback (gl, blast) {
   const { program, uniforms } = createProgram(gl, vertex, fragment)
-  const stats = blast ? blast.mobs.stats : game
-  const max = blast ? maxHearts : lives
+  const stats = blast.mobs.stats
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  let previous = max, pending = 0, power = 0, start = -Infinity, hit = -Infinity
+  let previous = maxHearts, pending = 0, power = 0, start = -Infinity, hit = -Infinity
   let lastPulse = -Infinity, now = 0
   const eye = [0,0,0]
-  if (blast) blast.impact = (p, boom) => {
+  blast.impact = (p, boom) => {
     const d = Math.hypot(p[0]+.5-eye[0], p[1]+.5-eye[1], p[2]+.5-eye[2])
     pending = Math.max(pending, boom ? 1-d/16 : .15-d/80)
   }
@@ -103,7 +101,7 @@ export function makeFeedback (gl, blast, game) {
     }
   }
   function draw (projection) {
-    const loss = 1 - stats.hearts/max
+    const loss = 1 - stats.hearts/maxHearts
     const flash = Math.max(0, 1 - (now-hit)/430)
     const pulse = Math.max(flash, strength() * .5)
     const burning = stats.burning > now

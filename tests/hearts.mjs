@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { paintHearts } from '../libs/hunt-view.js'
+import { paintHearts } from '../libs/hud.js'
 import { maxHearts } from '../libs/mobs.js'
 const columns = new Map()
 const ctx = {
