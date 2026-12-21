@@ -268,6 +268,8 @@ function paintGear (ctx, gear) {
   ctx.fillText('Left trigger/grip choose  ·  Right trigger selects  ·  Y closes', 28, 490)
 }
 
+// Top edges in the headset texture. Leave unused rows transparent.
+const xrRows = { air:120, reward:166, gems:272, notice:330, height:378 }
 export function makeCombatView (gl, game) {
   const { program, uniforms } = createProgram(gl, vertex, fragment)
   const panel = gl.createTexture()
@@ -294,13 +296,15 @@ export function makeCombatView (gl, game) {
     const digging = game.mining?.tool
     const notice = digging ? (game.mining.harvest ? 'Mining · '+digging : 'Pickaxe needed for drops') : gear.until > game.now && !dead && !hurt && !reward ? gear.message : ''
     const air = stats.airUntil != null && !dead ? Math.ceil(stats.air*10) : -1
-    const key = [gear.version, reward?.id, gems, gear.healed, gear.equipped.size, air, dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, stats.wood, stats.stone, gear.selected].join()
+    const fixed = !!projection && !dead && !gear.open
+    const key = [fixed, gear.version, reward?.id, gems, gear.healed, gear.equipped.size, air, dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, stats.wood, stats.stone, gear.selected].join()
     if (key !== last) {
       last = key
       const badges = !dead && gear.equipped.size > 0 && !reward
-      const height = 74 + (gear.selected ? 46 : 0) + (air >= 0 ? 46 : 0) +
+      const height = fixed ? xrRows.height : 74 + (gear.selected ? 46 : 0) + (air >= 0 ? 46 : 0) +
         (reward ? 106 : badges ? 44 : 0) + (gems ? 58 : 0) + (notice ? 48 : 0)
       if (ctx.canvas.height !== height) ctx.canvas.height = height
+      else if (fixed) ctx.clearRect(0,0,420,height)
       ctx.fillStyle = hurt ? '#ad2238' : healed ? '#13685f' : '#142332'
       ctx.fillRect(0,0,420,74)
       ctx.lineWidth = 3
@@ -342,7 +346,7 @@ export function makeCombatView (gl, game) {
         const count = gear.survival && gear.selected!=='Fire' ? gear.held ? ' · '+gear.durability[gear.held]+' left' : ' ×'+gear.count(gear.selected) : ''
         ctx.fillText('‹   '+gear.selected+count+'   ›',210,96,405)
       }
-      let row = gear.selected ? 120 : 74
+      let row = fixed ? xrRows.reward : gear.selected ? 120 : 74
       if (reward) {
         ctx.fillStyle = '#ffe17c'
         ctx.fillRect(0,row,420,106)
@@ -361,6 +365,7 @@ export function makeCombatView (gl, game) {
         row += 44
       }
       if (gems) {
+        if (fixed) row = xrRows.gems
         ctx.fillStyle = '#12394a'
         ctx.fillRect(0,row,420,58)
         ctx.font = 'bold 38px system-ui'
@@ -373,6 +378,7 @@ export function makeCombatView (gl, game) {
         row += 58
       }
       if (notice) {
+        if (fixed) row = xrRows.notice
         ctx.fillStyle = '#153245'
         ctx.fillRect(0,row,420,48)
         ctx.fillStyle = '#91fff1'
@@ -380,7 +386,7 @@ export function makeCombatView (gl, game) {
         ctx.fillText(notice,210,row+24,398)
       }
       if (air >= 0) {
-        const y = height - 23
+        const y = fixed ? xrRows.air + 23 : height - 23
         ctx.fillStyle = air <= 3 ? '#852936' : '#123952'
         ctx.fillRect(0,y-23,420,46)
         ctx.fillStyle = '#ffffff'
@@ -402,8 +408,13 @@ export function makeCombatView (gl, game) {
     if (projection && gear.open) {
       gl.uniform4f(uniforms.panel.location, -projection[8], -projection[9], projection[0]*1.05, projection[5]*1.05*520/720)
     } else if (projection) {
-      gl.uniform4f(uniforms.panel.location, -projection[8], -projection[9] + (dead ? 0 : .42),
-        projection[0]*.53, projection[5]*.53*ctx.canvas.height/420)
+      const width = .48, height = width*ctx.canvas.height/420
+      gl.uniform4f(uniforms.panel.location, -projection[8], -projection[9] + (dead ? 0 : projection[5]*(.54-height/2)),
+        projection[0]*width, projection[5]*height)
+      if (fixed) {
+        gl.enable(gl.BLEND)
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+      }
     } else {
       const age = game.now - Math.max(gear.rewardUntil-4200,gear.gemUntil-2500)
       const pop = age >= 0 && age < 320 ? .12*Math.sin(Math.PI*age/320) : 0
@@ -416,6 +427,7 @@ export function makeCombatView (gl, game) {
     gl.disable(gl.DEPTH_TEST)
     gl.depthMask(false)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    if (fixed) gl.disable(gl.BLEND)
     gl.depthMask(true)
     gl.enable(gl.DEPTH_TEST)
     gl.bindVertexArray(null)
