@@ -137,7 +137,16 @@ export default function terrain (seed) {
   generate.powder = (i,j,add) => {
     const site = landmark(8+64*i,8+64*j)
     const {x,y,z,type} = site
-    if (type===5) {
+    if (!i && !j) {
+      // Approach and two stacks on either side of the starter cottage aisle.
+      add(x,y+1,z+7)
+      add(x,y+1,z+4)
+      for (const side of [-3,3]) add(x+side,y+1,z+4)
+      for (const row of [2,0]) for (const side of [-2,2]) {
+        add(x+side,y+1,z+row)
+        add(x+side,y+2,z+row)
+      }
+    } else if (type===5) {
       // Five blocks catches the fuse but leaves the next crate anchored.
       for (let h=targetHeight-3;h>1;h-=5) {
         add(x,y+h,z)

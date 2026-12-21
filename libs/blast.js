@@ -126,14 +126,6 @@ export function makeBlast (world, sound = () => {}) {
     drops.length = charges.length = debris.length = fragments.length = 0
     game.mining = game.target = game.preview = null
     lastMine = null
-    // The approach, then two stacks on each side of the cottage aisle.
-    for (const p of [
-      [8,9,15], [8,9,12], [5,9,12], [11,9,12],
-      [6,9,10], [6,10,10], [10,9,10], [10,10,10],
-      [6,9,8], [6,10,8], [10,9,8], [10,10,8]
-    ]) {
-      charges.push({ p, due: Infinity })
-    }
   }
   reset()
   function rebuild () {

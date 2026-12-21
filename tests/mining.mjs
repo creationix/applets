@@ -7,6 +7,7 @@ import { materials } from '../libs/materials.js'
 
 const world = {solid:(x,y,z)=>y<=8,loaded:()=>true,edits:[],kindAt:()=>blocks.stone.index}
 const game = makeBlast(world)
+game.apply('plant',[8,9,15])
 const g=game.gear
 const dig = (name,...args)=>miningPlan(blocks[name].index,g,...args)
 assert.equal(dig('stone').duration,7500)
@@ -29,7 +30,7 @@ const ray = {origin:[8.5,12,15.5],direction:[0,-1,0]}
 game.update(0,{...ray,mine:true})
 assert.equal(game.charges[0].due,Infinity)
 game.update(350,{...ray,mine:true})
-assert.equal(game.charges.length,11)
+assert.equal(game.charges.length,0)
 assert.equal(game.drops[0].pickup,'TNT')
 assert.equal(world.edits.length,0)
 const feet = [3.5,9,2.5], eye=[3.5,10.62,2.5]

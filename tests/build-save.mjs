@@ -1,3 +1,4 @@
+import { makeBlast } from '../libs/blast.js'
 import assert from 'node:assert/strict'
 import { buildSave } from '../libs/build-save.js'
 import { makeLiquids } from '../libs/liquids.js'
@@ -52,3 +53,26 @@ assert.equal(after.get('1,0').get(index(28,8,15)),((blocks.dirt.index+1)<<5)|24)
 assert.equal(after.get('0,0').get(index(15,0,15)),0)
 assert.equal(after.get('0,0').get(index(15,-5,15)),((blocks.cobblestone.index+1)<<5)|24)
 assert.equal(after.get('0,0').get(index(15,-6,15)),undefined)
+
+// A new host or solo session must respect spent starter crates before
+// the first frame, even if the previous session ended during a fuse.
+for (const shared of [false,true]) {
+  function restart () {
+    const {world,save} = load('starter',shared)
+    world.seed = 'starter'
+    world.save = save
+    const game = makeBlast(world)
+    game.update(0,null,[8,9,18])
+    const crates = game.charges.filter(q=>q.store==='0,0').map(q=>q.p)
+    return {game,save,crates}
+  }
+  const {game,save,crates} = restart()
+  assert.equal(crates.length,12)
+  game.apply('recover',[8,9,15])
+  game.apply('light',[8,9,12])
+  save.flush()
+  const resumed = restart()
+  assert.deepEqual(resumed.crates,crates.slice(2))
+  resumed.save.reset()
+  assert.deepEqual(restart().crates,crates)
+}

@@ -13,7 +13,12 @@ const world = {
 }
 const game = makeBlast(world)
 game.gear.toggleMode(0) // Creative supplies
-const cottage = terrain('craft')(0, 0)
+const generate = terrain('craft')
+const cottage = generate(0, 0)
+function stockCottage () {
+  generate.powder(0,0,(...p)=>game.apply('plant',p))
+}
+stockCottage()
 const inside = game.charges.filter(c => c.p[2] < 11)
 assert.equal(inside.length, 8)
 assert.equal(new Set(inside.map(c => c.p.join(','))).size, 8)
@@ -87,6 +92,7 @@ ranges.forEach((range, i) => assert.ok(Math.abs(range - 2 * previousRanges[i]) <
 console.log('Travel from gaps 1–4:', ranges.map(n => n.toFixed(1)))
 
 // The center crate bounces off the wall while both outer crates light in place.
+stockCottage()
 game.charges.splice(4) // Isolate the four outdoor charges for the wall test.
 world.solid = (x, y, z) => y < 9 || z === 10
 game.update(63000, { origin: [8.5, 9.5, 20], direction: [0, 0, -1], ignite: true })
@@ -104,7 +110,7 @@ game.update(65050, null)
 assert.equal(world.edits.length, 4)
 assert.equal(game.charges.length, 0)
 game.rebuild()
-assert.equal(game.charges.length, 12)
+assert.equal(game.charges.length, 0)
 assert.equal(game.debris.length, 0)
 
 const next = createWorld('craft', () => null)
