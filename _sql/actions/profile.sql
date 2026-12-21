@@ -6,6 +6,6 @@ DELETE FROM craft_devices WHERE visitor=$_visitor AND
 INSERT OR IGNORE INTO craft_devices(visitor,owner,label,guest,seen)
 SELECT $_visitor,$_user,'Personal device',0,unixepoch() WHERE $_user IS NOT NULL;
 UPDATE craft_devices SET seen=unixepoch() WHERE visitor=$_visitor;
-SELECT owner,slot,name,coat,trim,hat,pack,$_user IS NULL AS linked FROM profiles
+SELECT owner,slot,name,coat,trim,hat,pack,outfit,skin,hair,dye,$_user IS NULL AS linked FROM profiles
 WHERE owner=coalesce($_user,(SELECT owner FROM craft_devices WHERE visitor=$_visitor AND guest=1 AND expires>unixepoch()))
 ORDER BY slot;

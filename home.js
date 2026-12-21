@@ -1,6 +1,6 @@
 import { updateWhenIdle } from './update.js'
 import { showVersion } from './phone.js'
-import { action, identity, choosePlayer, rememberPlayer, appearance, colors, colorNames, hats, packs } from './libs/profile.js'
+import { action, identity, choosePlayer, rememberPlayer, appearance, colors, colorNames, styles, outfits, packs } from './libs/profile.js'
 
 updateWhenIdle()
 showVersion()
@@ -15,13 +15,34 @@ function report (error) {
   const target = $('dialog[open] [role=status]') || $('#notice')
   target.textContent = error.refused ? error.message : 'Could not reach Revision. Please try again.'
 }
+const costumes = [
+  ['Princess',{outfit:6,skin:4,hair:3,dye:20,hat:1,coat:12,trim:3,pack:2}],
+  ['Prince',{outfit:2,skin:2,hair:7,dye:21,hat:1,coat:4,trim:3,pack:3}],
+  ['Fairy queen',{outfit:1,skin:6,hair:4,dye:13,hat:4,coat:2,trim:16,pack:4}],
+  ['Mountain king',{outfit:2,skin:3,hair:8,dye:22,hat:6,coat:18,trim:10,pack:3}],
+  ['Moon witch',{outfit:4,skin:5,hair:2,dye:19,hat:5,coat:14,trim:15,pack:2}],
+  ['Forest archer',{outfit:3,skin:1,hair:5,dye:22,hat:3,coat:7,trim:17,pack:5}],
+  ['Space racer',{outfit:5,skin:0,hair:6,dye:6,hat:7,coat:9,trim:0,pack:1}],
+  ['Sea captain',{outfit:7,skin:4,hair:1,dye:9,hat:0,coat:10,trim:7,pack:0}]
+]
+const preset = $('#preset'), part = $('#paint-part')
+preset.add(new Option('Custom', ''))
+for (const [name] of costumes) preset.add(new Option(name,name))
+preset.onchange = () => {
+  const choice = costumes.find(([name])=>name===preset.value)
+  if (choice) Object.assign(draft,choice[1])
+  turn=.38
+  paint()
+}
+part.onchange = () => paint()
 function paint () {
-  for (const key of ['coat','trim']) {
-    Array.from($('#'+key).children).forEach((button,i)=>{
-      button.setAttribute('aria-pressed',String(draft[key]===i))
-      button.textContent = draft[key]===i ? '✓' : ''
-    })
-  }
+  for (const key of Object.keys(styles)) $('#'+key).value=draft[key]
+  const index = draft[part.value]
+  $('#color-name').textContent = part.selectedOptions[0].text+' · '+colorNames[index]
+  Array.from($('#swatches').children).forEach((button,i)=>{
+    button.setAttribute('aria-pressed',String(index===i))
+    button.textContent = index===i ? '✓' : ''
+  })
   render(draft,turn)
 }
 async function preview () {
@@ -32,7 +53,7 @@ async function preview () {
   const mat = await import('./vendor/gl-matrix-3.3.0/mat4.js')
   const model = makeMobView(gl)
   const vp = mat.ortho(mat.create(),-1.18,1.18,-1.18,1.18,.1,20)
-  mat.multiply(vp,vp,mat.lookAt(mat.create(),[0,1.53,5],[0,1,0],[0,1,0]))
+  mat.multiply(vp,vp,mat.lookAt(mat.create(),[0,1.63,5],[0,1.1,0],[0,1,0]))
   gl.enable(gl.DEPTH_TEST)
   gl.enable(gl.CULL_FACE)
   render = (look,yaw) => {
@@ -42,22 +63,24 @@ async function preview () {
   }
   paint()
 }
-for (const key of ['coat','trim']) {
-  colors.forEach((color,i)=>{
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.title = colorNames[i]
-    if (colorNames[i] === 'Black') button.style.color = 'white'
-    button.setAttribute('aria-label',key+' '+colorNames[i])
-    button.style.backgroundColor = '#'+color.toString(16).padStart(6,'0')
-    button.onclick = () => { draft[key]=i; paint() }
-    $('#'+key).append(button)
-  })
-}
-for (const [key,items] of [['hat',hats],['pack',packs]]) {
+colors.forEach((color,i)=>{
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.title = colorNames[i]
+  button.setAttribute('aria-label',colorNames[i])
+  button.style.backgroundColor = '#'+color.toString(16).padStart(6,'0')
+  button.onclick = () => { draft[part.value]=i; preset.value=''; paint() }
+  $('#swatches').append(button)
+})
+for (const [key,items] of Object.entries(styles)) {
   const select = $('#'+key)
   items.forEach((text,i)=>select.add(new Option(text,i)))
-  select.onchange = () => { draft[key]=Number(select.value); turn=key==='pack' ? 2.66 : .38; paint() }
+  select.onchange = () => {
+    draft[key]=Number(select.value)
+    preset.value=''
+    turn=key==='pack' || (key==='hair' && draft.hair===5) ? 2.66 : .38
+    paint()
+  }
 }
 $('#turn').onclick = () => { turn+=Math.PI/2; paint() }
 const party = $('#party')
@@ -86,7 +109,7 @@ async function showPlayers (choices, picking = !!choices) {
     if (profiles[0]?.owner!==owner) { location.reload(); return }
     $('#party [role=status]').textContent = ''
     for (const p of profiles) {
-      const line = row(p.name,hats[p.hat]+' · '+packs[p.pack])
+      const line = row(p.name,outfits[p.outfit]+' · '+packs[p.pack])
       line.style.setProperty('--coat','#'+colors[p.coat].toString(16).padStart(6,'0'))
       line.style.setProperty('--trim','#'+colors[p.trim].toString(16).padStart(6,'0'))
       const button = document.createElement('button')
@@ -117,8 +140,8 @@ function edit (add) {
   $('#edit-title').textContent = add ? 'New player' : 'Your explorer'
   draft=add ? {...appearance(),name:'',coat:(saved.coat+1)%colors.length} : {...saved}
   $('#nickname').value = draft.name
-  $('#hat').value = draft.hat
-  $('#pack').value = draft.pack
+  preset.value=''
+  part.value='coat'
   $('#editor p').textContent = ''
   if ($('canvas')) $('#preview').append($('canvas'))
   editor.showModal()

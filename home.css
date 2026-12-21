@@ -41,16 +41,19 @@ p,small,#notice,#version { color:#b4c6d6 }
 #people:empty::before { content:'No friends paired yet' }
 dialog { color:inherit; width:min(94%,610px); max-height:94dvh; margin:auto }
 dialog::backdrop { background:#060d18cc }
-.layout { margin:18px 0; gap:22px }
-.studio { flex:1; background:linear-gradient(#20374c,#305966); border-radius:12px; padding:10px; text-align:center }
+#editor { width:min(94%,780px) }
+.wardrobe { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 10px }
+.wardrobe select { padding-inline:6px }
+.layout { align-items:flex-start; margin:18px 0; gap:22px }
+.studio { position:sticky; top:0; z-index:1; flex:1; background:linear-gradient(#20374c,#305966); border-radius:12px; padding:10px; text-align:center }
 .options { width:52% }
 .options label,legend { font-size:14px; font-weight:700 }
 .options label { display:block; margin:8px 0 4px }
 .options input,.options select { margin-top:5px; font-size:16px }
 fieldset { margin:12px 0; padding:0; border:0; min-width:0 }
-fieldset div { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:6px }
-fieldset button { padding:0; min-height:30px; border:1px solid #ffffff45; border-radius:6px; box-shadow:inset 0 -4px #0002 }
-fieldset [aria-pressed=true] { outline:2px solid white; outline-offset:2px; color:#101923 }
+fieldset div { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-top:6px }
+fieldset button { padding:0; min-height:36px; border:1px solid #ffffff45; border-radius:6px; box-shadow:inset 0 -4px #0002 }
+fieldset [aria-pressed=true] { outline:2px solid white; outline-offset:2px; color:white; text-shadow:0 1px 3px #000,0 0 2px #000 }
 #look>.primary { width:100% }
 output { color:#97f1c6; font:bold 20px monospace; display:block; margin:12px 0 }
 #version { text-align:center; font-size:13px; margin:0 10px 28px }
@@ -95,3 +98,6 @@ dialog.code-keys output { text-align:center; font:bold 4vh monospace; letter-spa
 .join.rename input { text-transform:none; letter-spacing:normal }
 #revoke { margin-top:18px }
 @media (max-width:540px) { header { flex-wrap:wrap } .accounts {justify-content:flex-start} }
+
+#editor button,#editor select,#editor input { scroll-margin-block:10px }
+@media(max-width:600px){ #editor button,#editor select,#editor input { scroll-margin-top:calc(21dvh + 12px) } }

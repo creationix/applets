@@ -1,16 +1,29 @@
-export const colors = [0x19c5bd,0xff8757,0xa583fc,0xffbc37,0x529bf7,0x8bce47,0xf65d96,0xf5f1df,0x949aa2,0x19191f]
-export const colorNames = ['Teal','Tangerine','Violet','Gold','Blue','Lime','Berry','Cream','Grey','Black']
-export const hats = ['Cap','Crown','Cat ears']
-export const packs = ['Trail pack','Jetpack','No pack']
-export const defaults = { name:'Explorer', coat:0, trim:3, hat:0, pack:0 }
+const palette = {
+  Teal:0x19c5bd,Tangerine:0xff8757,Violet:0xa583fc,Gold:0xffbc37,Blue:0x529bf7,
+  Lime:0x8bce47,Berry:0xf65d96,Cream:0xf5f1df,Grey:0x949aa2,Black:0x19191f,
+  Ruby:0xd62742,Peach:0xffbba3,Blossom:0xffa9df,Plum:0x8e358c,Indigo:0x5147c0,
+  Sky:0x82d7ff,Mint:0x8ff9bd,Pine:0x167551,Navy:0x183060,White:0xffffff,
+  Cocoa:0x48291f,Chestnut:0x894728,Copper:0xd66026,Blonde:0xffdc81
+}
+export const colors = Object.values(palette)
+export const colorNames = Object.keys(palette)
+export const hats = ['Cap','Crown','Cat ears','No hat','Ribbon','Wizard hat','Knight helm','Headphones','Bunny ears']
+export const packs = ['Trail pack','Jetpack','No pack','Cape','Fairy wings','Quiver']
+export const outfits = ['Explorer','Party dress','Knight','Overalls','Wizard robe','Sports jersey','Ball gown','Pirate']
+export const hairstyles = ['No hair','Short crop','Bob','Twin tails','Curls','Long braid','Mohawk','Side sweep','Beard']
+const tones = {Visor:0x21344a,Porcelain:0xffdcc1,Peach:0xf9bb8c,Honey:0xd9935a,Amber:0xb67043,Walnut:0x86492e,Espresso:0x593123}
+export const skinColors = Object.values(tones)
+export const styles = {outfit:outfits,skin:Object.keys(tones),hair:hairstyles,hat:hats,pack:packs}
+const options = {...styles,coat:colors,trim:colors,dye:colors}
+export const defaults = { name:'Explorer', coat:0, trim:3, hat:0, pack:0, outfit:0, skin:0, hair:0, dye:20 }
 export function appearance (data) {
   const result = {...defaults}
   if (typeof data?.name==='string') {
     result.name = Array.from(data.name.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,18).join('') || defaults.name
   }
-  for (const key of ['coat','trim','hat','pack']) {
+  for (const key in options) {
     const n = data?.[key]
-    if (Number.isInteger(n) && n>=0 && n<(key==='coat'||key==='trim' ? colors.length : 3)) result[key]=n
+    if (Number.isInteger(n) && n>=0 && n<options[key].length) result[key]=n
   }
   return result
 }

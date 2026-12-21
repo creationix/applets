@@ -30,3 +30,18 @@ for (const {id} of handTools) {
   assert.notDeepEqual(draw(0,true),draw(.32,true))
   assert.ok(draw(.32,false).length>draw(.32,true).length)
 }
+
+import { styles, colorNames } from '../libs/profile.js'
+assert.equal(colorNames.length,colors.length)
+for (const [key,values] of Object.entries(styles)) {
+  assert.equal(appearance({[key]:values.length})[key],defaults[key])
+  for (let i=0;i<values.length;i++) {
+    const look=appearance({hair:4,skin:6,dye:23,outfit:6,hat:1,pack:4,[key]:i})
+    assert.equal(look[key],i)
+    const parts=[]
+    explorer((...part)=>parts.push(part),{...body,look,phase:.3,tool:'pick'},0,false,{phase:.5,amount:.45})
+    assert.ok(parts.flat().every(Number.isFinite))
+    assert.ok(parts.length+6<=64,key+' '+i+' used '+parts.length+' boxes before flames')
+  }
+}
+console.log('Wardrobe, tool and flame instance limits passed')

@@ -122,10 +122,16 @@
         <div class="options">
           <label>Player name<input id="nickname" required maxlength="18" autocomplete="off"></label>
           <small>Visible to players. Use a nickname.</small>
-          <fieldset><legend>Jacket</legend><div id="coat"></div></fieldset>
-          <fieldset><legend>Scarf &amp; details</legend><div id="trim"></div></fieldset>
-          <label>Headwear<select id="hat"></select></label>
-          <label>Backpack<select id="pack"></select></label>
+          <label>Try a look<select id="preset"></select></label>
+          <div class="wardrobe">
+            <label>Outfit<select id="outfit"></select></label>
+            <label>Face<select id="skin"></select></label>
+            <label>Hair<select id="hair"></select></label>
+            <label>Headwear<select id="hat"></select></label>
+            <label>Back<select id="pack"></select></label>
+            <label>Recolor<select id="paint-part"><option value="coat">Outfit</option><option value="trim">Details</option><option value="dye">Hair</option></select></label>
+          </div>
+          <fieldset><legend id="color-name">Colors</legend><div id="swatches"></div></fieldset>
         </div>
       </div>
       <p role="status"></p>
