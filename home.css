@@ -152,6 +152,3 @@ dialog.code-keys output { text-align:center; font:bold 4vh monospace; letter-spa
 .tv #games .row small { font-size:2.3vh }
 .tv #multiplayer .join { margin-top:2vh; gap:1vh; flex-wrap:nowrap }
 .tv #multiplayer .join input { flex:1; min-width:0 }
-.tv #multiplayer a { display:inline-block; padding-block:1vh; font-weight:bold }
-.tv #multiplayer p { margin:2vh 0 1vh }
-.tv #multiplayer p a { display:block }

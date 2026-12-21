@@ -32,7 +32,6 @@
   }
   if (lobby) {
     document.querySelector('#tv-offline').hidden = false
-    document.querySelector('#multiplayer h2').textContent = 'Use a game code'
     const code = document.querySelector('#multiplayer input')
     code.inputMode = 'none'
     code.maxLength = 8

@@ -7,7 +7,6 @@ setBusy(() => entering || !!$('dialog[open]'))
 document.addEventListener('close',updateWhenIdle,true)
 function showOptions () {
   $('#sharing').hidden = !immersive || !navigator.onLine
-  $('#screen-share').hidden = document.body.classList.contains('tv') || immersive || !navigator.onLine
   $('#multiplayer').hidden = !navigator.onLine
   $('#live').hidden = !navigator.onLine || $('#switch').hidden
 }

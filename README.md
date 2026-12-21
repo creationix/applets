@@ -360,7 +360,7 @@ remove the friendship. This stops discovery. Previously shared room
 codes remain usable until that session ends.
 
 Family & friends lists your own sessions and paired friends’ sessions. Each
-hosted Playground offers Play, VR and Watch. A guest’s own perspective
+hosted Playground offers Play and Watch. Play detects VR automatically. A guest’s own perspective
 offers Watch only. The game list refreshes every
 five seconds and entries expire after a minute without a heartbeat.
 Revision stores device registrations, profiles, friendships, temporary invitations and active
@@ -369,8 +369,8 @@ Preview and production have separate sign-ins and databases.
 
 ## Watching and building together
 
-A shared Playground has one game code. In the lobby enter it and
-choose Play or Watch. Anyone with the code can edit the world.
+Choose Play or Watch beside a game in Family & friends. Guests can
+use Join with a code instead. Anyone with the game code can edit the world.
 Watch renders the world locally, including when following a VR headset.
 A game code starts on the host. A guest listing starts on that guest.
 Use the on-screen arrows, keyboard arrows or LB/RB to cycle through players.
@@ -380,7 +380,7 @@ Spectators send no pose or edits and do not join the player count.
 Nearby discovery uses a separate read-only room. Spectators receive
 the world seed and build edits, while the game code stays private.
 
-Host a separate world from the lobby or use your current Playground.
+Choose Play now to start or resume your Playground.
 Signed-in Playgrounds are automatically available to your other devices
 and friends. Guests can start hosting from the pause menu. When hosting
 your current world, friends’ edits persist in your solo save. VR shares automatically until exit. Clear the nearby checkbox before

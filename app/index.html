@@ -60,15 +60,12 @@
       <small>You and your friends can see your active games. Friends can edit your Playground. Builds stay on the host device.</small>
     </section>
     <section class="card" id="multiplayer">
-      <h2>Join a game</h2>
+      <h2>Join with a code</h2>
       <form method="get" action="/fly/" class="join">
         <input aria-label="Game code" name="coop" placeholder="Game code" required minlength="4" maxlength="16" autocomplete="off">
         <button class="primary">Play</button>
         <button formaction="/watch/">Watch</button>
       </form>
-      <p><a href="/fly/?coop=new">Host a separate world</a> <small>Anyone with the code can edit.</small></p>
-      <a href="/watch/">Watch nearby games →</a>
-      <p id="screen-share"><a href="/fly/?share">Host and share nearby</a> so others can watch.</p>
     </section>
   </main>
   <dialog id="devices" aria-labelledby="device-title">
