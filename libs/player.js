@@ -61,19 +61,25 @@ export function makePlayer (solid, x, y, z, initialVelocity = 0) {
     buffered = 0.1
   }
 
-  function walk (axis, delta, canStep) {
+  function walk (axis, delta, canStep, autoJump) {
     const travel = sweep(axis, delta)
-    if (travel === delta || !canStep || !solid.step?.(...sweep.hit)) return travel
+    if (travel === delta || !canStep) return travel
+    const stair = solid.step?.(...sweep.hit)
+    if (!stair && !autoJump) return travel
     const rise = sweep.hit[1]+1-feet[1]
     if (rise <= 0 || rise > 1 || sweep(1,-.001) !== 0 || sweep(1,rise) !== rise) return travel
     feet[1] += rise
-    if (sweep(axis,delta) === delta) return delta
+    const clear = sweep(axis,delta) === delta
+    if (clear && stair) return delta
     feet[1] -= rise
+    // A clear one-block rise gets a normal jump, never a teleport up a wall.
+    if (clear) queueJump()
     return travel
   }
 
   // dx/dz include physical room movement. A numeric flight delta disables gravity.
-  function move (seconds, dx, dz, jump, flight = null, height = 1.62, sneak = false, current, swimming = false) {
+  function move (seconds, dx, dz, jump, flight = null, height = 1.62, sneak = false, current, swimming = false, autoJump = false) {
+    const hop = autoJump && !swimming && (dx || dz)
     if (current) {
       dx += current[0] * seconds
       dz += current[2] * seconds
@@ -111,9 +117,9 @@ export function makePlayer (solid, x, y, z, initialVelocity = 0) {
       const guard = sneak && velocity <= 0 && sweep(1, -0.0001) === 0
       const oldX = feet[0], oldZ = feet[2]
       const canStep = flight === null && !sneak && velocity === 0
-      feet[0] += walk(0, dx / steps, canStep)
+      feet[0] += walk(0, dx / steps, canStep, hop)
       if (guard && sweep(1, -0.0001) !== 0) feet[0] = oldX
-      feet[2] += walk(2, dz / steps, canStep)
+      feet[2] += walk(2, dz / steps, canStep, hop)
       if (guard && sweep(1, -0.0001) !== 0) feet[2] = oldZ
       const previous = velocity
       if (flight === null) {

@@ -366,6 +366,7 @@
       font: bold 16px system-ui;
     }
     #pause button[hidden] { display:none }
+    #pause.confirming #auto-jump { display:none }
     #pause #resume { background: #326d4c; }
     #pause.confirming #restart { background: #98391d; }
     #aim {
@@ -498,6 +499,7 @@
     <p></p>
     <button id="resume" type="button" autofocus>Back to game</button>
     <a id="read-guide" href="/app/guide/#controls">How to play</a>
+    <button id="auto-jump" type="button" aria-pressed="false">Auto-jump</button>
     <button id="fullscreen" type="button" hidden>Fullscreen · F</button>
     <button id="share" type="button">Share nearby</button>
     <button id="restart" type="button">Rebuild world</button>

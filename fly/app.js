@@ -241,6 +241,22 @@ makeScene(gl).then(scene => {
   const gamepad = makeGamepad(document.getElementById('gamepad'))
 
   const touch = touchControls(canvas,playground,scene)
+  const jumpSetting = document.getElementById('auto-jump')
+  let autoJump = document.body.classList.contains('touch')
+  try {
+    const saved = localStorage.getItem('craft.autoJump')
+    if (saved !== null) autoJump = saved === 'true'
+  } catch {}
+  function showJumpSetting () {
+    jumpSetting.textContent = 'Auto-jump · '+(autoJump ? 'On' : 'Off')
+    jumpSetting.setAttribute('aria-pressed',String(autoJump))
+  }
+  jumpSetting.onclick = () => {
+    autoJump = !autoJump
+    try { localStorage.setItem('craft.autoJump',String(autoJump)) } catch {}
+    showJumpSetting()
+  }
+  showJumpSetting()
 
   window.addEventListener('blur', () => {
     releaseKeys()
@@ -310,7 +326,7 @@ makeScene(gl).then(scene => {
     let landing
     if (!hunt || hunt.phase === 'play') {
       landing = player.move(delta / 1000, T[0] * dist, T[2] * dist, swimUp, flying ? T[1] * dist : null,
-        sneak ? 1.32 : 1.62, sneak, stats?.current, stats?.swimming)
+        sneak ? 1.32 : 1.62, sneak, stats?.current, stats?.swimming, autoJump)
     }
 
     quat.identity(Q)

@@ -133,11 +133,7 @@ function paint (ctx, game, art, xr) {
     ctx.fillStyle = '#ffde58'
     ctx.font = 'bold 44px system-ui'
     ctx.fillText(game.score + ' / ' + goal, 253, 47)
-    ctx.font = 'bold 54px sans-serif'
-    for (let i = 0; i < lives; i++) {
-      ctx.fillStyle = game.hearts > i ? '#ff637b' : '#525568'
-      ctx.fillText('♥', 365 + i * 55, 50)
-    }
+    paintHearts(ctx,game.hearts,lives,365,50,55)
     ctx.font = 'bold 26px system-ui'
     ctx.fillStyle = '#fff'
     ctx.fillText(game.message || 'Find stars. Dodge spikes!', 320, 106)
@@ -241,6 +237,20 @@ export function makeHuntView (gl, game) {
   return { draw, update, dispose }
 }
 
+// Eight equal columns per heart. The smallest Creative hit costs 1/8.
+// Font glyphs have variable side bearings and can even be full-color emoji.
+export function paintHearts (ctx,value,total,x,y,spacing) {
+  for (let i=0;i<total;i++,x+=spacing) {
+    const filled = Math.min(8, Math.max(0, Math.round((value-i)*8)))
+    for (let column=0;column<8;column++) {
+      const edge = Math.min(column,7-column)
+      const top = edge===0 || edge===3 ? 1 : 0
+      ctx.fillStyle = column<filled ? '#ff6079' : '#4a6076'
+      ctx.fillRect(x-20+column*5,y-17+top*5,5,(4+edge-top)*5)
+    }
+  }
+}
+
 // The playground uses the same screen-space panel in Fly and stereo XR.
 // Only upload new pixels when the health, gem count or feedback changes.
 function paintGear (ctx, gear) {
@@ -306,7 +316,7 @@ export function makeCombatView (gl, game) {
       const height = fixed ? xrRows.height : 74 + (gear.selected ? 46 : 0) + (air >= 0 ? 46 : 0) +
         (reward ? 106 : badges ? 44 : 0) + (gems ? 58 : 0) + (notice ? 48 : 0)
       if (ctx.canvas.height !== height) ctx.canvas.height = height
-      else if (fixed) ctx.clearRect(0,0,420,height)
+      else ctx.clearRect(0,0,420,height)
       ctx.fillStyle = hurt ? '#ad2238' : healed ? '#13685f' : '#142332'
       ctx.fillRect(0,0,420,74)
       ctx.lineWidth = 3
@@ -320,20 +330,7 @@ export function makeCombatView (gl, game) {
         ctx.fillText('Back to the cottage…',210,36)
       } else {
         ctx.font = 'bold 50px sans-serif'
-        for (let i = 0; i < maxHearts; i++) {
-          const amount = Math.min(1,stats.hearts-i)
-          ctx.fillStyle = '#54667a'
-          ctx.fillText('♥',35+48*i,38)
-          if (amount>0) {
-            ctx.save()
-            ctx.beginPath()
-            ctx.rect(13+48*i,0,44*amount,74)
-            ctx.clip()
-            ctx.fillStyle = '#ff5f75'
-            ctx.fillText('♥',35+48*i,38)
-            ctx.restore()
-          }
-        }
+        paintHearts(ctx,stats.hearts,maxHearts,35,38,48)
         ctx.fillStyle = '#6cfff6'
         ctx.fillText('◆',284,35)
         ctx.font = 'bold 40px system-ui'

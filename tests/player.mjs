@@ -73,3 +73,20 @@ near(sneaking.feet[2], 1)
 near(sneaking.eye[1], 1.32)
 sneaking.move(0.1, 0.4, 0, false)
 assert.ok(sneaking.feet[1] < 0)
+
+for (const fps of [15,60,90]) {
+  for (const mode of ['enabled','off','ceiling','wall','sneak','swim','fly','current','stairs']) {
+    const terrain=(x,y)=>y<0 || (x>=1 && y<(mode==='wall'?2:1)) || (mode==='ceiling' && y===2)
+    terrain.step=()=>mode==='stairs'
+    const walker=makePlayer(terrain,.5,0,.5)
+    let peak=0
+    for (let i=0;i<fps;i++) {
+      walker.move(1/fps,mode==='current'?0:4/fps,0,false,mode==='fly'?0:null,1.62,
+        mode==='sneak',mode==='current'?[4,0,0]:null,mode==='swim',mode!=='off')
+      peak=Math.max(peak,walker.feet[1])
+    }
+    if (mode==='enabled') assert.ok(peak>1.2 && walker.feet[0]>2)
+    else near(peak,mode==='stairs'?1:0)
+  }
+}
+console.log('Automatic one-block jumps and headroom checks passed')
