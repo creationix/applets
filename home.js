@@ -119,7 +119,7 @@ async function showPlayers (choices, picking = !!choices) {
         try { switchTo(p); party.close() } catch (error) { report(error) }
       }
       line.append(button)
-      if (owner && !linked) addRename(line, 'Player name', p.name, 18, async name => {
+      if (owner) addRename(line, 'Player name', p.name, 18, async name => {
         const [updated] = await action('rename-player',{owner,slot:p.slot,name})
         if (active === p.slot) usePlayer(updated)
         else rememberPlayer(owner,p.slot,updated)
@@ -401,8 +401,7 @@ async function init () {
   $('#manage-devices').hidden=!owner
   if (owner) linkDevice.textContent='Create login code'
   if (linked) {
-    $('#customize').hidden=$('#add-player').hidden=true
-    $('#party p').textContent='Choose a family player. Create or edit players on a fully signed-in device.'
+    $('#party p').textContent='Choose or rename a family player. Changes appear on all linked devices.'
     $('#friend-panel p').textContent='Manage friends on your original signed-in device.'
     $('#generate').hidden=$('#pair').hidden=true
   }
@@ -448,7 +447,7 @@ async function init () {
   if (owner) {
     account.textContent='Sign out'
     $('#identity').textContent=linked ? 'Guest device' : 'Signed in with Revision'
-    $('#account-note').textContent=linked ? 'Guest device · Choose a family player. Edit profiles and manage devices and friends from a full login.' : 'Your players and outfits sync with Revision. Solo worlds, gear and progress stay on this device.'
+    $('#account-note').textContent=linked ? 'Guest device · Edit avatar changes this player on all family devices. A full login is needed to add players or manage friends and devices.' : 'Your players and outfits sync with Revision. Solo worlds, gear and progress stay on this device.'
     if (me.choices) showPlayers(me.choices)
     $('#live').hidden=false
     refresh()

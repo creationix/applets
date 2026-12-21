@@ -339,9 +339,9 @@ Each code works once for five minutes. Creating a new one replaces it.
 
 Devices lists Full and Guest devices. Full logins can rename devices and
 revoke one or all guest logins. Guests cannot unlink themselves.
-They can rename their own device, view the list, choose profiles,
+They can rename their own device, view the list, select, rename and edit characters,
 host, play and watch for 30 days or until revoked. Account management,
-profile edits and friend pairing require a full login. Revocation removes
+creating players and friend pairing require a full login. Revocation removes
 account access and game listings. An already open room or a shared room
 code continues to work until the host closes that room.
 
