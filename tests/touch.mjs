@@ -4,6 +4,10 @@ import { pushStick } from '../fly/touch.js'
 const move={cx:80,cy:100}, aim={cx:800,cy:300}
 pushStick(move,85,100,50,false)
 assert.equal(move.x,0)
+for (const [distance,slow] of [[20,true],[30,true],[35,false],[30,false],[20,true],[0,false]]) {
+  pushStick(move,80,100-distance,50,false)
+  assert.equal(move.slow,slow)
+}
 pushStick(move,80,23,50,false)
 assert.equal(move.fast,true)
 assert.equal(move.y,-1)

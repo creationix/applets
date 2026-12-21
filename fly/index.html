@@ -415,7 +415,8 @@
       border:2px solid #ffffff80; box-shadow:0 2px 5px #0004;
       transform:translate(-50%,-50%); top:72%; left:14%;
     }
-    #look-stick { left:80% }
+    #look-stick:not(.held) { visibility:hidden }
+    .stick.slow i { background:#bfffdcdd }
     .stick::before { content:''; position:absolute; inset:-26%; border:1px dashed #fff9; border-radius:50% }
     #look-stick::before { display:none }
     .stick.fast::before { border:3px solid #ffdb67; background:#ffc83f26 }
@@ -426,13 +427,13 @@
     .stick.held { opacity:.68 }
     .stick.held i { color:transparent; background:#c7edf0a6 }
     .stick.fast i { background:#ffcd62cf }
-    #touch-actions { position:absolute; right:max(2vw,env(safe-area-inset-right)); bottom:17%; display:grid; gap:12px }
+    #touch-actions { position:absolute; inset:auto max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); display:flex; flex-direction:row-reverse; justify-content:space-between }
     #touch-controls button {
       pointer-events:auto; font:bold clamp(12px,1.9vmin,16px) system-ui; color:white;
       background:#112233aa; border:2px solid #ffffffaa; box-shadow:0 2px 4px #0004;
       width:clamp(50px,9vmin,78px); aspect-ratio:1; border-radius:50%; padding:0;
     }
-    #touch-controls button.held { color:#112233; background:#bfffdcdd }
+    #touch-controls button.held, #touch-sneak[aria-pressed=true] { color:#112233; background:#bfffdcdd }
     #touch-controls #touch-pause { position:absolute; top:max(10px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); border-radius:10px; width:46px; height:42px; font-size:22px }
     .touch #sharing { top:62px; bottom:auto }
     .touch #camera,.touch #craft { min-height:44px }
@@ -448,17 +449,15 @@
     .touch #tools>button svg,.touch #tools>button .tile { width:clamp(24px,4vw,36px); height:clamp(24px,4vw,36px) }
     .touch #tools #palette { bottom:calc(100% + 8px); top:auto; max-height:calc(100dvh - 155px) }
     @media(max-height:510px), (max-width:700px) {
-      #touch-actions { gap:6px; bottom:22% }
       .stick { top:64% }
-      .touch #tools>button { width:8vw; font-size:0; padding:3px 0 }
+      .touch #tools>button { width:min(8vw,calc((100vw - 180px) / 9)); font-size:0; padding:3px 0 }
       .touch #tools>button .empty-slot { line-height:24px; font-size:20px }
       .touch #tools>button[data-count]::after { font-size:10px }
     }
     @media(max-width:600px) {
-      #look-stick { left:68% }
       #move-stick { left:18% }
       #touch-controls #touch-pause { top:62px; left:auto; right:10px; transform:none }
-      .touch.playground #tools { gap:2px; padding:3px }
+      .touch.playground #tools { gap:2px; padding:3px; bottom:calc(68px + env(safe-area-inset-bottom)) }
       .touch #tools>button { width:9.6vw }
     }
 

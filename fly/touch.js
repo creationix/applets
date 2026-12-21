@@ -10,7 +10,8 @@ export function pushStick (stick, x, y, radius, aim) {
   }
   const dead = aim ? .25 : .14
   const size = Math.max(0,Math.min(1,(reach-dead)/(1-dead)))
-  const scale = size/(length || 1)
+  stick.slow = !aim && size>0 && reach < (stick.slow ? .66 : .54)
+  const scale = (stick.slow ? Math.min(1,size*2.2) : size)/(length || 1)
   stick.x = dx*scale
   stick.y = dy*scale
   stick.fast = !aim && reach >= (stick.fast ? 1.25 : 1.5)
@@ -24,23 +25,29 @@ export function touchControls (canvas, playground, scene) {
   const jump = get('touch-jump'), sneak = get('touch-sneak')
   const touches = new Map()
   const holdTime = 260
+  let locked = false
   let lastJump = -Infinity, jumped = false, toggle = false, flying, tap
   let active = matchMedia('(pointer:coarse)').matches && !body.classList.contains('tv')
   body.classList.toggle('touch',active)
   function stop (stick) {
     stick.id = null
     stick.x = stick.y = 0
-    stick.fast = false
-    stick.el.classList.remove('held','fast')
+    stick.fast = stick.slow = false
+    stick.el.classList.remove('held','fast','slow')
     stick.el.style.removeProperty('left')
     stick.el.style.removeProperty('top')
     stick.el.firstElementChild.style.transform = ''
+  }
+  function lock (value) {
+    locked=value
+    sneak.setAttribute('aria-pressed',String(value))
   }
   function clear () {
     stop(move)
     stop(aim)
     for (const button of held.keys()) button.classList.remove('held')
     held.clear()
+    lock(false)
     lastJump = -Infinity
     jumped = toggle = false
     touches.clear()
@@ -69,6 +76,7 @@ export function touchControls (canvas, playground, scene) {
     el.style.top=stick.cy+'px'
     el.firstElementChild.style.transform='translate('+stick.x*stick.radius+'px,'+stick.y*stick.radius+'px)'
     el.classList.toggle('fast',stick.fast)
+    el.classList.toggle('slow',stick.slow && !flying)
   }
   window.addEventListener('pointerdown', e=>{
     if (e.pointerType==='mouse') return mode(false)
@@ -90,6 +98,7 @@ export function touchControls (canvas, playground, scene) {
       return
     }
     if (held.has(el)) return
+    if (el===sneak && !flying) lock(!locked)
     held.set(el,e.pointerId)
     el.classList.add('held')
     if (el===jump) {
@@ -141,6 +150,8 @@ export function touchControls (canvas, playground, scene) {
     if (playground?.blocked()) clear()
     if (flight!==flying) {
       flying=flight
+      lock(false)
+      if (flight) sneak.removeAttribute("aria-pressed")
       jump.textContent=flight?'Rise':'Jump'
       sneak.textContent=flight?'Lower':'Sneak'
     }
@@ -148,11 +159,11 @@ export function touchControls (canvas, playground, scene) {
     input.touch=true
     input.x=move.x
     input.z=-move.y
-    input.fast=move.fast
+    input.fast=move.fast && !locked
     input.lookX=aim.x*Math.abs(aim.x)
     input.lookY=aim.y*Math.abs(aim.y)
-    input.lift=Number(held.has(jump))-Number(held.has(sneak))
-    input.sneak=held.has(sneak)
+    input.lift=Number(held.has(jump))-Number(flight && held.has(sneak))
+    input.sneak=!flight && (locked || move.slow)
     const finger = tap || touches.values().next().value
     if (finger && !tap && now-finger.start>=holdTime) finger.holding=true
     input.finger=finger

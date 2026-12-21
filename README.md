@@ -167,7 +167,8 @@ Use Mine to remove mistakes. New wood can catch fire.
 - Touch — use the left half to move and the right half to aim. The sticks
   appear under your thumbs. Push past the outer ring to sprint. Tap a block
   to use the selected item. Hold on a block to mine, or on a mob to attack.
-  Sliding off the block cancels mining. Hold Sneak to crouch.
+  Sliding off the block cancels mining. Push a little to sneak, farther to walk,
+  or past the dashed ring to sprint. Tap Sneak to lock or unlock crouching.
   Double-tap Jump or Rise in Creative to change flight. Tap Pause for
   the lobby or to rebuild.
 - Gamepad — aim with the right stick. LB/RB (L1/R1) cycle through all nine
