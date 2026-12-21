@@ -18,13 +18,13 @@ export function craterRadius (blocks) {
 
 // Traverse the voxels crossed by a unit ray, including the empty cell on
 // the near side of the selected face for placing charges.
-export function aim (origin, direction, solid) {
+export function aim (origin, direction, solid, limit = 24) {
   const p = Array.from(origin, Math.floor)
   const step = Array.from(direction, Math.sign)
   const stride = Array.from(direction, d => d ? Math.abs(1 / d) : Infinity)
   const next = p.map((n, i) => step[i] ? (n + (step[i] > 0 ? 1 : 0) - origin[i]) / direction[i] : Infinity)
   let axis = -1
-  for (let distance = 0; distance <= 24;) {
+  for (let distance = 0; distance <= limit;) {
     if (solid(...p)) {
       const near = p.slice()
       if (axis >= 0) near[axis] -= step[axis]
@@ -46,6 +46,17 @@ const throwScale = 2
 const heightScale = 3.5
 export const blastGravity = 18 * heightScale
 const same = (p, q) => p[0] === q[0] && p[1] === q[1] && p[2] === q[2]
+// A controller ray can start ahead of the eyes. Intersect it with the
+// player's reach sphere so extending a hand doesn't extend block reach.
+function reach (origin,direction,eye=origin) {
+  const x=origin[0]-eye[0], y=origin[1]-eye[1], z=origin[2]-eye[2]
+  const remaining = 4*4-x*x-y*y-z*z
+  if (remaining<0) return -1
+  const along = x*direction[0]+y*direction[1]+z*direction[2]
+  const length2 = direction[0]**2+direction[1]**2+direction[2]**2
+  return (Math.sqrt(along*along+length2*remaining)-along)/length2
+}
+
 const distance = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])
 
 // Positions use the low corner of the block, just like the renderer.
@@ -372,7 +383,8 @@ export function makeBlast (world, sound = () => {}) {
       const length = Math.hypot(...ray)
       if (length > .001) direction = ray.map(v => v/length)
     }
-    const hit = aim(origin, direction, solid)
+    const limit = gear.survival ? reach(origin,direction,eye) : 24
+    const hit = aim(origin, direction, solid, limit)
     // Touch mining tracks a voxel, not a pixel. A slip never starts a second dig.
     const finger = input.finger
     if (finger && mine) {
@@ -397,7 +409,7 @@ export function makeBlast (world, sound = () => {}) {
       }
     }
     // Keep attacking while held, without digging through a moving target.
-    if (mine && !game.mining && mobs.interact(origin, direction, hit, now, interacting)) interacting = true
+    if (mine && !game.mining && mobs.interact(origin, direction, hit, now, interacting, limit)) interacting = true
     if (interacting) {
       game.target = null
       return

@@ -370,8 +370,8 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
   }
 
   // Clip the aim ray against each body, stopping at the first terrain hit.
-  function target (origin, direction, hit) {
-    let nearest, limit = 24
+  function target (origin, direction, hit, limit = 24) {
+    let nearest
     for (const m of animals) {
       if (m.dead) continue
       let enter = 0, exit = limit
@@ -398,8 +398,8 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     return nearest && { nearest, limit }
   }
 
-  function interact (origin, direction, hit, now, held = false) {
-    const nearest = target(origin, direction, hit)?.nearest
+  function interact (origin, direction, hit, now, held = false, limit = 24) {
+    const nearest = target(origin, direction, hit, limit)?.nearest
     if (!nearest) return false
     if (nearest.hostile) {
       if (now >= stats.swing) {

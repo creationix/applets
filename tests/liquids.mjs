@@ -25,7 +25,7 @@ let now = 0
 function run (ticks) {
   for (let i = 0; i < ticks; i++) game.update(now += 100, null)
 }
-const eye = [15.5, 6, 0.5]
+const eye = [15.5, 5, 0.5]
 const input = { origin: eye, direction: [0, -1, 0] }
 game.update(now, { ...input, build: true, material: materials.findIndex(m => m.liquid === 'water') }, [15.5, 4, 0.5], eye)
 run(20)

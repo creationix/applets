@@ -59,3 +59,27 @@ for (let i=0;i<=320;i++) game.apply('plant',[i,14,0])
 assert.equal(game.charges.length,320)
 assert.equal(maxCharges,320)
 console.log('Survival mining, pickup, placement, crafting, Creative, mode saves and 320 TNT passed')
+
+const reachWorld = {
+  loaded:()=>true, solid:x=>x>=5, kindAt:()=>materials[0].kind, edits:[],
+  place (...args) { this.edits.push(args) }
+}
+const limited=makeBlast(reachWorld)
+limited.gear.collect('Planks',0)
+const near=[1,10,.5], far=[.99,10,.5], direction=[1,0,0]
+const camera=[-5,10,.5]
+const dig={origin:near,direction,mine:true,camera}
+limited.update(0,dig,undefined,near)
+assert.deepEqual(limited.mining.p,[5,10,0])
+limited.update(4000,{...dig,origin:far},undefined,far)
+assert.equal(limited.mining,null)
+assert.equal(reachWorld.edits.length,0)
+const build={origin:[1.6,10,.5],direction,material:0,build:true}
+limited.update(4500,build,[1,9,.5],far)
+assert.equal(limited.target,undefined)
+assert.equal(limited.gear.count('Planks'),1)
+limited.update(5000,build,[1,9,.5],near)
+assert.deepEqual(reachWorld.edits[0].slice(0,3),[4,10,0])
+limited.gear.toggleMode(6000)
+limited.update(6100,{...dig,origin:[-10,10,.5],camera:null})
+assert.deepEqual(limited.mining.p,[5,10,0])

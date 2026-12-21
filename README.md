@@ -78,6 +78,8 @@ The charges are five blocks apart so the chain travels down the tower.
 
 ## Player movement
 
+Survival reach is four blocks from your eyes for mining, placement and interactions. Creative reach is 24 blocks.
+
 Use WASD to move and Ctrl to sprint. Press F or choose Fullscreen
 from the pause menu to enter game fullscreen. In supported browsers
 Craft then captures W so Ctrl+W can sprint without closing the tab.
