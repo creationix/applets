@@ -258,12 +258,15 @@ In Creative, enemies leave you alone unless you hit them. Only the
 creature you hurt gets angry. Anger lasts across mode changes until
 the mob dies or unloads. In Survival, enemies attack on sight and
 angry ones chase faster, pursue farther and recover sooner between attacks.
-When it flashes orange and shows an exclamation mark, sidestep its attack.
-Use Mine to fight (left click, hold the Mine button, RT or XR right trigger).
-Keep aiming and hold to attack repeatedly. Hoppers and snappers take
-six hits, bandits eight and rams ten. A sword halves the number of hits.
-Even while taking damage, enemies can counterattack. Snappers retreat
-when you leave the water. TNT blasts and lava can also defeat enemies.
+An orange ! means the enemy is committed and blocks your blows.
+Step outside a hopper’s landing ring, sidestep a ram or snapper, or
+back out of a bandit’s sword arc. Snappers stop chasing on dry land.
+
+Use Mine to attack. Let go during the warning. If the enemy misses, a
+green target marks a 1.4-second opening. Your first swing deals triple
+damage if you have rested for at least 0.65 seconds since your last swing.
+A sword doubles damage, so one counter can defeat a hopper or snapper.
+Bandits have eight health and rams have ten. Blasts can interrupt attacks.
 
 Each enemy has a 35% chance to drop loot. A ram has a 12% chance of a
 cache with two gems, included in that 35%. Other drops are a single gem.

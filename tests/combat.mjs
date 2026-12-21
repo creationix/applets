@@ -38,7 +38,21 @@ assert.equal(hopper.hp, 5)
 now += 100
 strike()
 assert.equal(hopper.hp, 5, 'cooldown')
-for (let k=0;k<5;k++) { now+=350; strike() }
+// The next windup guards against spam. Move out of the marked circle
+// and wait to counter instead of taking a second hit.
+while (!hopper.warning && now<12000) { now+=50; strike() }
+assert.ok(hopper.warning)
+const guarded = hopper.hp
+feet[0] = eye[0] = 17
+for (let k=0;k<8;k++) { now+=50; strike() }
+assert.equal(hopper.hp,guarded)
+while (!hopper.exposed && now<14500) { now+=50; tick(now) }
+assert.ok(hopper.exposed)
+assert.equal(stats.hearts,maxHearts-1)
+now+=50
+strike()
+assert.equal(hopper.hp,guarded-3)
+while (!hopper.dead && now<16000) { now+=50; strike() }
 assert.ok(hopper.dead)
 assert.equal(game.drops.length, 1)
 assert.equal(game.drops[0].item, 'gem')
@@ -55,6 +69,7 @@ assert.equal(stats.hearts, maxHearts)
 assert.equal(stats.gems, 1)
 game.rebuild()
 assert.equal(stats.gems, 0)
+feet[0] = eye[0] = 14.5
 feet[2] = eye[2] = 23.5
 tick(12000)
 const second=animals.find(m=>m.type==='hopper')
@@ -112,3 +127,54 @@ tick(now+100)
 assert.equal(enemy.angry,true)
 assert.equal(enemy.charge,0)
 console.log('Anger survives mode changes and extends pursuit in Survival')
+
+// Run full movement, attack and weapon loops at several frame rates.
+// A player holding a sword on target must still face the first attack.
+function duel (type,dodge,dt,hold=false) {
+  const arena = makeBlast({...world,edits:[]})
+  arena.night = true
+  const pos = [14.5,9,23.5], view = [14.5,10.62,23.5]
+  const {animals,stats,gear} = arena.mobs
+  arena.update(0,null,pos,view)
+  const m = animals[0]
+  m.type=type
+  m.hp=type==='ram' ? 10 : type==='bandit' ? 8 : 6
+  m.ready=0
+  m.grounded=true
+  m.p.splice(0,3,14.5,9,20.5)
+  m.yaw=0
+  gear.durability.sword=64
+  gear.hold('sword')
+  const hp=m.hp
+  let warning=false
+  for (let t=dt;t<=2300;t+=dt) {
+    if (dodge && warning && t>=200 && t<700) {
+      const axis=type==='bandit' ? 2 : 0
+      view[axis]=pos[axis]+=5*dt/1000
+    }
+    const v=m.p.map((x,i)=>x-view[i]+(i===1 ? .5 : 0))
+    const attack={origin:view,mine:true,direction:v.map(n=>n/Math.hypot(...v))}
+    arena.update(t,hold ? attack : null,pos,view)
+    if (m.warning) warning=true
+    if (m.warning || m.charge) assert.equal(m.hp,hp)
+    if (stats.hearts<maxHearts || m.exposed>t) {
+      assert.ok(warning)
+      assert.equal(stats.hearts===maxHearts,dodge,type+' dodge at '+dt+'ms')
+      if (dodge && !hold) {
+        const delta=m.p.map((x,i)=>x-view[i]+(i===1 ? .5 : 0))
+        const length=Math.hypot(...delta)
+        if (length>4) for (const axis of [0,2]) view[axis]=pos[axis]+=delta[axis]*.5
+        assert.ok(arena.mobs.interact(view,delta.map(n=>n/length),null,t+50,false,4))
+        assert.equal(m.hp,hp-6)
+        assert.equal(m.exposed,0)
+      }
+      return
+    }
+  }
+  assert.fail(type+' never resolved its attack')
+}
+for (const type of ['hopper','ram','bandit']) for (const dt of [16,50,100]) {
+  duel(type,false,dt,true)
+  duel(type,true,dt)
+}
+console.log('Held sword, dodges and timing counters passed at 16, 50 and 100 ms')

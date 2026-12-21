@@ -1,3 +1,4 @@
+import { attacks } from './combat.js'
 import { nameplates } from './nameplates.js'
 import { strikePose } from './held-tool.js'
 import { fox } from './fox.js'
@@ -42,7 +43,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
   const vao = gl.createVertexArray()
   const buffer = gl.createBuffer()
-  const data = new Float32Array((mobLimit * 42 + 32 * 7 + 32 * 64 + 128) * 13)
+  const data = new Float32Array((mobLimit * 54 + 32 * 7 + 32 * 64 + 128) * 13)
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
@@ -141,7 +142,22 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
     }
   }
 
-  function monster (m, wave) {
+  function danger (m) {
+    const a = attacks[m.type], color = 0xff7029
+    const h = m.aquatic ? .35 : .055
+    if (m.type==='hopper' || m.type==='bandit') {
+      const leap = m.type==='hopper'
+      for (let i=0;i<12;i++) {
+        const angle = ((i+.5)/12-.5)*Math.PI*(leap ? 2 : 1)
+        box(Math.sin(angle)*a.reach,h,Math.cos(angle)*a.reach+(leap ? m.aim : 0),
+          .56,.055,.09,color,angle)
+      }
+    } else {
+      for (const side of [-1,1]) box(side*a.reach,h,m.aim/2,.075,.06,m.aim,color)
+    }
+  }
+
+  function monster (m, wave, casting) {
     const now = game.now
     const ram = m.type === 'ram'
     const pulse = Math.sin(now * .006 + m.x)
@@ -166,11 +182,19 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
     if (m.type === 'bandit') person(m,wave)
     else if (m.aquatic) snapper(m,wave)
     else beast(m,wave,ram,scale,width,front,skin,trim,mouth,warning)
+    if (warning && !casting) danger(m)
     const angle = Math.atan2(-x,-z)
     c = Math.cos(angle)
     s = Math.sin(angle)
     const top = m.height+.36+.04*pulse
-    if (warning) {
+    if (casting) return
+    if (m.exposed>now) {
+      for (const side of [-1,1]) {
+        box(side*.16,top,0,.08,.4,.08,0x65ffaf)
+        box(0,top+side*.16,0,.32,.08,.08,0x65ffaf)
+      }
+      box(0,top,0,.1,.1,.08,0xffffff)
+    } else if (warning) {
       box(0,top,0,.11,.31,.11,0xff4020)
       box(0,top-.26,0,.11,.11,.11,0xffe96a)
     } else if (m.hp < enemyHealth[m.type]) {
@@ -289,7 +313,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       if (!m.dead && m.burning > game.now) flames(m.height)
       const wave = Math.sin(m.stride) * Math.min(1, m.speed * 1.5)
       if (m.hostile) {
-        monster(m, wave)
+        monster(m, wave, casting)
         continue
       }
       const blink = (game.now + m.x*414) % 3700 < 130

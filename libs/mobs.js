@@ -1,3 +1,4 @@
+import { pursue, strike } from './combat.js'
 import { seededRandom } from './noise.js'
 import { findTrail } from './fox.js'
 import { ceiling, surface as groundHeight, slotY } from './height.js'
@@ -29,12 +30,12 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     sound('gem')
   }
 
-  function damage (m, amount, now) {
+  function damage (m, amount, now, melee = false) {
     if (m.dead) return
     m.hp -= amount
     m.hurt = now + 180
-    // Repeated swings still deal damage, but cannot interrupt every attack.
-    if (now >= m.staggerReady) {
+    // Hazards can interrupt an attack. Melee hits never pin a monster.
+    if (!melee && now >= m.staggerReady) {
       m.staggerReady = now + 2400
       m.stunned = now + 250
       m.warning = m.charge = 0
@@ -70,44 +71,6 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
         Math.floor(p[2] + (feet[2]-p[2])*t))) return false
     }
     return true
-  }
-
-  function pursue (m, now, feet, distance, angle, aggressive) {
-    const ram = m.type === 'ram'
-    const bandit = m.type === 'bandit'
-    if (m.stunned > now || m.recoil > now) return false
-    if (m.charge > now) {
-      if (distance > 1.8) return true
-      // Bounce away on contact, even during the player's grace period.
-      m.charge = 0
-      m.recoil = now + 300
-      m.speed = 0
-      m.goal = angle
-      if (now >= stats.immune && Math.abs(feet[1]-m.p[1]) < 1.25 && clear(m.p, feet)) {
-        hurtPlayer(now)
-      }
-      return false
-    }
-    m.charge = 0
-    if (m.warning) {
-      if (now >= m.warning) {
-        m.warning = 0
-        m.charge = now + (ram ? 520 : 380)
-        m.ready = now + (aggressive ? 1200 : 1850)
-        if (m.grounded && !bandit && !m.aquatic) m.vy = ram ? 2.8 : 5
-      }
-      return false
-    }
-    m.goal = angle
-    if (now >= m.ready && distance < (bandit ? 3.2 : ram ? 3.7 : 2.5) && (m.grounded || m.aquatic)) {
-      m.warning = now + (bandit ? 750 : 560)
-      return false
-    }
-    if (m.type === 'hopper' && m.grounded && distance > 1.7 && now >= m.hop) {
-      m.vy = 4.8
-      m.hop = now + 760
-    }
-    return distance > 1.95
   }
 
   function reset () {
@@ -159,7 +122,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     const loot = type==='ram' && roll<.12 ? 2 : roll<.35 ? 1 : 0
     animals.push({ loot, staggerReady:0, stunned:0, type, aquatic, surface, p, home, x, z, r, height, yaw, goal: yaw, speed: 0, moving: false,
       sweep: makeSweep(solid, p, [-r, 0, -r], [r, height, r]),
-      hostile, angry: false, hp: enemyHealth[type] || 2, warning: 0, charge: 0, ready: now + 1800,
+      hostile, angry: false, hp: enemyHealth[type] || 2, warning: 0, charge: 0, ready: now + 700, recover:0, exposed:0,
       hurt: 0, dead: 0, recoil: 0, hop: now + 1000, stride: 0, vy: 0, grounded: !aquatic, petUntil: 0, scared: 0,
       think: now + 1600 + Math.random() * 2000 })
   }
@@ -292,7 +255,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       const aggressive = gear.survival && m.angry
       const chasing = m.hostile && (gear.survival || m.angry) && feet && !fleeing && !stats.respawn &&
         distance < (aggressive ? 20 : 13) && (m.aquatic ? liquids.underwater(feet,.1) : Math.abs(feet[1] - p[1]) < 2.1)
-      if (!chasing) m.warning = m.charge = 0
+      if (!chasing) m.warning = m.charge = m.exposed = m.recover = 0
       const following = !m.hostile && m.type !== 'villager' && lure && distance < 13 && !fleeing
       const guiding = trail?.home===m.home && m.type==='fox' && !fleeing && now>=m.petUntil
       if (guiding) {
@@ -304,7 +267,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
         if (m.moving && Math.hypot(ax,az)<.37) trail.step++
         m.think = now+400
       } else if (chasing) {
-        m.moving = pursue(m, now, feet, distance, Math.atan2(dx, dz), aggressive)
+        m.moving = pursue(m, now, feet, distance, Math.atan2(dx, dz), aggressive, clear, hurtPlayer, sound)
         m.think = now + 300
       } else if (following || (!fleeing && now < m.petUntil)) {
         m.goal = Math.atan2(dx, dz)
@@ -324,7 +287,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       const sx = Math.sin(m.yaw), sz = Math.cos(m.yaw)
       let walk = m.moving && Math.abs(turn) < 0.9
       if (walk && m.aquatic && !water(p[0]+sx*.7,y,p[2]+sz*.7)) {
-        m.goal = Math.atan2(m.x-p[0],m.z-p[2])
+        if (!m.charge) m.goal = Math.atan2(m.x-p[0],m.z-p[2])
         walk = false
       }
       if (walk && m.grounded) {
@@ -335,7 +298,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
           (!step && !world.solid(a, y - 1, b) && !world.solid(a, y - 2, b) && !(guiding && world.solid(a,y-3,b))) ||
           (step && (solid(a, y + 1, b) || solid(a, y + 2, b)))
         if (unsafe) {
-          m.goal = m.yaw + Math.PI * 0.75
+          if (!m.charge) m.goal = m.yaw + Math.PI * 0.75
           walk = false
         } else if (step) m.vy = 7.7
         for (const other of animals) {
@@ -344,8 +307,9 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
           if (ox*sx + oz*sz > 0 && Math.hypot(ox, oz) < m.r + other.r + 0.25) walk = false
         }
       }
-      const speed = !walk ? 0 : m.charge > now ? 6 : chasing ? (aggressive ? 2.6 : 1.85) : fleeing ? 3.9 : following || guiding ? 2.6 : 0.85
-      m.speed += (speed - m.speed) * Math.min(1, dt * 9)
+      const speed = !walk ? 0 : chasing ? (aggressive ? 4.6 : 3.4) : fleeing ? 3.9 : following || guiding ? 2.6 : 0.85
+      if (m.charge) m.speed = walk ? m.rush : 0
+      else m.speed += (speed - m.speed) * Math.min(1, dt * 9)
       const travelSpeed = now < m.recoil ? -3 : m.speed
       let mx = m.sweep(0, (sx * travelSpeed + m.current[0]) * dt)
       if (m.aquatic && !water(p[0]+mx,y,z)) mx = 0
@@ -402,12 +366,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     const nearest = target(origin, direction, hit, limit)?.nearest
     if (!nearest) return false
     if (nearest.hostile) {
-      if (now >= stats.swing) {
-        stats.swing = now + 340
-        nearest.angry = true
-        damage(nearest, gear.held === 'sword' ? 2 : 1, now)
-        gear.wear(now)
-      }
+      strike(nearest,now,gear,stats,damage,sound)
       return true
     }
     if (!held && nearest.petUntil <= now) {

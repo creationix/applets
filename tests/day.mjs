@@ -78,7 +78,7 @@ assert.ok(fish)
 const swimmer = [fish.p[0],fish.p[1]-1.5,fish.p[2]]
 const beforeSwim = stats.hearts
 let warned = false
-for (let t=797050;t<=800000;t+=50) {
+for (let t=797050;t<=800000 && stats.hearts===beforeSwim;t+=50) {
   tick(t,swimmer)
   if (fish.warning) warned = true
 }
