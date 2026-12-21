@@ -7,13 +7,14 @@ const gen = terrain('craft')
 const cave = gen.cave(-336,0)
 const {x,y,z,turn} = cave.vault
 const columns = new Map()
-const pool = new Set()
+const pool = new Set(), springs = new Set()
 function at (u,h,v) {
   const a=x+(turn?v:u), b=z+(turn?u:v)
   const id=[a>>4,b>>4].join()
   if (!columns.has(id)) {
-    const lava=[]
-    const data=gen(a>>4,b>>4,[],[],lava)
+    const lava=[], water=[]
+    const data=gen(a>>4,b>>4,water,[],lava)
+    for (const slot of water) springs.add(id+':'+slot)
     columns.set(id,data)
     for (const slot of lava) pool.add(id+':'+slot)
   }
@@ -31,3 +32,12 @@ assert.ok(at(0,-20,fault(0))>=0)
 assert.equal(at(0,-25,fault(0)),-1)
 assert.equal(at(5,-23,fault(5)),-1)
 assert.ok(at(5,floorY+1,fault(5))>=0)
+assert.equal(at(8,-13,-10),blocks.crystal.index)
+assert.equal(at(8,-12,-10),-1)
+assert.equal(at(8,-18,-10),-1)
+for(let u=-8;u<=8;u++) {
+  const h = Math.min(-13,y+u+8)
+  assert.equal(at(u,h+1,-5),-1)
+}
+at(6,-11,-10)
+assert.ok(springs.has(((x+6)>>4)+','+((z-10)>>4)+':'+index(x+6,-11,z-10)))

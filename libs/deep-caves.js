@@ -1,4 +1,4 @@
-import { floorY } from './height.js'
+import { floorY, index } from './height.js'
 import { simplex2 } from './noise.js'
 
 // Anchor each vault on a deep junction. Leave a rock buffer between
@@ -12,7 +12,7 @@ export function deepCave (paths,left,back,rand) {
   return { x,y,z, radius:19+rand()*6, turn:rand()<.5, phase:rand()*20 }
 }
 
-export function carveDeep (x,z,vault,put,tile,route) {
+export function carveDeep (x,z,vault,put,tile,route,water) {
   const {radius,turn,phase} = vault
   const u = turn ? z-vault.z : x-vault.x
   const v = turn ? x-vault.x : z-vault.z
@@ -33,13 +33,33 @@ export function carveDeep (x,z,vault,put,tile,route) {
     }
     return
   }
-  if (d>=radius) return
-  const dome = Math.sqrt(1-(d/radius)**2)
-  const roof = Math.min(-3,Math.round(-19+15*dome+2*ripple))
-  const bank = Math.max(vault.y,Math.min(-20,vault.y+v-1)-Math.max(0,Math.abs(u)-2))
-  const bed = Math.max(bank,Math.round(vault.y+3*(1-dome)+ripple))
-  // The original dry route is carved last. Keep its floor and headroom.
-  const bottom = route==null ? bed : route
-  for (let y=bottom+1;y<=roof;y++) put(x,y,z,0)
-  if (route==null && ripple>.68 && d>radius*.75) put(x,bed,z,tile.crystal)
+  if (d<radius) {
+    const dome = Math.sqrt(1-(d/radius)**2)
+    const roof = Math.min(-3,Math.round(-19+15*dome+2*ripple))
+    const bank = Math.max(vault.y,Math.min(-20,vault.y+v-1)-Math.max(0,Math.abs(u)-2))
+    const bed = Math.max(bank,Math.round(vault.y+3*(1-dome)+ripple))
+    // The original dry route is carved last. Keep its floor and headroom.
+    const bottom = route==null ? bed : route
+    for (let y=bottom+1;y<=roof;y++) put(x,y,z,0)
+    if (route==null && ripple>.68 && d>radius*.75) put(x,bed,z,tile.crystal)
+  }
+
+  // Climb an exposed rib. At the landing a tunnel splits around a
+  // pillar, rejoins the balcony and continues to a vertical spring.
+  if (u===6 && v===-10 && (route==null || route<-17)) {
+    for (let h=-16;h<=-10;h++) put(x,h,z,0)
+    put(x,-10,z,tile.crystal)
+    water?.push(index(x,-11,z))
+  }
+  const climb = Math.abs(u)<=8 && Math.abs(v+5)<=1
+  const landing = Math.abs(u-8)<=1 && v<=-5 && v>=-20
+  const fork = Math.abs(u)<=13 && Math.abs(v+19+2*Math.sin(u/5+phase))<=1.7
+  const loop = Math.abs(u)<=9 && Math.abs(v+19-5*Math.cos(u/6))<=1.6
+  if (!climb && !landing && !fork && !loop) return
+  const level = climb ? Math.min(-13,vault.y+u+8) : -13
+  if (route!=null && route>=level-4) return
+  for (let h=1;h<=4;h++) put(x,level+h,z,0)
+  put(x,level-1,z,tile.shale)
+  put(x,level,z,tile.limestone)
+  if (u===8 && v===-10) put(x,level,z,tile.crystal)
 }

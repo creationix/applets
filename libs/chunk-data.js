@@ -174,7 +174,7 @@ export default function terrain (seed) {
           else if (site.type === 5) targetTower(u,v,stack,tile)
           else arch(u, v, stack)
         }
-        carve(x,z,caves,put,tile,pool)
+        carve(x,z,caves,put,tile,pool,water)
         if (flowers && data[index(x,h,z)] === grass && !path && !depth) {
           const kind = flower(x,z)
           if (kind >= 0) flowers.push(index(x,h,z),kind)
