@@ -1,4 +1,4 @@
-import { makePlayer } from '../libs/player.js'
+import { makePlayer, moveSpeed } from '../libs/player.js'
 
 export function makeMovement (solid, game, blast, resume) {
   const seat = blast?.coop?.seat || 0
@@ -65,7 +65,8 @@ export function makeMovement (solid, game, blast, resume) {
     stickHeld = stick
     // Horizontal head-relative basis, independent of pitch.
     const length = Math.hypot(x, z)
-    const speed = Math.max(0, Math.min(1, (length - 0.18) / 0.82)) * (sneak && !flying ? 1 : running ? 5 : 2)
+    const pace = moveSpeed(flying,running,sneak,true)
+    const speed = Math.max(0, Math.min(1, (length - 0.18) / 0.82)) * pace
     const scale = dt * speed / ((length || 1) * (Math.hypot(m[0], m[2]) || 1))
     const dx = m[12] - (lastX ?? m[12]) + (x * m[0] - z * m[2]) * scale
     const dz = m[14] - (lastZ ?? m[14]) + (x * m[2] + z * m[0]) * scale
@@ -74,7 +75,7 @@ export function makeMovement (solid, game, blast, resume) {
     lastTime = time
     movement.replay = jump && !held
     held = jump
-    const flight = flying ? (Number(jump) - Number(sneak)) * dt * 3 : null
+    const flight = flying ? (Number(jump) - Number(sneak)) * dt * pace : null
     movement.landing = undefined
     if (!game || game.phase === 'play') {
       movement.landing = player.move(dt, cos * dx + sin * dz, -sin * dx + cos * dz, jump, flight,

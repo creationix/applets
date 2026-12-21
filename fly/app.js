@@ -4,7 +4,7 @@ import { share } from '../libs/share.js'
 import { controls } from './playground.js'
 import { touchControls } from './touch.js'
 import { makeGamepad } from './gamepad.js'
-import { makePlayer } from '../libs/player.js'
+import { makePlayer, moveSpeed } from '../libs/player.js'
 import makeScene from '../libs/scene.js'
 import * as mat4 from '../vendor/gl-matrix-3.3.0/mat4.js'
 import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
@@ -292,7 +292,7 @@ makeScene(gl).then(scene => {
     onDrag(pad.lookX * delta * 0.36, pad.lookY * delta * 0.24)
     const fast = pad.fast || ctrl
     const sneak = (pad.sneak || move.ShiftLeft || move.ShiftRight) && !flying
-    const dist = -delta * (sneak ? 0.0013 : fast ? 0.007 : 0.004)
+    const dist = -delta / 1000 * moveSpeed(flying,fast,sneak)
     const ry = move.rotateY * Math.PI / 180
     const rx = move.rotateX * Math.PI / 180
 

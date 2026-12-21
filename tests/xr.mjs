@@ -35,11 +35,22 @@ move(60, pose, sources)
 right[4] = press
 const before = move.feet[1]
 move(160, pose, sources)
-near(move.feet[1], before + 0.3)
+near(move.feet[1], before + 0.6)
 right[4] = null
 right[5] = press
 move(260, pose, sources)
 near(move.feet[1], before)
+
+left[3] = press
+move(360, pose, sources)
+near(move.feet[1], Math.max(9,before-1.2))
+left[3] = null
+right[5] = null
+sources[0].gamepad.axes[3] = -1
+const z = move.feet[2]
+move(460,pose,sources)
+near(z-move.feet[2],1.2*Math.cos(move.yaw))
+sources[0].gamepad.axes[3] = 0
 
 const gear = makeGear({}, () => {})
 gear.toggleMode(0)
