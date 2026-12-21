@@ -245,8 +245,14 @@ export function paintHearts (ctx,value,total,x,y,spacing) {
     for (let column=0;column<8;column++) {
       const edge = Math.min(column,7-column)
       const top = edge===0 || edge===3 ? 1 : 0
-      ctx.fillStyle = column<filled ? '#ff6079' : '#4a6076'
-      ctx.fillRect(x-20+column*5,y-17+top*5,5,(4+edge-top)*5)
+      const left = x-20+column*5, upper = y-17+top*5, h = (4+edge-top)*5
+      ctx.fillStyle = column<filled ? '#ff6079' : '#06101d'
+      ctx.fillRect(left,upper,5,h)
+      if (column>=filled) {
+        ctx.fillStyle = '#95a8be'
+        ctx.fillRect(left,upper,5,2)
+        ctx.fillRect(left,upper+h-2,5,2)
+      }
     }
   }
 }

@@ -201,7 +201,12 @@ export function controls (canvas, scene, drag) {
   const bench = workbench(scene, () => {
     release()
     showPalette(false)
-  }, () => mouse.resume(!padMode))
+  }, () => mouse.resume(!padMode), () => active+1, recipe => {
+    refreshSlots()
+    assign(slots[active],materials.findIndex(m=>m.name===recipe.name))
+    selectSlot(active)
+    gear.notice(recipe.name+' · Slot '+(active+1),scene.blast.now)
+  })
   const resume = pause.querySelector('#resume')
   const restart = pause.querySelector('#restart')
   const hosted = !!scene.coop

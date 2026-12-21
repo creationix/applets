@@ -58,7 +58,7 @@ export function makeFeedback (gl, blast, game) {
   const max = blast ? maxHearts : lives
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let previous = max, pending = 0, power = 0, start = -Infinity, hit = -Infinity
-  let lastPulse = -Infinity, now = 0, loss = 0
+  let lastPulse = -Infinity, now = 0
   const eye = [0,0,0]
   if (blast) blast.impact = (p, boom) => {
     const d = Math.hypot(p[0]+.5-eye[0], p[1]+.5-eye[1], p[2]+.5-eye[2])
@@ -73,7 +73,6 @@ export function makeFeedback (gl, blast, game) {
     }
     previousHit = stats.hit
     previous = stats.hearts
-    loss = 1 - previous/max
     if (pending > 0) {
       power = Math.max(pending, strength())
       start = now
@@ -104,6 +103,7 @@ export function makeFeedback (gl, blast, game) {
     }
   }
   function draw (projection) {
+    const loss = 1 - stats.hearts/max
     const flash = Math.max(0, 1 - (now-hit)/430)
     const pulse = Math.max(flash, strength() * .5)
     const burning = stats.burning > now

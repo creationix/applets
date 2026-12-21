@@ -5,7 +5,7 @@ const columns = new Map()
 const ctx = {
   fillRect(x,y,w,h) {
     assert.ok(h>0 && w===5)
-    columns.set(x,this.fillStyle)
+    if (h>2) columns.set(x,this.fillStyle)
   }
 }
 for (const health of [5,4.875,4.5,4.75,2,0,5,...Array.from({length:41},(_,i)=>i/8)]) {

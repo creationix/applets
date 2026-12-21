@@ -1,6 +1,10 @@
 // Shared silhouettes for the pack and hotbar.
 const shaft = '<path stroke="#63351d" stroke-width="5" d="M4 28L23 9"/><path stroke="#dd9453" stroke-width="2" d="M3 27L22 8"/>'
 const shapes = {
+  shield: '<path d="M3 3H29V19L16 31L3 19Z"/><path fill="#3d6cac" d="M7 7H25V17L16 26L7 17Z"/><path fill="#70fff2" d="M16 8L22 15L16 22L10 15Z"/>',
+  magnet: '<path fill="#ff6254" d="M3 4H12V19H20V4H29V24L23 30H9L3 24Z"/><path d="M3 4H12V12H3ZM20 4H29V12H20Z"/>',
+  bucket: '<path d="M3 8H29L26 29H6Z"/><path fill="#4d7898" d="M5 10H27L23 16H9Z"/><path fill="none" stroke="#fff" stroke-width="2" d="M5 10L10 3H22L27 10"/>',
+  tnt: '<path fill="#f65331" d="M2 6H30V30H2Z"/><path fill="#fff1cc" d="M2 13H30V23H2Z"/><path fill="#212333" d="M5 15H11V17H9V21H7V17H5ZM13 15H19V21H17V17H15V21H13ZM21 15H27V17H25V21H23V17H21Z"/>',
   pick: shaft + '<path d="M5 4H18V7H23V11H27V16H30V28H26V21H23V16H19V12H14V9H5Z"/>',
   axe: shaft + '<path d="M9 3H23V7H27V12H30V22H24V19H19V14H14V9H9Z"/>',
   shovel: shaft + '<path d="M15 11L23 3H30V11L22 19H17L15 17Z"/><path fill="none" stroke-width="3" d="M2 25L7 30L12 25L7 20Z"/>',
