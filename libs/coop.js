@@ -226,7 +226,7 @@ export async function connect (code, seed, observer, shared = true) {
     if (op === 'fire' && (!validPoint(a) || !a.every(Number.isInteger) ||
       Math.abs(a[0]-x)+Math.abs(a[1]-y)+Math.abs(a[2]-z) !== 1)) return
     if (!world.loaded(x,z)) {
-      if (op === 'impact') world.edits.push([...p,a,'impact'])
+      if (op === 'impact' || op === 'light' || op === 'recover') game.apply(op,p,a,b)
       if (op === 'mine') world.edits.push([...p,0])
       if (op === 'place') world.edits.push([...p,0,a,b])
       return

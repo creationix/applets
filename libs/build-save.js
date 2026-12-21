@@ -87,5 +87,10 @@ export function buildSave (storage, seed, shared, world, liquids) {
     dirty.clear()
     pending = 0
   }
-  return { snapshot, flush, reset, sent () { pending = 0 } }
+  function changed (x,y,z) {
+    const id = key(x,z)
+    const data = dirty.get(id) ?? JSON.parse(storage.getItem(prefix+id) || '{}')
+    return data[index(x,y,z)]?.[0] != null
+  }
+  return { changed, snapshot, flush, reset, sent () { pending = 0 } }
 }

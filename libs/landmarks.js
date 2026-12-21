@@ -122,3 +122,38 @@ export function library (u,v,put,t) {
   }
   if (v>15 && a<=3) put(0,t.quartz)
 }
+
+// A flared observation tower. The spiral opens through the outer target ring.
+// The central powder train sits three blocks beneath the bullseye.
+export const targetHeight = 50
+export function targetTower (u,v,put,t) {
+  const r = Math.hypot(u,v)
+  if (r>16) return
+  const a = Math.abs(u), b = Math.abs(v)
+  const spoke = !a || !b
+  const rib = Math.min(a,b)<=1 || Math.abs(a-b)<=1
+  for (let y=0;y<targetHeight;y++) {
+    const band = (y+4)%10
+    const edge = 10 + Math.max(0,4-y, y-44)
+    if (y===0 || (!band && r<=11) || (y===46 && r<=14)) {
+      put(y,spoke ? t.gold : r>10 ? t.copper : t.spruce)
+    } else if (r>edge-1 && !(spoke && band===1 && r<=10) && r<=edge+1 && (y>4 || !spoke)) {
+      put(y,rib ? y%5===0 ? t.lantern : t.slateBrick : band<3 ? t.ruby : t.glass)
+    } else if (rib && r>edge && r<=edge+2 && y>4) {
+      put(y,band===0 ? t.aquaLamp : t.copper)
+    } else if (r<1.5 && y%5===1) put(y,t.gold)
+  }
+  const x = u-9
+  let hatch = false
+  if (Math.max(Math.abs(x),b)<=2) {
+    for (let y=1;y<=targetHeight;y++) {
+      const [i,j] = spiral[(y-1)%16]
+      const step = x===i && v===j
+      put(y,step ? t.stair : !x && !v ? t.lantern : 0)
+      if (step && y>targetHeight-4) hatch = true
+    }
+  }
+  if (!hatch) put(targetHeight,r<1.5 ? t.gold : r<4 ? t.ruby : r<7 ? t.quartz :
+    r<10 ? t.ruby : r<13 ? t.quartz : r<15 ? t.ruby : t.slateBrick)
+  if (r>15 && rib) put(targetHeight+1,t.lantern)
+}

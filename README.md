@@ -67,8 +67,14 @@ Forests, meadows and mountain ranges grow broader beyond the village.
 On seed `craft`, look for giant firs near (−118, −10) and a high snowy
 ridge near (−152, −152). Large landmarks are at least 256 blocks apart. Head east to the castle
 gate (382, 8) or south to the copper-domed library (8, 377). Walk into the wooden Step blocks inside each tower to follow its
-spiral to the rooftop chest. The library treasure is at the far end of
-the blue carpet. Step blocks also work in your own Playground builds.
+spiral to the rooftop chest. Watchtowers and castle turrets have TNT on
+the roof. Some cottages store it inside. The library treasure is at the far
+end of the blue carpet. Step blocks also work in your own Playground builds.
+
+For the rare target tower fly west to X=−376, Z=8. Its roof is at Y=58.
+Hover over the gold center with your feet at Y=91 or higher and double-tap
+Jump to stop flying. A direct hit from 32 blocks reaches the first fuse.
+The charges are five blocks apart so the chain travels down the tower.
 
 ## Player movement
 

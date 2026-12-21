@@ -1,4 +1,5 @@
 import { editable, slotY, floorY } from './height.js'
+import { powderStores } from './powder.js'
 import { miningPlan, materialSound } from './mining.js'
 import { makeMobs } from './mobs.js'
 import { makeLiquids } from './liquids.js'
@@ -94,6 +95,7 @@ export const maxCharges = 320
 export function makeBlast (world, sound = () => {}) {
   const drops = []
   const charges = []
+  const stores = world.seed && powderStores(world,charges,maxCharges)
   const debris = []
   const fragments = []
   const liquids = makeLiquids(world)
@@ -114,6 +116,7 @@ export function makeBlast (world, sound = () => {}) {
   const game = { confirmMine, apply, burst, detonate, columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
   let lastMine = null, interacting = false
   function reset () {
+    stores?.reset()
     pendingMines.clear()
     detonations.length = 0
     interacting = false
@@ -182,6 +185,11 @@ export function makeBlast (world, sound = () => {}) {
   function apply (op, p, a, b) {
     const [x,y,z] = p
     if (op === 'impact') {
+      for (const q of charges) if (q.due===Infinity && distance(q.p,p)<=a) {
+        stores?.consume(q)
+        q.due = game.now+450
+        sound('fuse')
+      }
       world.edits.push([...p,a,'impact'])
       burst(p, game.now, true)
     } else if (op === 'mine') {
@@ -190,10 +198,14 @@ export function makeBlast (world, sound = () => {}) {
     } else if (op === 'drain') liquids.remove(x,y,z)
     else if (op === 'recover') {
       const charge = chargeAt(p)
-      if (charge?.due===Infinity) charges.splice(charges.indexOf(charge),1)
+      if (charge?.due===Infinity) {
+        stores?.consume(charge)
+        charges.splice(charges.indexOf(charge),1)
+      }
     } else if (op === 'light') {
       const charge = chargeAt(p)
       if (charge && !Number.isFinite(charge.due)) {
+        stores?.consume(charge)
         charge.due = game.now + 850
         sound('fuse')
       }
@@ -239,6 +251,7 @@ export function makeBlast (world, sound = () => {}) {
     game.preview = null
     if (!input?.mine) interacting = false
     game.now = now
+    if (!game.coop || game.coop.hosting) stores?.refresh(now,feet,game.coop?.players)
     if (landing && !mobs.stats.respawn && !liquids.underwater(landing.wetCheck)) {
       const { p } = landing
       const blocks = Math.round(landing.fall)
@@ -288,6 +301,7 @@ export function makeBlast (world, sound = () => {}) {
         for (const other of charges) {
           const gap = distance(p, other.p)
           if (other.due <= now || gap > ignitionRadius) continue
+          stores?.consume(other)
           other.due = Math.min(other.due, now + 1200)
           if (gap <= blastRadius) launch(other, p, gap, now, world.solid)
         }
@@ -295,6 +309,7 @@ export function makeBlast (world, sound = () => {}) {
       }
       liquids.update(now, fire, feet, eye, game.coop?.players)
       fire.update(now)
+      if (stores) for (const q of charges) if (q.store && q.due!==Infinity) stores.consume(q)
     }
     // Resolve live local and co-op blasts together before fire contact.
     // A distant charge cannot grant immunity against a closer simultaneous hit.

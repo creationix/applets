@@ -1,6 +1,6 @@
 import { index, floorY, ceiling, layers } from './height.js'
 import { blocks } from './blocks.js'
-import { tower, keep, library } from './landmarks.js'
+import { tower, keep, library, targetTower, targetHeight } from './landmarks.js'
 import { landscape } from './landscape.js'
 
 const tile = {}
@@ -40,10 +40,12 @@ export default function terrain (seed) {
     // Even neighboring regions leave at least 256 blocks between centers.
     const a = Math.round(i/6), b = Math.round(j/6)
     if (!a && !b) return
+    if (a===-1 && !b) return i===-6 && !j ? 5 : undefined
     if (a===1 && !b) return i===6 && !j ? 3 : undefined
     if (!a && b===1) return !i && j===6 ? 4 : undefined
     if (i !== a*6 + Math.floor(random(a,b,303)*3)-1 ||
         j !== b*6 + Math.floor(random(a,b,304)*3)-1) return
+    if (random(a,b,309)<.16) return 5
     return random(a,b,302)<.5 ? 3 : 4
   }
   function landmark (x, z) {
@@ -104,7 +106,41 @@ export default function terrain (seed) {
     return result
   }
 
-  return function generate (cx, cz, water, flowers, lava) {
+  // Crates are entities. The host can stream them for a distant guest
+  // without generating or meshing the guest's terrain.
+  generate.powder = (i,j,add) => {
+    const site = landmark(8+64*i,8+64*j)
+    const {x,y,z,type} = site
+    if (type===5) {
+      // Five blocks catches the fuse but leaves the next crate anchored.
+      for (let h=targetHeight-3;h>1;h-=5) {
+        add(x,y+h,z)
+        if (h===37 || h===27 || h===17 || h===7) {
+          for (const sign of [-1,1]) {
+            add(x+sign*5,y+h,z)
+            add(x,y+h,z+sign*5)
+            add(x,y+h,z+sign*10)
+          }
+        }
+      }
+    } else if (type===3) {
+      for (const side of [-1,1]) for (const end of [-1,1]) {
+        const top = y+(end>0 ? 17 : 20)
+        for (const a of [-3,3]) add(x-end*10,top,z+side*(14+a))
+      }
+    } else if (type===1) {
+      for (const a of [-3,3]) {
+        add(x+a,y+12,z)
+        add(x+a,y+12,z+1)
+      }
+    } else if (type===0 && !site.village && random(i,j,310)<.25) {
+      add(x-2,y+1,z+1)
+      add(x-2,y+2,z+1)
+    }
+  }
+  return generate
+
+  function generate (cx, cz, water, flowers, lava) {
     const data = new Uint16Array(layers*256)
     data.fill(stone,ceiling*256)
     const left = cx * 16
@@ -150,6 +186,7 @@ export default function terrain (seed) {
           else if (site.type === 1) tower(u,v,stack,tile)
           else if (site.type === 3) keep(u,v,stack,tile)
           else if (site.type === 4) library(u,v,stack,tile)
+          else if (site.type === 5) targetTower(u,v,stack,tile)
           else arch(u, v, stack)
         }
         carve(x,z,caves,put,tile,pool)

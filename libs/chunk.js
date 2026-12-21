@@ -347,6 +347,6 @@ export default async function makeWorld (gl, hunting, playground, seed) {
     reset = true
     edits.length = 0
   }
-  const api = { cast:shadows && cast, get horizon () { return radius*16-12 }, waterVersion:0, draw, update, dispose, solid, columns, edits, rebuild, loaded, blocks, flammable, clearFuel, place, melt, kindAt }
+  const api = { seed, cast:shadows && cast, get horizon () { return radius*16-12 }, waterVersion:0, draw, update, dispose, solid, columns, edits, rebuild, loaded, blocks, flammable, clearFuel, place, melt, kindAt }
   return api
 }
