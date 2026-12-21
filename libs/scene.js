@@ -3,7 +3,8 @@ import { identity } from './profile.js'
 import { showJoinError } from './room-code.js'
 import { resumeCharacter } from './character-save.js'
 import { checkpoint } from './checkpoint.js'
-import { buildSave } from './build-save.js'
+import { saveStore } from './save-store.js'
+import { buildPrefix, buildSave } from './build-save.js'
 import { makeDay } from './day.js'
 import { makeFeedback } from './feedback.js'
 import { maxHearts } from './mobs.js'
@@ -60,18 +61,14 @@ export default async function makeScene (gl, observer) {
     warning.textContent = 'Some changes cannot be saved. Check browser storage before leaving.'
     document.body.append(warning)
   }
-  if (!observer && (!params.has('coop') || coop?.hosting)) {
-    try { world.save = buildSave(localStorage, seed, !!coop, world, blast.liquids) }
-    catch { saveFailed() }
-  }
   if (!observer) {
     const {owner,localOwner,slot,look} = await account
     const saveOwner = owner || localOwner
     blast.account = account
     blast.look = look
     const role = owner && coop && !coop.hosting ? 'guest' : coop?.role || 'solo'
-    const playerKey = saveOwner ? [saveOwner,slot] : slot>1 ? ['guest',slot] : []
-    const suffix = JSON.stringify([seed,role,...playerKey])
+    const identityKey = saveOwner ? [saveOwner,slot] : slot>1 ? ['guest',slot] : []
+    const suffix = JSON.stringify([seed,role,...identityKey])
     const key = 'craft.pack.1.' + suffix
     let remote
     if (owner && coop && !coop.hosting) {
@@ -87,14 +84,26 @@ export default async function makeScene (gl, observer) {
         return null
       }
     }
+    const playerKey = 'craft.player.1.'+suffix
+    let storage
+    if (!remote) {
+      const prefix = !coop || coop.hosting ? buildPrefix(seed,!!coop) : null
+      try {
+        storage = await saveStore(prefix,[key,playerKey],syncNotice)
+        if (prefix) world.save = buildSave(storage,seed,!!coop,world,blast.liquids)
+      } catch (error) {
+        console.error('Could not open Craft save',error)
+        saveFailed()
+      }
+    }
     try {
-      state = checkpoint(remote ? null : localStorage,'craft.player.1.'+suffix,blast,saveFailed,remote)
+      state = checkpoint(storage,playerKey,blast,saveFailed,remote)
       if (!params.has('hour') && Number.isFinite(state.resume?.hour)) day = makeDay(state.resume.hour)
     } catch { saveFailed() }
     try {
       if (remote) blast.gear.bind(remote.saved?.pack)
-      else blast.gear.bind(JSON.parse(localStorage.getItem(key)), data => {
-        try { localStorage.setItem(key,JSON.stringify(data)) }
+      else blast.gear.bind(JSON.parse(storage.getItem(key)), data => {
+        try { storage.setItem(key,JSON.stringify(data)) }
         catch { saveFailed() }
       })
     } catch { saveFailed() }

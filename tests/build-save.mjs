@@ -8,8 +8,7 @@ import { makePlayer } from '../libs/player.js'
 
 const data = new Map()
 const storage = {
-  get length () { return data.size },
-  key: i => Array.from(data.keys())[i],
+  keys: () => data.keys(),
   getItem: k => data.get(k), setItem: (k,v) => data.set(k,v), removeItem: k => data.delete(k)
 }
 function load (seed='craft', shared=false) {

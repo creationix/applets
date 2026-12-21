@@ -17,7 +17,7 @@ export function worldSeed (params) {
     crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0')
   params.delete('new')
   params.set('seed',seed)
-  history.replaceState(history.state,'','?'+params+location.hash)
+  if (location.protocol!=='file:') history.replaceState(history.state,'','?'+params+location.hash)
   if (!role) {
     try { localStorage.setItem(last,seed) } catch {}
   }

@@ -3,10 +3,11 @@ import { blockNames } from './blocks.js'
 import terrain from './chunk-data.js'
 import { crater, soften } from './crater.js'
 
-// Stable block names on disk. Rewrite only columns touched this frame, before
-// yielding to the browser (an update can reload while the mesher is busy).
+export const buildPrefix = (seed,shared) => 'craft.build.1.' + JSON.stringify([seed,shared]) + '/'
+
+// Only rewrite columns touched this frame.
 export function buildSave (storage, seed, shared, world, liquids) {
-  const prefix = 'craft.build.1.' + JSON.stringify([seed,shared]) + '/'
+  const prefix = buildPrefix(seed,shared)
   const dirty = new Map()
   const key = (x,z) => (x>>4) + ',' + (z>>4)
   function patch (id) {
@@ -15,8 +16,7 @@ export function buildSave (storage, seed, shared, world, liquids) {
   }
   function snapshot (restore = false) {
     const changes = new Map()
-    for (let i=0; i<storage.length; i++) {
-      const name = storage.key(i)
+    for (const name of storage.keys()) {
       if (!name.startsWith(prefix)) continue
       const id = name.slice(prefix.length)
       if (!/^-?\d+,-?\d+$/.test(id)) throw Error('Invalid column')
@@ -78,8 +78,7 @@ export function buildSave (storage, seed, shared, world, liquids) {
     dirty.clear()
   }
   function reset () {
-    for (let i=storage.length-1; i>=0; i--) {
-      const name = storage.key(i)
+    for (const name of storage.keys()) {
       if (name.startsWith(prefix)) storage.removeItem(name)
     }
     sources.length = 0
