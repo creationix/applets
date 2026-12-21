@@ -19,7 +19,7 @@ input,select { background:#101b28; width:100% }
 .primary { background:#9af1b8!important; color:#0e3428!important; border-color:transparent!important; box-shadow:0 3px #459e76 }
 .intro,.card,dialog { border-radius:18px; border:1px solid #2d3e50; background:#192634; padding:22px }
 .intro { background:linear-gradient(112deg,#224c58,#203247 68%); padding:0 24px 0 4px; overflow:hidden }
-#portrait { width:30%; flex-shrink:0; background:radial-gradient(ellipse 32% 5% at 50% 90%,#101c2d88 95%,transparent) }
+#portrait { width:30%; flex-shrink:0; background:radial-gradient(ellipse 32% 5% at var(--foot,50%) 90%,#101c2d88 95%,transparent) }
 canvas { display:block; width:100%; touch-action:pan-y }
 .welcome { flex:1; min-width:0 }
 .eyebrow { font-size:12px; color:#9ee8dc; font-weight:800; letter-spacing:1.4px; text-transform:uppercase }

@@ -61,17 +61,21 @@ async function preview () {
   if (!gl) { canvas.replaceWith('3D preview needs WebGL 2'); return }
   const { makeMobView } = await import('./libs/mob-view.js')
   const mat = await import('./vendor/gl-matrix-3.3.0/mat4.js')
+  const { animatePortrait } = await import('./app/portrait.js')
+  const portrait = $('#portrait')
   const model = makeMobView(gl)
   const vp = mat.ortho(mat.create(),-1.18,1.18,-1.18,1.18,.1,20)
   mat.multiply(vp,vp,mat.lookAt(mat.create(),[0,1.63,5],[0,1.1,0],[0,1,0]))
   gl.enable(gl.DEPTH_TEST)
   gl.enable(gl.CULL_FACE)
-  render = (look,yaw) => {
+  render = (look,yaw,pose) => {
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-    const avatar = {feet:[0,0,0],eye:[0,1.62,0],seat:0,look,yaw}
+    const avatar = {feet:[0,0,0],eye:[0,1.62,0],seat:0,look,yaw,stride:{phase:0,amount:0},...pose}
+    portrait.style.setProperty('--foot', (50+avatar.feet[0]*100/2.36)+'%')
     model.draw(vp,{eyePos:[0,0,0],avatar},{tint:[1,1,1],fog:[0,0,0]})
   }
   paint()
+  animatePortrait(portrait,pose=>render(draft,turn,pose))
 }
 colors.forEach((color,i)=>{
   const button = document.createElement('button')

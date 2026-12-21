@@ -241,7 +241,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
         stride.time = now
       }
       if (body.burning && !first) flames(body.eye[1]-feet[1])
-      explorer(box, body, now, first, stride)
+      explorer(box, body, now, first, body.stride ?? stride)
     }
     player('self', avatar, avatar?.xr)
     // Small chips kick out from the struck face, then fall under gravity.

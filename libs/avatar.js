@@ -78,7 +78,11 @@ export function explorer (box, body, time, first, stride) {
       box(0,chest+.285,-.25,.53,.13,.15,0x447174)
       for (const side of [-1,1]) box(side*.145,chest+.285,-.25,.045,.14,.16,cream)
     }
-    head(box,look,height+bob,coat,gold,skin)
+    const glance = body.glance
+    if (glance) {
+      const c = Math.cos(glance), s = Math.sin(glance)
+      head((x,y,z,w,h,d,color)=>box(c*x+s*z,y,c*z-s*x,w,h,d,color,glance),look,height+bob,coat,gold,skin)
+    } else head(box,look,height+bob,coat,gold,skin)
   }
   for (const side of [-1,1]) {
     const step = side*swing
