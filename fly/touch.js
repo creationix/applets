@@ -17,6 +17,11 @@ export function pushStick (stick, x, y, radius, aim) {
   stick.fast = !aim && reach >= (stick.fast ? 1.25 : 1.5)
 }
 
+// Include the dashed sprint ring. Claim this pointer before tap/hold detection.
+export function onMoveStick ({left,top,width,height},{clientX,clientY}) {
+  return Math.hypot(clientX-left-width/2, clientY-top-height/2) <= width*.76
+}
+
 export function touchControls (canvas, playground, scene) {
   const get = id => document.getElementById(id)
   const body = document.body
@@ -97,6 +102,7 @@ export function touchControls (canvas, playground, scene) {
     if (el===canvas) {
       if (scene.game?.phase==='won') jumped=true
       else if (!playground) start(e.clientX<innerWidth/2 ? move : aim,e)
+      else if (onMoveStick(move.el.getBoundingClientRect(),e)) start(move,e)
       else touches.set(e.pointerId, {
         pointerId:e.pointerId, start:e.timeStamp, clientX:e.clientX, clientY:e.clientY,
         x:e.clientX, y:e.clientY

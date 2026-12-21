@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict'
-import { pushStick } from '../fly/touch.js'
+import { pushStick, onMoveStick } from '../fly/touch.js'
+
+const bounds={left:40,top:110,width:100,height:100}
+for (const [x,y,expected] of [[90,160,true],[90,85,true],[157,190,true],[180,160,false],[15,85,false]]) {
+  assert.equal(onMoveStick(bounds,{clientX:x,clientY:y}),expected)
+}
 
 const move={cx:80,cy:100}, aim={cx:800,cy:300}
 pushStick(move,85,100,50,false)
