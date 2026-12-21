@@ -433,7 +433,6 @@
       width:clamp(50px,9vmin,78px); aspect-ratio:1; border-radius:50%; padding:0;
     }
     #touch-controls button.held { color:#112233; background:#bfffdcdd }
-    body:not(.playground) :is(#touch-mine,#touch-use) { display:none }
     #touch-controls #touch-pause { position:absolute; top:max(10px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); border-radius:10px; width:46px; height:42px; font-size:22px }
     .touch #sharing { top:62px; bottom:auto }
     .touch #camera,.touch #craft { min-height:44px }
@@ -540,8 +539,6 @@
     <div id="move-stick" class="stick"><i>Move</i></div>
     <div id="look-stick" class="stick"><i>Aim</i></div>
     <div id="touch-actions">
-      <button type="button" id="touch-mine">Mine</button>
-      <button type="button" id="touch-use">Use</button>
       <button type="button" id="touch-jump">Jump</button>
       <button type="button" id="touch-sneak">Sneak</button>
     </div>

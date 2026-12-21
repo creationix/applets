@@ -165,9 +165,9 @@ Use Mine to remove mistakes. New wood can catch fire.
   inventory and Esc to pause. Rebuild requires confirmation in the menu.
   If the browser blocks mouse capture, drag to look and aim with the cursor.
 - Touch — use the left half to move and the right half to aim. The sticks
-  appear under your thumbs. Push past the outer ring to sprint. Hold Mine
-  to dig or attack. Tap Use to place, or hold it to build repeatedly.
-  Drag from either action to aim while using it. Hold Sneak to crouch.
+  appear under your thumbs. Push past the outer ring to sprint. Tap a block
+  to use the selected item. Hold on a block to mine, or on a mob to attack.
+  Sliding off the block cancels mining. Hold Sneak to crouch.
   Double-tap Jump or Rise in Creative to change flight. Tap Pause for
   the lobby or to rebuild.
 - Gamepad — aim with the right stick. LB/RB (L1/R1) cycle through all nine

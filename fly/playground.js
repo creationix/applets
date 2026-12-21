@@ -20,7 +20,7 @@ export function controls (canvas, scene, drag) {
   const available = item => !gear.survival || (item.id ? !!gear.durability[item.id] : gear.count(item.name)>0)
   const empty = document.createElement('span')
   empty.className = 'empty-pack'
-  empty.textContent = 'Empty pack · Hold Mine on a block and walk over the drop.'
+  empty.textContent = 'Empty pack · Hold a block to mine it and walk over the drop.'
   const options = () => [...palette.querySelectorAll('button:not([hidden])')]
   let shownMode, creativeSlots, survivalSlots
   let shownVersion = -1
@@ -248,7 +248,7 @@ export function controls (canvas, scene, drag) {
     pause.querySelector('h2').textContent = confirming ? 'Rebuild the world?' : 'Paused'
     pause.querySelector('p').textContent = confirming
       ? 'Your buildings and all other changes will be erased.'
-      : document.body.classList.contains('touch') ? 'Left thumb to move · Push past the ring to sprint · Right thumb to aim · Hold Mine or tap Use' +
+      : document.body.classList.contains('touch') ? 'Left thumb to move · Push past the ring to sprint · Drag right to look · Tap a block to use · Hold to mine' +
           (gear.survival ? '' : ' · Double-tap Jump or Rise to toggle flight')
         : gear.survival ? 'Space to jump · Mine and collect blocks · C to craft or change mode'
         : 'WASD to move · Ctrl to sprint · Shift to sneak or descend · Double-tap Space to toggle flight'
@@ -436,7 +436,7 @@ export function controls (canvas, scene, drag) {
       updateHint()
       document.getElementById('craft').textContent = gear.survival ? 'Survival · C' : 'Creative · C'
     }
-    if (!padMode && (pad.mine || pad.use || pad.step || pad.inventory || pad.lookX || pad.lookY)) {
+    if (!pad.touch && !padMode && (pad.mine || pad.use || pad.step || pad.inventory || pad.lookX || pad.lookY)) {
       padMode = true
       updateHint()
     }
@@ -465,7 +465,7 @@ export function controls (canvas, scene, drag) {
       swingArt.classList.toggle('swing', !!swing)
     }
     if (pad.use || pad.mine) scene.unlockAudio()
-    center.hidden = (!pad.touch && !padMode && !locked()) || !palette.hidden
+    center.hidden = pad.touch || (!padMode && !locked()) || !palette.hidden
     if (reset) {
       showPalette(false)
       reset = false
@@ -474,14 +474,18 @@ export function controls (canvas, scene, drag) {
     }
     if (!palette.hidden) return null
     if (pointer && !pointer.drag && pointer.action === 'mine' && now - pointer.start > 110) pointer.digging = true
-    const scale = pad.touch || locked() || (padMode && !tap) ? 0 : Math.tan(Math.PI / 6)
-    vec3.set(direction, (tap?.x ?? x) * aspect * scale, (tap?.y ?? y) * scale, -1)
+    const finger = pad.finger
+    if (pad.touch && !finger && !drop) return null
+    const scale = !finger && (locked() || (padMode && !tap)) ? 0 : Math.tan(Math.PI / 6)
+    const u = finger ? finger.x * 2 / canvas.clientWidth - 1 : tap?.x ?? x
+    const v = finger ? 1 - finger.y * 2 / canvas.clientHeight : tap?.y ?? y
+    vec3.set(direction, u * aspect * scale, v * scale, -1)
     vec3.normalize(direction, direction)
     vec3.transformQuat(direction, direction, rotation)
-    const repeating = (now >= repeatAt || pad.repeatUse) && tool === 'build' && selected()?.kind!==undefined
-    if (repeating && !pad.repeatUse) repeatAt = now + 250
+    const repeating = now >= repeatAt && tool === 'build' && selected()?.kind!==undefined
+    if (repeating) repeatAt = now + 250
     const use = pad.use && !pad.mine ? tool : tap?.action
-    const action = { origin, direction,
+    const action = { origin, direction, finger,
       material: tap?.action === 'build' ? tap.material : tool === 'build' && palette.hidden ? slots[active].material : undefined,
       build: repeating || use === 'build', mine: mining || pad.mine || use === 'mine' || pointer?.digging,
       ignite: use === 'fire' }

@@ -316,7 +316,8 @@ export function makeBlast (world, sound = () => {}) {
       return
     }
     if (game.mining && (game.mining.survival!==gear.survival || game.mining.held!==gear.held)) game.mining = null
-    if (game.mining && !gear.survival && now-game.mining.start>=game.mining.duration) {
+    if (game.mining?.finger && game.mining.finger!==input?.finger) game.mining=null
+    if (game.mining && !game.mining.finger && !gear.survival && now-game.mining.start>=game.mining.duration) {
       finishMining(now)
       return
     }
@@ -353,7 +354,17 @@ export function makeBlast (world, sound = () => {}) {
       if (length > .001) direction = ray.map(v => v/length)
     }
     const hit = aim(origin, direction, solid)
-    if (game.mining && gear.survival) {
+    // Touch mining tracks a voxel, not a pixel. A slip never starts a second dig.
+    const finger = input.finger
+    if (finger && mine) {
+      if (finger.block && (!hit || !same(finger.block,hit.p))) finger.cancelled = true
+      if (finger.cancelled) {
+        game.mining = game.target = null
+        return
+      }
+      finger.block ??= hit?.p
+    }
+    if (game.mining && (gear.survival || game.mining.finger)) {
       const job = game.mining
       if (!hit || !same(hit.p,job.p) || !world.loaded(job.p[0],job.p[2]) ||
           (job.charge ? chargeAt(job.p)?.due!==Infinity : world.kindAt?.(...job.p)!==job.kind)) {
@@ -446,7 +457,7 @@ export function makeBlast (world, sound = () => {}) {
       const kind = charge || source ? undefined : world.kindAt?.(...p)
       const airborne = feet && feet[1]%1!==0 && !mobs.stats.swimming
       const plan = miningPlan(kind,gear,eye && liquids.underwater(eye),airborne)
-      game.mining = { p,held:gear.held,start:now,nextTap:now+350,kind,source,charge:!!charge,survival:gear.survival,...plan }
+      game.mining = { p,finger,held:gear.held,start:now,nextTap:now+350,kind,source,charge:!!charge,survival:gear.survival,...plan }
       sound('tap',materialSound(kind))
     }
   }

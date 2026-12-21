@@ -19,3 +19,32 @@ assert.equal(aim.fast,false)
 assert.equal(aim.cx,857.5)
 assert.equal(move.cx,80)
 console.log('Floating sticks, independent dead zones, drift and sprint thresholds passed')
+
+// A hold can wobble within a block. Crossing a face or lifting cancels
+// the job, even on the frame it would otherwise have completed.
+import { makeBlast } from '../libs/blast.js'
+import { blocks } from '../libs/blocks.js'
+for (const survival of [true,false]) {
+  const world = {solid:(x,y,z)=>y<=8,loaded:()=>true,edits:[],kindAt:()=>blocks.dirt.index}
+  const game = makeBlast(world)
+  game.gear.survival = survival
+  const finger = {}
+  const hold = (now,x,contact=finger)=>game.update(now,{finger:contact,mine:true,origin:[x,11,4.5],direction:[0,-1,0]})
+  hold(0,3.5)
+  const job=game.mining
+  hold(100,3.8)
+  assert.equal(game.mining,job)
+  hold(job.duration,4.1)
+  assert.equal(game.mining,null)
+  hold(1000,3.5)
+  assert.equal(game.mining,null)
+  hold(1200,3.5,{})
+  game.update(1300,null)
+  assert.equal(game.mining,null)
+  assert.equal(world.edits.length,0)
+  const retry={}
+  hold(1500,3.5,retry)
+  hold(1500+job.duration,3.6,retry)
+  assert.equal(world.edits.length,1)
+}
+console.log('Touch mining holds, cancellation and retries passed')

@@ -22,9 +22,9 @@ export function touchControls (canvas, playground, scene) {
   const held = new Map()
   const move = {el:get('move-stick')}, aim = {el:get('look-stick')}
   const jump = get('touch-jump'), sneak = get('touch-sneak')
-  const mine = get('touch-mine'), use = get('touch-use')
-  let lastJump = -Infinity, jumped = false, toggle = false, mined = false, used = false
-  let repeat = Infinity, flying
+  const touches = new Map()
+  const holdTime = 260
+  let lastJump = -Infinity, jumped = false, toggle = false, flying, tap
   let active = matchMedia('(pointer:coarse)').matches && !body.classList.contains('tv')
   body.classList.toggle('touch',active)
   function stop (stick) {
@@ -42,8 +42,9 @@ export function touchControls (canvas, playground, scene) {
     for (const button of held.keys()) button.classList.remove('held')
     held.clear()
     lastJump = -Infinity
-    jumped = mined = used = toggle = false
-    repeat = Infinity
+    jumped = toggle = false
+    touches.clear()
+    tap = null
   }
   clear()
   function mode (enabled) {
@@ -74,14 +75,18 @@ export function touchControls (canvas, playground, scene) {
     if (e.pointerType!=='touch') return
     mode(true)
     const el=e.target.closest('#touch-actions button') || e.target
-    if (el!==canvas && ![jump,sneak,mine,use].includes(el)) return
+    if (el!==canvas && el!==jump && el!==sneak) return
     if (playground?.blocked()) return
     scene.unlockAudio?.()
     e.preventDefault()
     el.setPointerCapture(e.pointerId)
     if (el===canvas) {
       if (scene.game?.phase==='won') jumped=true
-      else start(e.clientX<innerWidth/2 ? move : aim,e)
+      else if (!playground) start(e.clientX<innerWidth/2 ? move : aim,e)
+      else touches.set(e.pointerId, {
+        pointerId:e.pointerId, start:e.timeStamp, clientX:e.clientX, clientY:e.clientY,
+        x:e.clientX, y:e.clientY
+      })
       return
     }
     if (held.has(el)) return
@@ -92,23 +97,31 @@ export function touchControls (canvas, playground, scene) {
       lastJump=toggle ? -Infinity : e.timeStamp
       jumped=!toggle
     }
-    if (el===mine || el===use) {
-      if (el===mine) mined=true
-      else { used=true; repeat=performance.now()+400 }
-      // Drag from an action button to keep aiming with the same thumb.
-      start(aim,e)
-    }
   },true)
   window.addEventListener('pointermove',e=>{
+    const finger = touches.get(e.pointerId)
+    if (finger) {
+      finger.x=e.clientX
+      finger.y=e.clientY
+      if (finger.holding || Math.hypot(finger.x-finger.clientX,finger.y-finger.clientY)<10) return
+      // A drag owns its stick until release, even if it returns to the origin.
+      touches.delete(e.pointerId)
+      start(finger.clientX<innerWidth/2 ? move : aim,finger)
+    }
     if (move.id===e.pointerId) moveStick(move,e)
     if (aim.id===e.pointerId) moveStick(aim,e)
   })
   function end (e) {
+    const finger = touches.get(e.pointerId)
+    if (finger) {
+      touches.delete(e.pointerId)
+      if (e.type==='pointerup' && !finger.holding && e.timeStamp-finger.start<holdTime &&
+          Math.hypot(e.clientX-finger.clientX,e.clientY-finger.clientY)<10) tap=finger
+    }
     for (const stick of [move,aim]) if (stick.id===e.pointerId) stop(stick)
     for (const [button,id] of held) if (id===e.pointerId) {
       held.delete(button)
       button.classList.remove('held')
-      if (button===use) repeat=Infinity
     }
   }
   for (const event of ['pointerup','pointercancel','lostpointercapture']) window.addEventListener(event,end)
@@ -140,13 +153,15 @@ export function touchControls (canvas, playground, scene) {
     input.lookY=aim.y*Math.abs(aim.y)
     input.lift=Number(held.has(jump))-Number(held.has(sneak))
     input.sneak=held.has(sneak)
-    input.mine=mined || held.has(mine)
-    input.use=used
-    input.repeatUse=now>=repeat
-    if (input.repeatUse) repeat=now+250
+    const finger = tap || touches.values().next().value
+    if (finger && !tap && now-finger.start>=holdTime) finger.holding=true
+    input.finger=finger
+    input.mine=!!finger?.holding
+    input.use=!!tap
+    tap=null
     input.jump=jumped
     input.toggle=toggle
-    jumped=mined=used=toggle=false
+    jumped=toggle=false
     return input
   }
 }
