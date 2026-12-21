@@ -57,11 +57,11 @@ function greet (m,now) {
   assert.ok(game.mobs.interact([m.p[0],m.p[1]+1,m.p[2]+1],[0,0,-1],null,now))
 }
 greet(villagers[0],721000)
-assert.equal(stats.hearts,4)
+assert.equal(stats.hearts,3.5)
 greet(villagers[1],723000)
-assert.equal(stats.hearts,4)
+assert.equal(stats.hearts,3.5)
 greet(villagers[1],736000)
-assert.equal(stats.hearts,5)
+assert.equal(stats.hearts,4)
 assert.equal(stats.gems,0)
 
 // Use the real starter pond, then follow a swimmer under the surface and back to land.
@@ -73,13 +73,14 @@ assert.ok(animals.some(m=>m.type==='bandit'))
 const fish = animals.find(m=>m.type==='snapper')
 assert.ok(fish)
 const swimmer = [fish.p[0],fish.p[1]-1.5,fish.p[2]]
+const beforeSwim = stats.hearts
 let warned = false
 for (let t=737050;t<=740000;t+=50) {
   tick(t,swimmer)
   if (fish.warning) warned = true
 }
 assert.ok(warned && fish.p[1]<8)
-assert.equal(stats.hearts,4)
+assert.equal(stats.hearts,beforeSwim-1)
 for (let t=740050;t<=743000;t+=50) {
   tick(t,[17.5,9,20.5])
   assert.equal(fish.charge,0)

@@ -378,7 +378,7 @@ export function makeBlast (world, sound = () => {}) {
       }
     }
     // Keep attacking while held, without digging through a moving target.
-    if (mine && !game.mining && mobs.interact(origin, direction, hit, now)) interacting = true
+    if (mine && !game.mining && mobs.interact(origin, direction, hit, now, interacting)) interacting = true
     if (interacting) {
       game.target = null
       return

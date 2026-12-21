@@ -231,14 +231,15 @@ hostile creatures at 18:00. Co-op remains peaceful.
 
 Pigs, sheep and chickens wander near the cottage and spawn on exposed
 grass and dirt as you explore. Aim at one and use Mine to pet it. It hops
-and shows a heart. Select Grass in the building palette to lead nearby
+and shows a heart, restoring up to half a heart per pet. Release before
+petting again. Select Grass in the building palette to lead nearby
 animals, then switch items to let them wander. They flee nearby blasts
 without taking damage. Animals are temporary and repopulate as you travel.
 The playground draws up to 14 creatures, including at most five hostiles,
 in one instanced batch per view.
 
 During the day look for straw hats on the village paths. Aim at a villager
-and use Mine to wave and recover up to one heart. Villagers share a
+and use Mine to wave and recover up to half a heart. Villagers share a
 15-second healing cooldown.
 
 ### Combat and gems

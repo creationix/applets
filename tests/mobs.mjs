@@ -25,13 +25,25 @@ const pig = animals.find(m => m.type === 'pig')
 const ray = pig.p.map((v,i) => v - eye[i] + (i === 1 ? .65 : 0))
 const direction = ray.map(v => v / Math.hypot(...ray))
 const mine = { origin: eye, direction, mine: true }
+const { stats } = game.mobs
+stats.hearts = 3
 wall = true
 tick(10, mine)
+assert.equal(stats.hearts,3)
 assert.equal(pig.petUntil, 0, 'cannot pet through walls')
 assert.ok(game.mining)
 game.mining = null
 wall = false
 tick(30, mine)
+assert.equal(stats.hearts,3.5)
+assert.equal(stats.gems,0)
+assert.ok(game.mobs.interact(eye,direction,null,31))
+assert.equal(stats.hearts,3.5,'pet cooldown')
+assert.ok(game.mobs.interact(eye,direction,null,1400,true))
+assert.equal(stats.hearts,3.5,'holding does not repeat a pet')
+stats.hearts = 4.75
+assert.ok(game.mobs.interact(eye,direction,null,1401))
+assert.equal(stats.hearts,5,'petting cannot overheal')
 assert.ok(pig.petUntil > 30)
 tick(130, { ...mine, direction: [0,-1,0] })
 assert.ok(pig.p[1] > 9)

@@ -342,7 +342,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     return nearest && { nearest, limit }
   }
 
-  function interact (origin, direction, hit, now) {
+  function interact (origin, direction, hit, now, held = false) {
     const nearest = target(origin, direction, hit)?.nearest
     if (!nearest) return false
     if (nearest.hostile) {
@@ -354,18 +354,22 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       }
       return true
     }
-    if (nearest.petUntil <= now) {
+    if (!held && nearest.petUntil <= now) {
       nearest.petUntil = now + 1300
-      if (nearest.type === 'villager') {
-        if (stats.hearts >= maxHearts) gear.notice('Villager · Stay safe after dark!',now)
-        else if (now < healReady) gear.notice('Healing ready in '+Math.ceil((healReady-now)/1000)+'s',now)
-        else {
-          stats.hearts = Math.min(maxHearts,stats.hearts+1)
-          healReady = now+15000
-          gear.notice('Villager · Healed one heart',now)
-          sound('gem')
-        }
-      } else if (nearest.grounded) nearest.vy = 3.9
+      const villager = nearest.type === 'villager'
+      if (!villager && nearest.grounded) nearest.vy = 3.9
+      if (stats.hearts >= maxHearts) {
+        if (villager) gear.notice('Villager · Stay safe after dark!',now)
+      } else if (villager && now < healReady) {
+        gear.notice('Healing ready in '+Math.ceil((healReady-now)/1000)+'s',now)
+      } else {
+        if (villager) healReady = now+15000
+        const healed = Math.min(.5,maxHearts-stats.hearts)
+        stats.hearts += healed
+        stats.pickup = now+650
+        gear.notice('+'+healed+' ♥',now)
+        sound('gem')
+      }
     }
     return true
   }
