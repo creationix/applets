@@ -287,6 +287,7 @@ makeScene(gl).then(scene => {
     const action = playground(pad, player.eye, Q, width / height, now)
     if (action && position !== player.eye) action.camera = position
     const yaw = face(playTime, delta, ry + Math.PI, third, T, action)
+    scene.blast.comet = player.comet
     if (scene.update(player.eye, player.feet, action, playTime, yaw, undefined, landing, null, ry, rx)) {
       face = facing()
       player = spawn()

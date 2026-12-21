@@ -264,6 +264,7 @@ export async function connect (code, seed, observer, shared = true) {
       hands, oldHands: old?.hands, seat: Number.isInteger(data.seat) ? Math.abs(data.seat) : 0,
       look: data.look ? appearance(data.look) : undefined,
       survival: typeof data.survival === 'boolean' ? data.survival : undefined,
+      comet: Number.isFinite(data.comet) ? Math.max(0,Math.min(1,data.comet)) : 0,
       magnet: !!data.magnet, respawning: !!data.respawning,
       using: !!data.using, burning: !!data.burning })
     if (!old && !observer) status()
@@ -336,6 +337,7 @@ export async function connect (code, seed, observer, shared = true) {
     if (hosting && room.members.size===1 && !watched) return
     next = now + 100
     const pose = { count:hosting ? log.length : undefined, strike:strikePose(game,eye,yaw), hour, viewYaw, viewPitch, look:game.look, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now }
+    if (game.comet) pose.comet = game.comet
     pose.magnet = game.gear.equipped.has('magnet')
     pose.respawning = !!game.mobs.stats.respawn
     if (watched) {
@@ -351,8 +353,8 @@ export async function connect (code, seed, observer, shared = true) {
       if (feeds.size>1) {
         const peers = []
         for (const [id,p] of players) {
-          const {eye,feet,yaw,viewYaw,viewPitch,look,hands,seat,using,burning,survival,strike} = p
-          peers.push({id,eye,feet,yaw,viewYaw,viewPitch,look,hands,seat,using,burning,survival,strike})
+          const {eye,feet,yaw,viewYaw,viewPitch,look,hands,seat,using,burning,survival,strike,comet} = p
+          peers.push({id,eye,feet,yaw,viewYaw,viewPitch,look,hands,seat,using,burning,survival,strike,comet})
         }
         mirror({...pose,peers})
       }

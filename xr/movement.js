@@ -77,6 +77,7 @@ export function makeMovement (solid, blast, resume) {
     const flight = flying ? (Number(jump) - Number(sneak)) * dt * pace : null
     movement.landing = player.move(dt, cos * dx + sin * dz, -sin * dx + cos * dz, jump, flight,
       m[13] - (sneak && !flying ? 0.25 : 0), sneak && !flying, blast?.mobs?.stats.current, blast?.mobs?.stats.swimming)
+    if (blast) blast.comet = player.comet
     // Translation at the center of the head.
     for (let i = 0; i < 3; i++) offset[i] = player.eye[i] - m[i + 12]
     return offset

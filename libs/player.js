@@ -5,6 +5,11 @@ const radius = 0.28
 const headroom = 0.16
 const epsilon = 1e-6
 const gravity = 33
+const ignition = Math.sqrt(2*gravity*100)
+export function cometHeat (velocity) {
+  const excess = -velocity-ignition
+  return excess>0 ? .08+.92*excess/(excess+55) : 0
+}
 const jumpSpeed = 9.2 // About 1.28 blocks high and 0.56 seconds airborne.
 
 // Blocks per second at full stick deflection. XR physical travel stays 1:1.
@@ -167,5 +172,5 @@ export function makePlayer (solid, x, y, z, initialVelocity = 0) {
     eye[2] = feet[2]
     return landing
   }
-  return { eye, feet, move, queueJump, get velocity () { return velocity } }
+  return { eye, feet, move, queueJump, get velocity () { return velocity }, get comet () { return cometHeat(velocity) } }
 }

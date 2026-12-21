@@ -1,3 +1,4 @@
+import { comet } from './comet.js'
 import { attacks } from './combat.js'
 import { nameplates } from './nameplates.js'
 import { strikePose } from './held-tool.js'
@@ -26,11 +27,12 @@ void main() {
   vec3 v = vec3((float(corner & 1)-.5)*side, float(corner >> 1)-.5, side*.5);
   if (face >= 4) v = v.yzx;
   else if (face >= 2) v = v.zxy;
-  v *= size;
+  v *= abs(size);
   v.yz = mat2(heading.z,heading.w,-heading.w,heading.z) * v.yz;
   v.xz = mat2(heading.x,-heading.y,heading.y,heading.x) * v.xz;
   float light = face >= 4 ? (side * heading.z > 0. ? 1. : .53) : face >= 2 ? .74 : .91;
-  rgb = mix(paint * light * mix(tint,vec3(1.),.45), haze, smoothstep(28.,46.,length(center.xz)));
+  vec3 lit = size.y < 0. ? paint*(.82+.18*light) : paint * light * mix(tint,vec3(1.),.45);
+  rgb = mix(lit, haze, smoothstep(28.,46.,length(center.xz)));
   gl_Position = vp * vec4(center + v,1.);
 }`
 const fragment = `#version 300 es
@@ -43,7 +45,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
   const vao = gl.createVertexArray()
   const buffer = gl.createBuffer()
-  const data = new Float32Array(((mobLimit + hostileLimit) * 54 + 32 * 7 + 32 * 64 + 128) * 13)
+  const data = new Float32Array(((mobLimit + hostileLimit) * 54 + 32 * 7 + 32 * (64 + 72) + 128) * 13)
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
@@ -277,7 +279,9 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
         Object.assign(body,body.strike)
         body.phase = (body.phase+Math.min(110,now-body.at)/350)%1
       }
-      if (body.armOnly && body.phase==null) return
+      const heat = id==='self' ? game.comet : body.comet
+      const hidden = body.armOnly && body.phase==null
+      if (hidden && !heat) return
       const { feet, yaw } = body
       x = feet[0]-eyePos[0]
       y = feet[1]-eyePos[1]
@@ -287,7 +291,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       s = Math.sin(yaw)
       let stride = strides.get(id)
       if (!stride) {
-        stride = { x: feet[0], z: feet[2], time: now, phase: 0, amount: 0 }
+        stride = { x: feet[0], y: feet[1], z: feet[2], leanX:0, leanZ:0, time: now, phase: 0, amount: 0 }
         strides.set(id,stride)
       }
       const dt = now-stride.time
@@ -295,12 +299,26 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
         const distance = Math.min(.5, Math.hypot(feet[0]-stride.x, feet[2]-stride.z))
         stride.phase += distance * 4.2
         stride.amount += (Math.min(1,distance*420/dt)-stride.amount)*Math.min(1,dt*.014)
+        const descent = stride.y-feet[1]
+        if (descent>.01) {
+          const blend = Math.min(1,dt/65)
+          stride.leanX += (Math.max(-.2,Math.min(.2,(stride.x-feet[0])/descent))-stride.leanX)*blend
+          stride.leanZ += (Math.max(-.2,Math.min(.2,(stride.z-feet[2])/descent))-stride.leanZ)*blend
+        }
+        stride.y = feet[1]
         stride.x = feet[0]
         stride.z = feet[2]
         stride.time = now
       }
-      if (body.burning && !first) flames(body.eye[1]-feet[1])
-      explorer(box, body, now, first, body.stride ?? stride)
+      if (!hidden) {
+        if (body.burning && !first) flames(body.eye[1]-feet[1])
+        explorer(box, body, now, first, body.stride ?? stride)
+      }
+      if (heat && !casting) {
+        c = 1
+        s = 0
+        comet(box,heat,game.now,x,y,z,stride.leanX,stride.leanZ,first || body.armOnly)
+      }
     }
     player('self', avatar, avatar?.xr)
     // Small chips kick out from the struck face, then fall under gravity.
