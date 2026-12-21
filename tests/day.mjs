@@ -61,10 +61,8 @@ advance(363250)
 assert.ok(!animals.includes(watched))
 game.night = false
 advance(720000)
-assert.ok(monsters.every(m=>animals.includes(m) && m.burning>720000))
-const hp = monsters[0].hp
-advance(720700)
-assert.equal(monsters[0].hp,hp-1)
+assert.ok(monsters.every(m=>animals.includes(m)))
+assert.ok(monsters.some(m=>m.burning>720000))
 assert.ok(animals.some(m=>!m.hostile && !m.burning))
 console.log('Day and night overlap, offscreen departures and sunrise fire passed')
 
@@ -84,9 +82,6 @@ assert.equal(stats.hearts,3.5)
 greet(villagers[1],781000)
 assert.equal(stats.hearts,4)
 assert.equal(stats.gems,0)
-
-for (let t=781100;t<797000;t+=100) game.mobs.update(t,[8.5,10.62,20.5],false,null,false)
-assert.ok(animals.every(m=>!m.hostile),'dry monsters burn to death')
 
 // Use the real starter pond, then follow a swimmer under the surface and back to land.
 game.mobs.reset()
@@ -115,3 +110,46 @@ assert.ok(animals.includes(fish))
 game.mobs.update(803050,[17.5,10.62,20.5],false,null,false)
 assert.ok(animals.includes(fish) && !fish.burning,'water protects the snapper')
 console.log('Villager healing, shared cooldown, night bandits, diving and shoreline safety passed')
+
+// A wall east of the hopper shields it at sunrise. At noon only the
+// roof protects it. Keep the test independent of generated tree cover.
+let roof = false
+const flat = new Uint8Array(8192)
+flat.fill(blocks.grass.index+1,8*256,9*256)
+const arena = makeBlast({
+  columns:new Map([['0,0',{kinds:flat,occupancy:new Uint32Array(256).fill(511)}]]),
+  loaded:()=>true, edits:[],
+  solid:(x,y,z)=>y<=8 || (x===16 && y<=12) || (roof && y===13)
+})
+const step = time=>arena.update(time,null,null,[14.5,10.62,23.5])
+arena.night=true
+step(0)
+const hopper=arena.mobs.animals.find(m=>m.type==='hopper')
+arena.night=false
+clock.update(1,7)
+arena.sun=clock.sun
+step(100)
+assert.ok(!hopper.burning,'morning shadow crosses a chunk boundary')
+clock.update(2,12)
+step(300)
+assert.ok(hopper.burning>300)
+const health=hopper.hp
+step(1000)
+assert.equal(hopper.hp,health-1)
+roof=true
+step(1200)
+assert.equal(hopper.burning,0)
+step(2800)
+assert.equal(hopper.hp,health-1,'shelter stops damage')
+roof=false
+step(3000)
+assert.ok(hopper.burning>3000,'removing a roof exposes the mob again')
+const fire={flames:new Set([1]),touches:()=>true}
+arena.liquids.contact(hopper,hopper.p,hopper.r,hopper.height,3100,fire,true)
+roof=true
+step(3300)
+assert.ok(hopper.burning>3300,'shade does not extinguish a block fire')
+roof=false
+for (let t=3500;t<16000;t+=100) step(t)
+assert.ok(hopper.dead,'sustained sunlight kills an exposed monster')
+console.log('Moving shadows, roof edits, fire sources and sunlight damage passed')

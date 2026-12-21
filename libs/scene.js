@@ -134,6 +134,7 @@ export default async function makeScene (gl, observer) {
       }
       coop?.update(eye, feet, yaw, hands, !!(action?.mine || action?.build), day.hour, viewYaw, viewPitch)
       blast.night = day.night
+      blast.sun = day.sun
       if (coop && action?.reset) {
         if (params.has('coop') || coop.players.size) action = null
         else coop.clearLog()

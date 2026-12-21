@@ -1,3 +1,4 @@
+import { aim } from './ray.js'
 import { defuse, pursue, strike } from './combat.js'
 import { seededRandom } from './noise.js'
 import { findTrail } from './fox.js'
@@ -214,8 +215,21 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     }
   }
 
+  // Trace toward the same sun used by the renderer, even with shadows off.
+  // Unloaded terrain blocks movement but must not cast an imaginary shadow.
+  function sunlit (m, sun, now) {
+    if (now < m.checkSun) return m.lit
+    const [x,y,z] = m.p
+    const head = y + m.height*.85
+    const range = Math.min(64,(ceiling-head-.001)/Math.max(.001,sun[1]))
+    const hit = aim([x,head,z],sun,world.solid,range)
+    m.lit = !hit || !world.loaded(hit.p[0],hit.p[2])
+    m.checkSun = now+120
+    return m.lit
+  }
+
   let shared = false
-  function update (now, eye, lure, feet, isNight = false, peaceful = false) {
+  function update (now, eye, lure, feet, isNight = false, peaceful = false, sun = [0,1,0]) {
     let trail = stats.trail
     if (trail && (now>=trail.until || world.kindAt(...trail.chest)!==blocks.treasure.index)) trail = stats.trail = null
     if (trail && !trail.arrived && Math.hypot(eye[0]-trail.chest[0]-.5,eye[2]-trail.chest[2]-.5)<3) {
@@ -261,7 +275,8 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
         animals.splice(i,1)
         continue
       }
-      if (liquids.contact(m, p, m.r, m.height, now, fire, !night && m.hostile)) {
+      const sunlight = !night && m.hostile && sunlit(m,sun,now)
+      if (liquids.contact(m, p, m.r, m.height, now, fire, sunlight)) {
         damage(m, 1, now)
         if (m.dead) continue
       }

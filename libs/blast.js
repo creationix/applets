@@ -1,3 +1,4 @@
+import { aim } from './ray.js'
 import { blastRadius } from './crater.js'
 import { salvage } from './salvage.js'
 import { editable, slotY, floorY } from './height.js'
@@ -18,28 +19,7 @@ export function craterRadius (blocks) {
   return Math.floor(3 * Math.cbrt(blocks / 32))
 }
 
-// Traverse the voxels crossed by a unit ray, including the empty cell on
-// the near side of the selected face for placing charges.
-export function aim (origin, direction, solid, limit = 24) {
-  const p = Array.from(origin, Math.floor)
-  const step = Array.from(direction, Math.sign)
-  const stride = Array.from(direction, d => d ? Math.abs(1 / d) : Infinity)
-  const next = p.map((n, i) => step[i] ? (n + (step[i] > 0 ? 1 : 0) - origin[i]) / direction[i] : Infinity)
-  let axis = -1
-  for (let distance = 0; distance <= limit;) {
-    if (solid(...p)) {
-      const near = p.slice()
-      if (axis >= 0) near[axis] -= step[axis]
-      return { p, near }
-    }
-    axis = next[0] < next[1] ? 0 : 1
-    if (next[2] < next[axis]) axis = 2
-    distance = next[axis]
-    next[axis] += stride[axis]
-    p[axis] += step[axis]
-  }
-  return null
-}
+export { aim }
 
 const ignitionRadius = blastRadius + 1
 const throwScale = 2
@@ -343,7 +323,7 @@ export function makeBlast (world, sound = () => {}) {
       }
     }
     const shared = !!game.coop && (!game.coop.hosting || !!game.coop.players?.size)
-    if (world.columns && eye) mobs.update(now, eye, materials[input?.material]?.name === 'Grass', feet, game.night, shared)
+    if (world.columns && eye) mobs.update(now, eye, materials[input?.material]?.name === 'Grass', feet, game.night, shared, game.sun)
     if (mobs.stats.respawn) {
       game.mining = game.target = null
       return
