@@ -71,6 +71,11 @@ spiral to the rooftop chest. Watchtowers and castle turrets have TNT on
 the roof. Some cottages store it inside. The library treasure is at the far
 end of the blue carpet. Step blocks also work in your own Playground builds.
 
+Some cottages outside the village give way to local buildings with treasure.
+On seed `craft` visit the windmill at (−49, 9), the copper observatory at
+(74, −51) or the raised forest lodge at (1, −125). Look for the entrance
+on the downhill side.
+
 For the rare target tower fly west to X=−376, Z=8. Its roof is at Y=58.
 Hover over the gold center with your feet at Y=91 or higher and double-tap
 Jump to stop flying. A direct hit from 32 blocks reaches the first fuse.

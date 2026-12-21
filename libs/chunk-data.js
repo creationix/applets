@@ -1,6 +1,7 @@
 import { index, floorY, ceiling, layers } from './height.js'
 import { blocks } from './blocks.js'
 import { tower, keep, library, targetTower, targetHeight } from './landmarks.js'
+import { mill, lodge, observatory } from './regional.js'
 import { landscape } from './landscape.js'
 
 const tile = {}
@@ -48,6 +49,33 @@ export default function terrain (seed) {
     if (random(a,b,309)<.16) return 5
     return random(a,b,302)<.5 ? 3 : 4
   }
+  // A small direct-mapped cache avoids resampling the biome and slope for
+  // every voxel column. Coordinates, not generation order, decide each site.
+  const sites = new Array(16)
+  function district (i,j) {
+    const slot = (i&3) + (j&3)*4
+    const known = sites[slot]
+    if (known?.i===i && known.j===j) return known
+    const x = 8 + i * 64 + Math.floor(random(i, j, 1) * 25) - 12
+    const z = 8 + j * 64 + Math.floor(random(i, j, 2) * 25) - 12
+    const elevation = Math.round(ridge(x,z))
+    const y = Math.min(38,elevation)
+    const type = random(i,j,3)<.12 ? 1 : random(i,j,305)<.65 ? 0 : 2
+    const site = { i,j,x,y,z,type,turn:0 }
+    sites[slot] = site
+    if (type!==0 || random(i,j,310)<.25 || Math.hypot(x-12,z-15)<52) return site
+    const woods = woodland(x,z)
+    if (y>=19) {
+      site.build = observatory
+      site.y = Math.min(49,elevation)
+    } else if (woods>.28) site.build = lodge
+    else if (woods<-.08 && random(i,j,311)<.62) site.build = mill
+    if (site.build) {
+      const slopes = [ridge(x,z+10),ridge(x+10,z),ridge(x,z-10),ridge(x-10,z)]
+      site.turn = slopes.indexOf(Math.min(...slopes))
+    }
+    return site
+  }
   function landmark (x, z) {
     const i = Math.round((x - 8) / 64)
     const j = Math.round((z - 8) / 64)
@@ -64,9 +92,7 @@ export default function terrain (seed) {
       }
       if (best <= 16*16 || (!i && !j)) return closest
     }
-    const cx = 8 + i * 64 + Math.floor(random(i, j, 1) * 25) - 12
-    const cz = 8 + j * 64 + Math.floor(random(i, j, 2) * 25) - 12
-    return { x: cx, z: cz, y: Math.min(38,Math.round(ridge(cx, cz))), type: random(i,j,3)<.12 ? 1 : random(i,j,305)<.65 ? 0 : 2 }
+    return district(i,j)
   }
 
   function height (x, z, site) {
@@ -106,6 +132,7 @@ export default function terrain (seed) {
     return result
   }
 
+  generate.site = landmark
   // Crates are entities. The host can stream them for a distant guest
   // without generating or meshing the guest's terrain.
   generate.powder = (i,j,add) => {
@@ -179,10 +206,11 @@ export default function terrain (seed) {
         for (let y = 0; y <= h; y++) {
           data[index(x, y, z)] = y === h ? surface : (alpine || y < h - 2 ? stone : dirt)
         }
-        const extent = site.type>=3 ? 18 : 6
+        const extent = site.type>=3 ? 18 : site.build ? 7 : 6
         if (Math.abs(u)<=extent && Math.abs(v)<=extent) {
           const stack = (y, value) => put(x, site.y + y, z, value)
-          if (site.type === 0) cottage(u, v, stack, site.variant)
+          if (site.build) site.build(u,v,stack,tile)
+          else if (site.type === 0) cottage(u, v, stack, site.variant)
           else if (site.type === 1) tower(u,v,stack,tile)
           else if (site.type === 3) keep(u,v,stack,tile)
           else if (site.type === 4) library(u,v,stack,tile)
@@ -211,7 +239,7 @@ export default function terrain (seed) {
         if (site.type>=3 && Math.max(Math.abs(x-site.x),Math.abs(z-site.z))<=20) continue
         if (Math.hypot(x - 15, z - 22) < 10) continue
         if (ponds.some(p => Math.hypot(x-p.x,z-p.z) < 10)) continue
-        if (Math.hypot(x - site.x, z - site.z) < 12 || (Math.abs(x - site.x) < 5 && z > site.z && z < site.z + 18)) continue
+        if (Math.hypot(x - site.x, z - site.z) < (site.build ? 14 : 12) || (Math.abs(x - site.x) < 5 && z > site.z && z < site.z + 18)) continue
         const h = bank(height(x, z, site),x,z,caves)
         if (h >= 18) continue
         if (giant) {
