@@ -336,7 +336,7 @@ export async function connect (code, seed, observer, shared = true) {
       pose.animals = game.mobs.animals.filter(m=>!m.dead).map(m=>({
         p:m.p, type:m.type, x:m.x, yaw:m.yaw, stride:m.stride, speed:m.speed,
         hostile:m.hostile, aquatic:m.aquatic, grounded:m.grounded, hp:m.hp, r:m.r, height:m.height,
-        aim:m.aim, charge:m.charge>game.now ? 1e12 : 0, exposed:m.exposed>game.now ? 1e12 : 0,
+        aim:m.aim, fuse:!!m.fuse, charge:m.charge>game.now ? 1e12 : 0, exposed:m.exposed>game.now ? 1e12 : 0,
         burning:m.burning>game.now ? 1e12 : 0, warning:m.warning>game.now ? 1e12 : 0
       }))
       pose.loot = game.drops.map(({item,p})=>({item,p}))

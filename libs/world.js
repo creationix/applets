@@ -1,5 +1,5 @@
 import { floorY, ceiling, editable, word, bit, maskSize } from './height.js'
-import { crater, soften } from './crater.js'
+import { blastRadius, crater, soften } from './crater.js'
 import { blocks } from './blocks.js'
 import terrain, { index } from './chunk-data.js'
 
@@ -82,7 +82,7 @@ export function createWorld (seed, mesh, changes = new Map()) {
     }
     // Only a live TNT edit rolls salvage. Count actual removals before
     // erasing them, including distant columns and overlapping blasts.
-    const piles = salvage && radius===4 && kind===undefined ? new Map() : null
+    const piles = salvage && radius===blastRadius && kind===undefined ? new Map() : null
     crater(x,y,z,radius,kind==='impact',(a,b,c,rim) => {
       const owner = column(a >> 4, c >> 4)
       const slot = index(a,b,c)

@@ -142,10 +142,42 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
     }
   }
 
+  function beetle (m,wave,hit) {
+    const fast = m.type==='streak'
+    const shell = hit ? 0xffadb6 : fast ? 0x358bfc : 0xeb4326
+    const dark = 0x292039, gold = 0xffc242
+    const pulse = m.fuse ? .5+.5*Math.sin(game.now*.016) : 0
+    const y = .53+.035*Math.abs(wave)+.08*pulse
+    box(0,y-.12,0,.79,.38,.88,dark)
+    box(0,y,.39,.63,.36,.25,dark)
+    for (const side of [-1,1]) {
+      box(side*.21,y+.1,-.11,.36,.52,.7,shell)
+      box(side*.21,y+.12,-.11,.37,.54,.12,gold)
+      box(side*.17,y+.02,.53,.16,.12,.04,m.fuse ? 0xff6633 : 0xffeb85)
+      box(side*.25,y+.26,.38,.065,.24,.065,dark,0,-.4)
+      box(side*.25,y+.38,.43,.1,.1,.1,gold)
+      for (let i=-1;i<=1;i++) {
+        const lift = Math.max(0,wave*side*(i ? 1 : -1))
+        box(side*.43,.18+.1*lift,i*.32,.17,.34,.15,dark,0,.35*wave*side)
+      }
+    }
+    box(0,y,-.48,.35,.28,.09,m.fuse ? 0x5aff91 : gold)
+    box(0,y+.41,-.25,.08,.23,.08,dark)
+    if (m.fuse) {
+      const size = .13+.12*pulse
+      box(0,y+.54,-.25,size,size,size,pulse>.5 ? 0xfff3a3 : 0xff5614)
+    }
+  }
+
   function danger (m) {
     const a = attacks[m.type], color = 0xff7029
     const h = m.aquatic ? .35 : .055
-    if (m.type==='hopper' || m.type==='bandit') {
+    if (m.fuse) {
+      for (let i=0;i<24;i++) {
+        const angle = i*Math.PI/12
+        box(Math.sin(angle)*a.reach,h,Math.cos(angle)*a.reach,.82,.07,.11,color,angle)
+      }
+    } else if (m.type==='hopper' || m.type==='bandit') {
       const leap = m.type==='hopper'
       for (let i=0;i<12;i++) {
         const angle = ((i+.5)/12-.5)*Math.PI*(leap ? 2 : 1)
@@ -153,7 +185,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
           .56,.055,.09,color,angle)
       }
     } else {
-      for (const side of [-1,1]) box(side*a.reach,h,m.aim/2,.075,.06,m.aim,color)
+      for (const side of [-1,1]) box(side*(a.fuse ? .55 : a.reach),h,m.aim/2,.075,.06,m.aim,color)
     }
   }
 
@@ -161,7 +193,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
     const now = game.now
     const ram = m.type === 'ram'
     const pulse = Math.sin(now * .006 + m.x)
-    const warning = m.warning > now
+    const warning = m.fuse || m.warning > now
     const strike = m.charge > now
     const hit = m.hurt > now
     const squash = m.dead ? (m.dead-now)/320 : 1
@@ -179,7 +211,8 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       }
       return
     }
-    if (m.type === 'bandit') person(m,wave)
+    if (attacks[m.type]?.fuse) beetle(m,wave,hit)
+    else if (m.type === 'bandit') person(m,wave)
     else if (m.aquatic) snapper(m,wave)
     else beast(m,wave,ram,scale,width,front,skin,trim,mouth,warning)
     if (warning && !casting) danger(m)

@@ -1,3 +1,4 @@
+import { blastRadius } from './crater.js'
 import { salvage } from './salvage.js'
 import { editable, slotY, floorY } from './height.js'
 import { powderStores } from './powder.js'
@@ -40,7 +41,6 @@ export function aim (origin, direction, solid, limit = 24) {
   return null
 }
 
-const blastRadius = 4
 const ignitionRadius = blastRadius + 1
 const throwScale = 2
 // Scale both launch and fall so the higher arc keeps its flight time and range.
@@ -112,7 +112,7 @@ export function makeBlast (world, sound = () => {}) {
   const fragments = []
   const liquids = makeLiquids(world)
   const fire = makeFire(world, charges, sound, liquids)
-  const mobs = makeMobs(world, liquids, occupied, reward, sound, fire)
+  const mobs = makeMobs(world, liquids, occupied, reward, sound, fire, (p,due) => charges.push({p,due}))
   const gear = mobs.gear
   function columnReady (x,z,now,pond,lava) {
     liquids.columnReady(x,z,pond,lava)

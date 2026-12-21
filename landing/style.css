@@ -40,7 +40,7 @@ figcaption { position:absolute; bottom:.6rem; left:.6rem; padding:.26em .6em; ba
 .split { grid-template-columns:1.17fr 1fr; gap:3rem; align-items:center; margin:0 }
 .split+*,.grid+figure,.grid+.split,.split+.grid { margin-top:2.6rem }
 .critters { grid-template-columns:repeat(5,1fr) }
-.enemies { grid-template-columns:repeat(4,1fr) }
+.enemies { grid-template-columns:repeat(3,1fr) }
 .critters,.enemies { gap:1rem; font-size:.94rem }
 .critters h3,.enemies h3 { margin-top:.65em }
 .grid>div h3 { margin-top:0 }

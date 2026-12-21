@@ -1,4 +1,4 @@
-import { pursue, strike } from './combat.js'
+import { defuse, pursue, strike } from './combat.js'
 import { seededRandom } from './noise.js'
 import { findTrail } from './fox.js'
 import { ceiling, surface as groundHeight, slotY } from './height.js'
@@ -6,15 +6,16 @@ import { makeGear } from './gear.js'
 import { blocks } from './blocks.js'
 import { makeSweep } from './player.js'
 
-export const enemyHealth = { hopper:6, snapper:6, bandit:8, ram:10 }
+export const enemyHealth = { ember:6, streak:6, hopper:6, snapper:6, bandit:8, ram:10 }
 export const mobLimit = 14
 const tau = Math.PI * 2
 const meadow = [[6, 17, 'sheep'], [11, 16, 'pig'], [8, 18, 'chicken'], [13, 15, 'villager'], [16, 27, 'villager'], [21, 10, 'villager']]
-const species = ['pig', 'sheep', 'chicken', 'hopper', 'ram', 'bandit']
+const species = ['pig', 'sheep', 'chicken']
+const predators = ['hopper','ram','bandit','hopper','ram','bandit','ember','streak']
 const enemies = [[14, 13, 'hopper'], [3, 18, 'ram'], [7, 27, 'bandit']]
 export const maxHearts = 5
 
-export function makeMobs (world, liquids, solid = world.solid, reward = () => {}, sound = () => {}, fire) {
+export function makeMobs (world, liquids, solid = world.solid, reward = () => {}, sound = () => {}, fire, explode) {
   const animals = []
   let last, night = false, nextSpawn = 0
   const healReady = new Map()
@@ -35,7 +36,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     m.hp -= amount
     m.hurt = now + 180
     // Hazards can interrupt an attack. Melee hits never pin a monster.
-    if (!melee && now >= m.staggerReady) {
+    if (!melee && !m.fuse && now >= m.staggerReady) {
       m.staggerReady = now + 2400
       m.stunned = now + 250
       m.warning = m.charge = 0
@@ -183,7 +184,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
           let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263)
           h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0
           const a = x * 16 + 3 + h % 10, b = z * 16 + 3 + (h >>> 8) % 10
-          spawn(a, b, species[night ? 3 + ((h >>> 16) % 3) : (h >>> 16) % 3], x + ',' + z, eye, now)
+          spawn(a, b, night ? predators[(h >>> 16) % predators.length] : species[(h >>> 16) % species.length], x + ',' + z, eye, now)
         }
       }
     }
@@ -258,7 +259,17 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       if (!chasing) m.warning = m.charge = m.exposed = m.recover = 0
       const following = !m.hostile && m.type !== 'villager' && lure && distance < 13 && !fleeing
       const guiding = trail?.home===m.home && m.type==='fox' && !fleeing && now>=m.petUntil
-      if (guiding) {
+      if (m.fuse) {
+        // A lit fuse survives a lost target. Water and a rear strike disarm it.
+        m.moving = false
+        if (water(x,y,z)) defuse(m,now,sound)
+        else if (now>=m.fuse) {
+          m.loot = 0
+          damage(m,m.hp,now)
+          explode([x,y,z],now)
+          continue
+        }
+      } else if (guiding) {
         // Stop beside the marked block so the player can mine it.
         const next = trail.path[trail.step]
         const ax = next[0]+.5-p[0], az = next[2]+.5-p[2]
@@ -366,7 +377,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     const nearest = target(origin, direction, hit, limit)?.nearest
     if (!nearest) return false
     if (nearest.hostile) {
-      strike(nearest,now,gear,stats,damage,sound)
+      strike(nearest,now,gear,stats,damage,sound,origin)
       return true
     }
     if (!held && nearest.petUntil <= now) {

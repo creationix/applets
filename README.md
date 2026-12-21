@@ -271,7 +271,13 @@ damage if you have rested for at least 0.65 seconds since your last swing.
 A sword doubles damage, so one counter can defeat a hopper or snapper.
 Bandits have eight health and rams have ten. Blasts can interrupt attacks.
 
-Each enemy has a 35% chance to drop loot. A ram has a 12% chance of a
+Red Ember beetles brace up close with a 2.1-second fuse. Blue Streak
+beetles mark a lane, rush straight ahead and light a 1.65-second fuse.
+Get outside the four-block ring, soak the beetle in water or strike the
+green latch from behind. Disarming opens a counter window. A beetle
+that explodes leaves no gem, but its blast triggers TNT and drops blocks.
+
+Each enemy you defeat has a 35% chance to drop loot. A ram has a 12% chance of a
 cache with two gems, included in that 35%. Other drops are a single gem.
 Walk over a gem to restore one missing heart. After losing all five hearts,
 you return to the cottage with five seconds of protection. Your buildings

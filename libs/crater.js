@@ -1,6 +1,8 @@
 import { blocks } from './blocks.js'
 import { floorY, ceiling } from './height.js'
 
+export const blastRadius = 4
+
 const cracked = new Map([
   [blocks.grass.index,blocks.dirt.index],
   [blocks.stone.index,blocks.cobblestone.index],

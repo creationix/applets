@@ -1,10 +1,28 @@
+import { blastRadius } from './crater.js'
+
 // The warning locks in both direction and range. The renderer draws the
 // same attack the simulation will resolve, even if the player moves.
 export const attacks = {
+  ember:   { range:2.8, fuse:2100, reach:blastRadius, hint:'Hit the green latch from behind' },
+  streak:  { range:7, windup:800, speed:10, fuse:1650, reach:blastRadius, hint:'Sidestep, then hit the back' },
   hopper:  { range:4.5, windup:620, duration:480, reach:1.55, hint:'Dodge the landing' },
   ram:     { range:6, windup:800, duration:640, reach:1.1, speed:11, hint:'Sidestep the charge' },
   bandit:  { range:3.3, windup:700, duration:0, reach:3.5, hint:'Back up or get behind' },
   snapper: { range:3.5, windup:440, duration:420, reach:1.15, speed:9, hint:'Dodge sideways' }
+}
+
+function arm (m,now,sound) {
+  m.charge = m.speed = 0
+  m.fuse = now+attacks[m.type].fuse
+  sound('fuse')
+  return false
+}
+
+export function defuse (m,now,sound) {
+  m.fuse = 0
+  m.exposed = m.recover = now+1800
+  m.ready = m.recover+350
+  sound('opening')
 }
 
 export function pursue (m,now,feet,distance,angle,aggressive,clear,hurtPlayer,sound) {
@@ -14,10 +32,14 @@ export function pursue (m,now,feet,distance,angle,aggressive,clear,hurtPlayer,so
   if (m.warning) {
     if (now<m.warning) return false
     m.warning = 0
-    m.charge = now+attack.duration
+    m.charge = now+(attack.fuse ? 1000*m.aim/attack.speed : attack.duration)
     if (leap) m.vy = 5.3
   }
   if (m.charge) {
+    if (attack.fuse) {
+      if (now<m.charge && distance>1) return true
+      return arm(m,now,sound)
+    }
     // A leap only hurts on landing. Rushes can connect anywhere along
     // their path, while a sword swing covers the front half-circle.
     if (leap && now<m.charge) return true
@@ -38,6 +60,7 @@ export function pursue (m,now,feet,distance,angle,aggressive,clear,hurtPlayer,so
   }
   m.goal = angle
   if (now>=m.ready && distance<=attack.range && (m.grounded || m.aquatic) && clear(m.p,feet)) {
+    if (attack.fuse && !attack.speed) return arm(m,now,sound)
     m.warning = now+attack.windup
     m.aim = distance
     m.speed = 0
@@ -52,11 +75,22 @@ export function pursue (m,now,feet,distance,angle,aggressive,clear,hurtPlayer,so
   return distance>1.95
 }
 
-export function strike (m,now,gear,stats,damage,sound) {
+export function strike (m,now,gear,stats,damage,sound,origin) {
   if (now<stats.swing) return
   const rested = !stats.swing || now-stats.swing>=310
   stats.swing = now+340
   m.angry = true
+  if (m.fuse) {
+    const dx = origin[0]-m.p[0], dz = origin[2]-m.p[2]
+    if (dx*Math.sin(m.yaw)+dz*Math.cos(m.yaw) < -.35*Math.hypot(dx,dz)) {
+      defuse(m,now,sound)
+      gear.notice('Disarmed! Wait for a counter',now)
+    } else {
+      sound('hit')
+      gear.notice(attacks.ember.hint,now)
+    }
+    return
+  }
   if (m.warning || m.charge) {
     sound('hit')
     if (m.warning && m.warned!==m.warning) {
