@@ -11,7 +11,7 @@ h1 span { color:var(--mint) }
 h2 { font-size:clamp(2.1rem,4.2vw,4rem); margin:.25em 0 .45em }
 h3 { font-size:1.43rem; margin:1em 0 .45em }
 p { max-width:67ch; margin:.55em 0 1.1em }
-small,figcaption { font:700 .78rem/1.4 ui-monospace,monospace; color:var(--sun); letter-spacing:.08em; text-transform:uppercase }
+small { font:700 .78rem/1.4 ui-monospace,monospace; color:var(--sun); letter-spacing:.08em; text-transform:uppercase }
 header,nav,footer,.strip { display:flex; align-items:center; gap:1.45rem; justify-content:space-between }
 header,footer { padding:.75rem max(5%,(100% - 68rem)/2); background:#101923fa; z-index:5; font-size:.9rem }
 header { position:sticky; top:0; border-bottom:1px solid var(--line) }
@@ -22,13 +22,10 @@ nav a { color:#d8e6ed; padding:.45em 0 }
 .play:hover { background:#cbffdc; color:#102c25 }
 header .play { padding:.58em 1em }
 section { width:min(90%,68rem); margin:auto; padding:3.8rem 0; border-bottom:1px solid var(--line) }
-figure { position:relative }
 img { display:block; width:100%; height:auto; border-radius:.6rem }
-figcaption { position:absolute; bottom:.6rem; left:.6rem; padding:.26em .6em; background:#07131de0; border-radius:3px; font-size:.68rem; letter-spacing:.035em; color:white }
 .hero { width:100%; position:relative; min-height:min(72vh,42rem); display:grid; align-items:center; isolation:isolate; color:white }
 .hero figure,.hero img,.hero:after { position:absolute; inset:0; width:100%; height:100%; z-index:-2; border-radius:0; object-fit:cover; object-position:64% 58% }
 .hero:after { content:''; z-index:-1; background:linear-gradient(90deg,#071320ef 0%,#071320bb 31%,transparent 62%),linear-gradient(0deg,#0c192764,transparent 36%) }
-.hero figcaption { left:auto; right:3%; bottom:4% }
 .hero div { width:min(90%,68rem); margin:auto }
 .hero p { max-width:min(44%,25rem); font-size:1.15em; text-shadow:0 1px 6px #000 }
 .hero a+a { margin-left:1em; color:white }
@@ -82,7 +79,6 @@ dt+dd { color:var(--sun) }
   .hero figure { position:relative; height:68vw }
   .hero img { object-position:right center }
   .hero:after { background:linear-gradient(transparent 44vw,var(--ink) 68vw) }
-  .hero figcaption { bottom:auto; top:.5rem }
   .hero div { margin-top:-.8rem }
   h1 { font-size:clamp(3.5rem,14vw,5rem) }
   .hero p { max-width:100%; font-size:1rem }
@@ -91,7 +87,6 @@ dt+dd { color:var(--sun) }
   .grid,.grid.two { grid-template-columns:1fr }
   .critters,.enemies { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem }
   .critters h3,.enemies h3 { font-size:1.18rem }
-  figcaption { left:.25rem; bottom:.25rem; font-size:.61rem }
   .strip { display:grid; grid-template-columns:1fr auto }
   .strip h2 { grid-column:1/-1 }
   .strip a { padding:.7em .48em }
