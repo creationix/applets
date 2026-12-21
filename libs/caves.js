@@ -161,7 +161,7 @@ export function carve (x,z,cave,put,tile,lava,water) {
     put(x,13,z,tile.oakPlanks)
   }
   const s = cave.slot(x,z), h = cave.clearance[s]
-  if (cave.vault) carveDeep(x,z,cave.vault,put,tile,h ? cave.floor[s] : null,water)
+  if (cave.vault) carveDeep(x,z,cave.vault,put,tile,h ? cave.floor[s] : null,water,lava)
   if (!h) return
   const y = cave.floor[s], kind = cave.kind[s]
   for (let k=1;k<=h;k++) put(x,y+k,z,0)

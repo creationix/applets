@@ -41,3 +41,7 @@ for(let u=-8;u<=8;u++) {
 }
 at(6,-11,-10)
 assert.ok(springs.has(((x+6)>>4)+','+((z-10)>>4)+':'+index(x+6,-11,z-10)))
+assert.equal(at(-9,-29,4),blocks.basalt.index)
+assert.equal(at(-6,-31,4),blocks.treasure.index)
+assert.equal(at(-6,-30,4),-1)
+assert.ok(pool.has(((x-6)>>4)+','+((z+4)>>4)+':'+index(x-6,-30,z+4)))

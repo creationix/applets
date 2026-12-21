@@ -12,7 +12,7 @@ export function deepCave (paths,left,back,rand) {
   return { x,y,z, radius:19+rand()*6, turn:rand()<.5, phase:rand()*20 }
 }
 
-export function carveDeep (x,z,vault,put,tile,route,water) {
+export function carveDeep (x,z,vault,put,tile,route,water,lava) {
   const {radius,turn,phase} = vault
   const u = turn ? z-vault.z : x-vault.x
   const v = turn ? x-vault.x : z-vault.z
@@ -41,7 +41,20 @@ export function carveDeep (x,z,vault,put,tile,route,water) {
     // The original dry route is carved last. Keep its floor and headroom.
     const bottom = route==null ? bed : route
     for (let y=bottom+1;y<=roof;y++) put(x,y,z,0)
-    if (route==null && ripple>.68 && d>radius*.75) put(x,bed,z,tile.crystal)
+    // A recessed lake with basalt islands. Never put a source on a
+    // dry trail or where the canyon could drain the lake.
+    const island = Math.hypot(u+9,v-4)
+    if (route==null && gap>4.5 && Math.hypot(u+9,(v-3)*1.45)+ripple<10) {
+      const land = island<2.5 || Math.hypot(u+15,v-1)<1.8
+      const surface = floorY+2
+      for (let h=surface;h<=bed;h++) put(x,h,z,0)
+      if (land) {
+        for (let h=surface;h<=surface+1;h++) put(x,h,z,tile.basalt)
+      } else {
+        put(x,surface-1,z,u===-6 && v===4 ? tile.treasure : tile.basalt)
+        lava?.(x,surface,z)
+      }
+    } else if (route==null && ripple>.68 && d>radius*.75) put(x,bed,z,tile.crystal)
   }
 
   // Climb an exposed rib. At the landing a tunnel splits around a
