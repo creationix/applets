@@ -47,7 +47,7 @@ assert.ok(ceiling.eye[1] <= 1.84)
 ceiling.move(0.1, 0, 0, false, 8)
 near(ceiling.eye[1], 1.84)
 
-const walk = makeMovement((x, y) => y < 9 || x === 10)
+const walk = makeMovement((x, y) => y < 9 || x === 10, {gear:{survival:true}})
 const matrix = new Float32Array(16)
 matrix[0] = 1
 matrix[13] = 1.6
@@ -55,9 +55,9 @@ const pose = { transform: { matrix } }
 const pad = { mapping: 'xr-standard', axes: [0, 0, 0, -1], buttons: [] }
 const sources = [{ handedness: 'left', gamepad: pad }]
 walk(0, pose, sources)
-near(walk(100, pose, sources)[2], 14.2)
+near(walk(100, pose, sources)[2], 20.2)
 pad.buttons[3] = { pressed: true }
-near(walk(200, pose, sources)[2], 13.5)
+near(walk(200, pose, sources)[2], 19.5)
 matrix[12] = 3
 near(walk(300, pose, sources)[0] + 3, 9.72)
 pad.buttons[4] = { pressed: true }

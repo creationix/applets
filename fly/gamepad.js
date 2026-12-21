@@ -1,12 +1,11 @@
 // Standard Gamepad layout. Keep controller input separate from touch input.
 export function makeGamepad (guide) {
-  const blast = document.body.classList.contains('playground')
   const keys = guide.querySelectorAll('kbd')
   const mode = guide.querySelector('[data-mode]')
   const speed = guide.querySelector('[data-speed]')
-  const palette = blast && document.getElementById('palette')
-  const pause = blast && document.getElementById('pause')
-  const crafting = blast && document.getElementById('workbench')
+  const palette = document.getElementById('palette')
+  const pause = document.getElementById('pause')
+  const crafting = document.getElementById('workbench')
   const vertical = guide.querySelector('[data-vertical]')
   const jump = guide.querySelector('[data-jump]')
   let lastJump = -Infinity, rebuildAt = Infinity
@@ -68,12 +67,10 @@ export function makeGamepad (guide) {
       keys[5].textContent = sony ? '○' : 'B'
       keys[6].textContent = sony ? 'L2' : 'LT'
       keys[7].textContent = sony ? 'R2' : 'RT'
-      if (blast) {
-        keys[8].textContent = sony ? 'L1' : 'LB'
-        keys[9].textContent = sony ? 'R1' : 'RB'
-        keys[11].textContent = sony ? '□' : 'X'
-        keys[10].textContent = sony ? 'Share' : 'View'
-      }
+      keys[8].textContent = sony ? 'L1' : 'LB'
+      keys[9].textContent = sony ? 'R1' : 'RB'
+      keys[11].textContent = sony ? '□' : 'X'
+      keys[10].textContent = sony ? 'Share' : 'View'
       guide.hidden = false
     }
 
@@ -86,7 +83,7 @@ export function makeGamepad (guide) {
     state.lookX = rx * look
     state.lookY = ry * look
     const buttons = pad.buttons
-    const menu = blast && (!palette.hidden || crafting.open || pause.open)
+    const menu = !palette.hidden || crafting.open || pause.open
     const down = i => buttons[i]?.pressed || buttons[i]?.value > 0.5
     // First eleven bits follow the keycaps in the guide.
     let pressed = (move ? 1 : 0) | (look ? 2 : 0) | (down(10) ? 4 : 0) |
@@ -100,8 +97,8 @@ export function makeGamepad (guide) {
     const tapped = pressed & ~previous
     previous = pressed
     state.pause = !!(tapped & 8192)
-    state.inventory = blast && !!(tapped & 8)
-    state.craft = blast && !!(tapped & 2048)
+    state.inventory = !!(tapped & 8)
+    state.craft = !!(tapped & 2048)
     state.confirm = menu && !!(tapped & 16)
     state.cancel = menu && !!(tapped & 32)
     const dx = Number(!!down(15)) - Number(!!down(14)) || (Math.abs(x) > 0.6 ? Math.sign(x) : 0)
@@ -116,7 +113,7 @@ export function makeGamepad (guide) {
     if (!playing) consumed |= pressed & (16 | 32 | 64 | 128)
     if (!playing) state.x = state.z = state.lookX = state.lookY = 0
     if (playing && (tapped & 4)) state.fast = !state.fast
-    state.step = (playing || (blast && !palette.hidden)) ? Number(!!(tapped & 512)) - Number(!!(tapped & 256)) : 0
+    state.step = (playing || !palette.hidden) ? Number(!!(tapped & 512)) - Number(!!(tapped & 256)) : 0
     state.mine = playing && !!(pressed & 128)
     state.use = playing && !!(tapped & 64)
     state.lift = playing ? Number(!!(pressed & 16)) - Number(!!(pressed & 32)) : 0
@@ -129,20 +126,20 @@ export function makeGamepad (guide) {
     if (state.toggle) state.jump = false
     if (!playing || !(pressed & 1024)) rebuildAt = Infinity
     else if (tapped & 1024) rebuildAt = now + 1200
-    state.reset = blast && now >= rebuildAt
+    state.reset = now >= rebuildAt
     if (state.reset) rebuildAt = Infinity
     return state
   }
 
   function display (flying) {
     if (index < 0) return
-    const menu = blast && (!palette.hidden || crafting.open || pause.open)
+    const menu = !palette.hidden || crafting.open || pause.open
     if (lastFlying !== flying || lastFast !== state.fast || lastMenu !== menu) {
       lastMenu = menu
       guide.classList.toggle('walking', !flying)
       jump.textContent = menu ? 'Select' : flying ? 'Fly up' : 'Jump'
       vertical.textContent = menu ? 'Close' : flying ? 'Descend' : 'Sneak'
-      mode.textContent = blast && !palette.hidden ? 'Close' : 'Inventory'
+      mode.textContent = !palette.hidden ? 'Close' : 'Inventory'
       speed.textContent = flying ? (state.fast ? 'Boost on' : 'Boost') : (state.fast ? 'Run on' : 'Run')
       lastFlying = flying
       lastFast = state.fast

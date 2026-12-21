@@ -258,13 +258,6 @@ export async function connect (code, seed, observer, shared = true) {
   room.on('message', (id, data) => {
     if (!game || !online || !data) return
     if (observer && room.info.type==='craft-view' && id!==host) return
-    if (observer && room.info.game!=='Playground') {
-      if (id!==host) return
-      if (data.ready) { clearTimeout(retry); synced=true; status() }
-      if (Number.isFinite(data.hour)) hostHour=data.hour
-      receivePose(id,data)
-      return
-    }
     if (observer && id===host && data.resetView) {
       offset = 0
       game.rebuild()

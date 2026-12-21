@@ -15,15 +15,15 @@ export function createWorld (seed, mesh, changes = new Map()) {
   const generate = terrain(seed)
   const columns = new Map()
   const dirty = new Set()
-  let cx, cz, queue, withWater, radius
+  let cx, cz, queue, radius
 
   function column (x, z) {
     const id = key(x, z)
     let entry = columns.get(id)
     if (!entry) {
-      const pond = withWater ? [] : undefined
+      const pond = []
       const flowers = []
-      const lava = withWater ? [] : undefined
+      const lava = []
       entry = { x, z, data: generate(x, z, pond, flowers, lava), flowers, pond, lava, drawn: false }
       const saved = changes.get(id)
       if (saved) for (const [slot, value] of saved) entry.data[slot] = value
@@ -56,15 +56,13 @@ export function createWorld (seed, mesh, changes = new Map()) {
     queue.sort((a, b) => b.d - a.d)
   }
 
-  function change (x, y, z, block, remember = false) {
+  function change (x, y, z, block) {
     const owner = column(x >> 4, z >> 4)
     const slot = index(x, y, z)
     owner.data[slot] = block
-    if (remember) {
-      const id = key(owner.x, owner.z)
-      if (!changes.has(id)) changes.set(id, new Map())
-      changes.get(id).set(slot, block)
-    }
+    const id = key(owner.x, owner.z)
+    if (!changes.has(id)) changes.set(id, new Map())
+    changes.get(id).set(slot, block)
     // A corner edit also affects diagonal neighbors' ambient occlusion.
     for (let i = (x - 1) >> 4; i <= (x + 1) >> 4; i++) {
       for (let j = (z - 1) >> 4; j <= (z + 1) >> 4; j++) {
@@ -78,7 +76,7 @@ export function createWorld (seed, mesh, changes = new Map()) {
   function editWorld ([x, y, z, radius, kind, rotation = 24]) {
     if (typeof kind === 'number') {
       if (editable(y) && !column(x >> 4, z >> 4).data[index(x, y, z)]) {
-        change(x, y, z, ((kind + 1) << 5) | rotation, true)
+        change(x, y, z, ((kind + 1) << 5) | rotation)
       }
       return
     }
@@ -90,41 +88,15 @@ export function createWorld (seed, mesh, changes = new Map()) {
       const material = (block >> 5) - 1
       if (rim) {
         const next = soften(material)
-        if (next !== undefined) change(a,b,c,((next+1)<<5)|24,true)
+        if (next !== undefined) change(a,b,c,((next+1)<<5)|24)
         return
       }
       if (radius && owner.drawn) {
         owner.fragments ??= []
         owner.fragments.push(slot,material,a-x,b-y,c-z)
       }
-      change(a,b,c,0,true)
+      change(a,b,c,0)
     })
-  }
-
-  function shuffle ([px, py, pz]) {
-    const inside = (x, y, z) => editable(y) &&
-      (x + 0.5 - px) ** 2 + (y + 0.5 - py) ** 2 + (z + 0.5 - pz) ** 2 <= 400
-    const sample = p => Math.floor(p + Math.random() * 40 - 20)
-    // Bounded rejection sampling handles empty sky and solid interiors.
-    for (let n = 0; n < 512; n++) {
-      const x = sample(px), y = sample(py), z = sample(pz)
-      if (!inside(x, y, z)) continue
-      const value = column(x >> 4, z >> 4).data[index(x, y, z)]
-      if (!value) continue
-      const start = Math.floor(Math.random() * 27)
-      for (let k = 0; k < 27; k++) {
-        const i = (start + k) % 27
-        const a = x + i % 3 - 1
-        const b = y + Math.floor(i / 3) % 3 - 1
-        const c = z + Math.floor(i / 9) - 1
-        if (!inside(a, b, c) || column(a >> 4, c >> 4).data[index(a, b, c)]) continue
-        // Leave room for the player and movement during the worker round trip.
-        if (Math.abs(a + 0.5 - px) < 2 && Math.abs(c + 0.5 - pz) < 2) continue
-        change(x, y, z, 0)
-        change(a, b, c, value)
-        return
-      }
-    }
   }
 
   function build (c, base) {
@@ -149,15 +121,13 @@ export function createWorld (seed, mesh, changes = new Map()) {
     })
   }
 
-  return function next (eye, chaos, edits, playground, range = 5) {
-    withWater = playground
+  return function next (eye, edits, range = 5) {
     const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
     if (x !== cx || z !== cz || range !== radius) {
       radius = range
       center(x,z)
     }
     if (edits) for (const edit of edits) editWorld(edit)
-    if (chaos) shuffle(eye)
     const job = queue[queue.length - 1]
     let c
     if (dirty.size && (!job || job.d > 4)) {
@@ -179,16 +149,16 @@ export function createWorld (seed, mesh, changes = new Map()) {
     c.drawn = true
     // One bit per voxel, shared lifetime with the matching rendered column.
     const occupancy = new Uint32Array(maskSize)
-    const kinds = playground ? new Uint8Array(c.data.length) : null
-    const fuel = playground ? new Uint32Array(maskSize) : null
+    const kinds = new Uint8Array(c.data.length)
+    const fuel = new Uint32Array(maskSize)
     let slices = 0, treasures
     for (let i = 0; i < c.data.length; i++) {
       if (!c.data[i]) continue
       slices |= 1 << (i >> 12)
       occupancy[word(i)] |= bit(i)
-      if (kinds) kinds[i] = c.data[i] >> 5
-      if (kinds && kinds[i]===blocks.treasure.index+1) (treasures ??= []).push(i)
-      if (fuel && wood.has(c.data[i] >> 5)) fuel[word(i)] |= bit(i)
+      kinds[i] = c.data[i] >> 5
+      if (kinds[i]===blocks.treasure.index+1) (treasures ??= []).push(i)
+      if (wood.has(c.data[i] >> 5)) fuel[word(i)] |= bit(i)
     }
     const meshes = []
     for (let y=floorY; y<ceiling; y+=16) {

@@ -113,7 +113,7 @@ const columns = new Map()
 function drain (edits) {
   let result
   do {
-    result = next(eye, false, edits)
+    result = next(eye, edits)
     edits = null
     if (result.fragments) game.scatter(result.x, result.z, result.fragments)
     columns.set(result.x + ',' + result.z, result.occupancy)

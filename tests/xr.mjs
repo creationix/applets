@@ -10,7 +10,7 @@ const sources = ['left', 'right'].map(handedness => ({
 }))
 const [left, right] = sources.map(s => s.gamepad.buttons)
 const press = { pressed: true }
-const move = makeMovement((x,y) => y < 9)
+const move = makeMovement((x,y) => y < 9, {gear:{survival:false}})
 const turn = sources[1].gamepad.axes
 const near = (a,b) => assert.ok(Math.abs(a-b) < 0.00001, a + ' != ' + b)
 turn[2] = 1
@@ -20,10 +20,10 @@ near(move.yaw, -Math.PI / 6)
 near(move.ray(matrix)[0], 0.5)
 const eye = move.point([], matrix)
 near(eye[0], 8.5)
-near(eye[2], 14.5)
+near(eye[2], 20.5)
 const other = matrix.slice()
 other[12] += 0.06
-near(move.point([], other)[2], 14.53)
+near(move.point([], other)[2], 20.53)
 turn[2] = 0
 right[5] = press
 near(move(20, pose, sources)[1], 8.75)

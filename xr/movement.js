@@ -1,15 +1,15 @@
 import { makePlayer, moveSpeed } from '../libs/player.js'
 
 export function makeMovement (solid, blast, resume) {
-  const seat = blast?.coop?.seat || 0
-  const player = resume ? makePlayer(solid,...resume.feet,resume.velocity) : blast ? makePlayer(solid, 8.5 + (seat % 4)*1.5, 9, 20.5 + Math.floor(seat/4)) : makePlayer(solid, 8.5, 9, 14.5)
+  const seat = blast.coop?.seat || 0
+  const player = resume ? makePlayer(solid,...resume.feet,resume.velocity) : makePlayer(solid, 8.5 + (seat % 4)*1.5, 9, 20.5 + Math.floor(seat/4))
   const offset = new Float64Array(3)
   let lastX, lastZ, lastTime
   let running = !!resume?.xr?.running
   let stickHeld = false
 
   let held = false
-  let turning = false, flying = !!resume?.flying && !blast?.gear?.survival, lastTap = -Infinity
+  let turning = false, flying = !!resume?.flying && !blast.gear.survival, lastTap = -Infinity
   movement.yaw = resume?.xr?.yaw ?? 0
   let cos = Math.cos(movement.yaw), sin = Math.sin(movement.yaw)
   movement.snapshot = () => ({
@@ -30,7 +30,7 @@ export function makeMovement (solid, blast, resume) {
 
   function movement (time, pose, sources) {
     const m = pose.transform.matrix
-    const dt = blast?.gear?.open ? 0 : Math.min(0.1, (time - (lastTime ?? time)) / 1000)
+    const dt = blast.gear.open ? 0 : Math.min(0.1, (time - (lastTime ?? time)) / 1000)
     let x = 0, z = 0, stick = false, jump = false, sneak = false, turn = 0
     for (const source of sources) {
       const pad = source.gamepad
@@ -52,7 +52,7 @@ export function makeMovement (solid, blast, resume) {
       cos = Math.cos(movement.yaw)
       sin = Math.sin(movement.yaw)
     }
-    if (blast?.gear?.survival) {
+    if (blast.gear.survival) {
       flying = false
       lastTap = -Infinity
     } else if (jump && !held) {

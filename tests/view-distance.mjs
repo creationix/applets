@@ -16,7 +16,7 @@ assert.equal(frames(viewDistance('10',false,4,4),15),10)
 const next = createWorld('craft',()=>null)
 for (const [radius,count] of [[5,81],[12,360],[5,0],[12,328]]) {
   let n=0
-  while (next([0,10,0],false,[],true,radius)) n++
+  while (next([0,10,0],[],radius)) n++
   assert.equal(n,count)
 }
 console.log('Adaptive range, fallback, manual override and chunk recentering passed')

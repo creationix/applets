@@ -17,7 +17,7 @@ The screen camera orbits independently with the mouse, right stick or
 the right touch stick. Your character turns toward travel or tool use. The camera
 softens jumps and follows directly behind the player. Press V or F5, click
 the right stick (R3), or tap the camera icon to switch to first person.
-Add the first query flag (for example /fly/?blast&first) to start there.
+Add the first query flag (for example /fly/?first) to start there.
 The camera retracts at walls. Building and mining still require a clear
 path from the character.
 
@@ -26,7 +26,7 @@ View in a WebXR capable browser (such as Oculus Browser) for an immersive view a
 ## Streaming worlds
 
 Open `/fly/?seed=meadow` or `/xr/?seed=meadow` to visit the same terrain.
-The default seed is `craft`. Fly with WASD and use E to climb or Q to descend.
+The default seed is `craft`. In Creative, double-tap Space to toggle flight. Hold Space to climb or Shift to descend.
 
 The world extends horizontally and spans 80 layers from Y=−16 to Y=63.
 A worker meshes the nonempty 16³ chunks with a one-block neighbor border and
@@ -35,9 +35,7 @@ five columns of the camera. With sustained fast frames this expands to
 eight and then twelve columns (eight in XR). Devices reporting four GB
 or less or fewer than six logical cores keep five. Add `&view=5` through
 `&view=12` to override. GPU buffers retire one column beyond the view
-radius and voxels two columns beyond it. Fluid simulation stays local. A nearby block moves into adjacent air every
-200 ms when a suitable pair exists within 20 blocks of the camera.
-These edits disappear when their voxel data is evicted.
+radius and voxels two columns beyond it. Fluid simulation stays local.
 
 Nearby terrain receives sunlight shadows from solid scenery, players and
 mobs. One depth map serves both XR eyes. Low uses 512² at up to 9 Hz and
@@ -87,30 +85,30 @@ Use WASD to move and Ctrl to sprint. Press F or choose Fullscreen
 from the pause menu to enter game fullscreen. In supported browsers
 Craft then captures W so Ctrl+W can sprint without closing the tab.
 Exit fullscreen to restore the browser shortcut. Press Space to jump or hold Shift to
-sneak along ledges. In Creative or free exploration, double-tap Space to toggle flight.
+sneak along ledges. In Creative, double-tap Space to toggle flight.
 In flight, hold Space to rise or Shift to descend. All movement respects solid
 blocks, including glass and foliage. Unloaded columns block movement until
 their meshes arrive.
 
 In XR, use the left thumbstick to walk relative to your view, click it to
 toggle running, flick the right stick to snap turn 30°, press A to jump
-and hold B to sneak. In Creative or free exploration, double-tap A to switch flight
+and hold B to sneak. In Creative, double-tap A to switch flight
 on or off. Hold A to rise or B to descend in flight. Your gloves follow the controllers and your legs animate from travel. Physical steps
 also collide with the terrain. Gravity acts on the virtual floor, so crouching
 still changes your eye height.
 
-## Standard gamepads in Fly
+## Standard gamepads on screen
 
 Press a controller button to let the browser detect it. The on-screen guide
 shows the available actions and lights up as you use them. Use the left stick
 to move and the right stick to look. Click the left stick (L3) to toggle
 running or flight boost. A (Cross) jumps. Hold B (Circle) to sneak and
-stay on ledges. Double-tap A to toggle flight in Creative or free exploration. While
+stay on ledges. Double-tap A to toggle flight in Creative. While
 flying, hold A to ascend or B to descend.
 
 ## Destruction Playground
 
-Open `/fly/?blast` or `/xr/?blast`. New games and Rebuild start in **Survival**.
+Open `/fly/` or `/xr/`. New games and Rebuild start in **Survival**.
 Open the crafting menu with C, the mode button, gamepad X or XR Y.
 Select the mode row to switch. Survival disables flight. Walk over mined
 blocks to collect them, then choose materials from your pack.
@@ -140,7 +138,7 @@ Beyond 32 blocks, radius grows with the cube root of the fall distance,
 so doubling the height roughly doubles the volume. Water cushions falls. A ready shield or
 temporary immunity can save your hearts while the ground still explodes.
 The Playground saves buildings, mined blocks, craters and fluid sources
-automatically in this browser for each seed, shared between Fly and XR.
+automatically in this browser for each seed, shared between screen and XR.
 Rebuild erases this seed's solo save. Clearing site data removes local builds.
 The game saves your position, velocity, flight, view, hotbar, health, burn
 and breath timers, time of day, mode, collected blocks, gems and equipped
@@ -227,7 +225,7 @@ at 3,072 cells. Unloaded terrain keeps only its sources until it streams back.
 
 Ten wooden cottages surround the starter meadow. A day lasts 12 real
 minutes (two game minutes per second of play), starting at 08:00. Use
-/fly/?blast&hour=17.9 for a sunset in three seconds or /xr/?blast&hour=21
+/fly/?hour=17.9 for a sunset in three seconds or /xr/?hour=21
 for immediate night. Shared worlds follow the host's clock.
 
 In solo Playground the population switches to animals at 06:00 and to
@@ -354,8 +352,8 @@ remove the friendship. This stops discovery. Previously shared room
 codes remain usable until that session ends.
 
 Family & friends lists your own sessions and paired friends’ sessions. Each
-hosted Playground offers Play, VR and Watch. Other game modes and a
-guest’s own perspective offer Watch only. The game list refreshes every
+hosted Playground offers Play, VR and Watch. A guest’s own perspective
+offers Watch only. The game list refreshes every
 five seconds and entries expire after a minute without a heartbeat.
 Revision stores device registrations, profiles, friendships, temporary invitations and active
 room listings and multiplayer character saves. Solo and host saves stay in browser storage.
@@ -373,7 +371,6 @@ When the followed player leaves, the camera returns to the host.
 Spectators send no pose or edits and do not join the player count.
 Nearby discovery uses a separate read-only room. Spectators receive
 the world seed and build edits, while the game code stays private.
-Free flight shares camera poses and the time of day for local rendering.
 
 Host a separate world from the lobby or use your current Playground.
 Signed-in Playgrounds are automatically available to your other devices

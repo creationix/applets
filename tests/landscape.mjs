@@ -35,7 +35,7 @@ const world = {
 const game = makeBlast(world)
 const eye = [16.5,10.62,1.5]
 function stream (pos,edits=[]) {
-  const c = next(pos,false,edits,true)
+  const c = next(pos,edits)
   if (!c) return
   columns.set([c.x,c.z].join(),c)
   game.columnReady(c.x,c.z,0,c.pond,c.lava)

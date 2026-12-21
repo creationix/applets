@@ -134,7 +134,7 @@ function visible (m, x, y, z) {
   return true
 }
 
-export default async function makeWorld (gl, playground, seed) {
+export default async function makeWorld (gl, seed) {
   const shadows = makeShadows(gl)
   const source = shadows ? frag.replace('#version 300 es','#version 300 es\n#define SHADOWS') : frag
   const { program, attributes, uniforms } = createProgram(gl, vert, source)
@@ -151,7 +151,6 @@ export default async function makeWorld (gl, playground, seed) {
   let cx, cz, pending, busy = false, more = true
   let reset = false
   const edits = []
-  let lastShuffle = performance.now()
 
   worker.onmessage = ({ data }) => {
     pending = data
@@ -238,13 +237,10 @@ export default async function makeWorld (gl, playground, seed) {
         }
       }
     }
-    const now = performance.now()
-    const chaos = !playground && now - lastShuffle >= 200
-    if (!more && !chaos && !edits.length) return
-    if (chaos) lastShuffle = now
+    if (!more && !edits.length) return
     busy = true
     api.record?.(edits)
-    worker.postMessage({ radius, seed, eye, chaos, edits, reset, playground, saved: api.saved })
+    worker.postMessage({ radius, seed, eye, edits, reset, saved: api.saved })
     api.saved = undefined
     api.save?.sent()
     edits.length = 0
@@ -312,7 +308,7 @@ export default async function makeWorld (gl, playground, seed) {
     if (!column?.kinds || y<floorY || y>=ceiling) return
     return column.kinds[index(x,y,z)] - 1
   }
-  solid.step = (x,y,z) => playground && loaded(x,z) && kindAt(x,y,z) === kindsByName.stair.index
+  solid.step = (x,y,z) => loaded(x,z) && kindAt(x,y,z) === kindsByName.stair.index
   function melt (x,y,z) {
     // Water can start flowing before the mesh worker returns.
     const column = columns.get((x >> 4) + ',' + (z >> 4))

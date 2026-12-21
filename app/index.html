@@ -45,7 +45,7 @@
         </div>
       </div>
       <div class="start">
-        <a class="primary" href="/fly/?blast">Play now</a>
+        <a class="primary" href="/fly/">Play now</a>
         <a href="/app/guide/#controls">How to play</a>
       </div>
     </section>
@@ -61,20 +61,13 @@
     <section class="card" id="multiplayer">
       <h2>Join a game</h2>
       <form method="get" action="/fly/" class="join">
-        <input type="hidden" name="blast" value="">
         <input aria-label="Game code" name="coop" placeholder="Game code" required minlength="4" maxlength="16" autocomplete="off">
         <button class="primary">Play</button>
         <button formaction="/watch/">Watch</button>
       </form>
-      <p><a href="/fly/?blast&amp;coop=new">Host a shared Playground</a>. Anyone with the code can edit.</p>
+      <p><a href="/fly/?coop=new">Host a shared Playground</a>. Anyone with the code can edit.</p>
       <a href="/watch/">Watch nearby games →</a>
-    </section>
-    <section class="card">
-      <h2>More ways to play</h2>
-      <div class="row"><b>Free flight</b><a href="/fly/">Fly</a></div>
-      <p id="screen-share">Share nearby so others can watch in
-        <a href="/fly/?blast&amp;share">Playground</a> or
-        <a href="/fly/?share">Free flight</a>.</p>
+      <p id="screen-share"><a href="/fly/?share">Host and share nearby</a> so others can watch.</p>
     </section>
   </main>
   <dialog id="devices" aria-labelledby="device-title">

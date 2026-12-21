@@ -4,32 +4,29 @@ import { advertise } from './profile.js'
 // read-only room and identifies the initial camera target, never the build code.
 export function share (xr, nearby, status, scene) {
   const { coop, account, seed } = scene
-  const guest = coop && !coop.hosting
+  const guest = !coop.hosting
   const info = { type:'craft-view', xr, follow:true, seed,
     test:new URLSearchParams(location.search).has('roomtest'),
-    game:coop ? 'Playground' : 'Fly' }
-  let room, opening, retry, stopped = false, unlist, next = 0, look
+    game:'Playground' }
+  let room, opening, retry, stopped = false, unlist
   const off = [], feeds = new Map()
   const guests = new Set()
   function update () {
     let count = 0
     for (const ids of feeds.values()) count += ids.size
-    status((coop ? '' : room.code+' · ')+count+' watching')
+    status(count+' watching')
   }
   function listen (feed) {
     const ids = new Set()
     feeds.set(feed,ids)
-    if (coop) {
-      const unsubscribe = coop.subscribe(feed,ids)
-      off.push(unsubscribe,feed.on('closed',unsubscribe))
-    }
+    const unsubscribe = coop.subscribe(feed,ids)
+    off.push(unsubscribe,feed.on('closed',unsubscribe))
     const remove = id => { if (ids.delete(id)) update() }
     off.push(
       feed.on('message',(id,data)=>{
         if (!Number.isInteger(data?.follow)) return
         ids.add(id)
-        if (coop) coop.snapshot(feed,id,data.follow)
-        else feed.send(id,{ready:true,count:0})
+        coop.snapshot(feed,id,data.follow)
         update()
       }),
       feed.on('leave',remove), feed.on('away',remove),
@@ -52,7 +49,7 @@ export function share (xr, nearby, status, scene) {
       room = feed
       if (!guest) listen(feed)
       publish()
-      if (!coop?.hosting) unlist = advertise(account,feed,guest ? 'Guest' : info.game,xr)
+      if (guest) unlist = advertise(account,feed,'Guest',xr)
       feed.on('reconnected',publish)
       feed.on('closed',()=>{
         if (stopped) return
@@ -80,7 +77,7 @@ export function share (xr, nearby, status, scene) {
   }
   window.addEventListener('pagehide',hide)
   function hide (event) { if (!event.persisted) close() }
-  if (coop) off.push(coop.room.on('closed',close))
+  off.push(coop.room.on('closed',close))
   if (guest) {
     const host = coop.room.info.host
     function request () {
@@ -99,7 +96,7 @@ export function share (xr, nearby, status, scene) {
       status('Shared')
     }),coop.room.on('reconnected',request),coop.room.on('back',id=>{ if (id===host) request() }))
     request()
-  } else if (coop) {
+  } else {
     listen(coop.room)
     off.push(coop.room.on('message',(id,data)=>{
       if (!data?.requestWatch) return
@@ -109,15 +106,6 @@ export function share (xr, nearby, status, scene) {
     }),coop.room.on('leave',id=>guests.delete(id)))
     if (nearby) open()
     update()
-  } else {
-    account.then(player=>{ look=player.look })
-    open()
-  }
-  // Free flight viewers only need the camera pose and time of day.
-  function pose (time,eye,feet,yaw,hands,viewYaw,viewPitch) {
-    if (!room || !feeds.get(room)?.size || time<next) return
-    next = time+100
-    room.broadcast({eye:Array.from(eye),feet:Array.from(feet),yaw,hands,viewYaw,viewPitch,look,hour:scene.hour})
   }
   function setNearby (enabled) {
     nearby = enabled
@@ -125,5 +113,5 @@ export function share (xr, nearby, status, scene) {
     else if (room && nearby) publish()
     else if (room) room.hide()
   }
-  return { close, setNearby, pose:coop ? undefined : pose }
+  return { close, setNearby }
 }

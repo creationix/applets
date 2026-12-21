@@ -24,13 +24,11 @@ export default async function makeScene (gl, observer) {
   const account = observer ? null : identity()
   const sky = await makeSky(gl, '../imgs/blue-sky.webp')
   const params = new URLSearchParams(location.search)
-  const mode = observer?.room.info.game
-  const playground = observer ? mode==='Playground' : params.has('blast')
   const hour = Number(params.get('hour') ?? 8)
   let day = makeDay(hour >= 0 && hour < 24 ? hour : 8)
   const seed = params.get('seed') || 'craft'
   let coop = observer
-  if (!observer && playground && params.has('coop')) {
+  if (!observer && params.has('coop')) {
     try {
       const { connect } = await import('./coop.js')
       coop = await connect(params.get('coop'), seed)
@@ -39,9 +37,9 @@ export default async function makeScene (gl, observer) {
       return null
     }
   }
-  const world = await makeWorld(gl, playground, coop?.seed || seed)
-  const audio = playground && !observer ? effects() : null
-  const blast = playground && makeBlast(world, audio?.play)
+  const world = await makeWorld(gl, coop?.seed || seed)
+  const audio = !observer ? effects() : null
+  const blast = makeBlast(world, audio?.play)
   let state, warned = false
   let notice
   function syncNotice (message) {
@@ -60,11 +58,11 @@ export default async function makeScene (gl, observer) {
     warning.textContent = 'Some changes cannot be saved. Check browser storage before leaving.'
     document.body.append(warning)
   }
-  if (playground && !observer && (!params.has('coop') || coop?.hosting)) {
+  if (!observer && (!params.has('coop') || coop?.hosting)) {
     try { world.save = buildSave(localStorage, seed, !!coop, world, blast.liquids) }
     catch { saveFailed() }
   }
-  if (playground && !observer) {
+  if (!observer) {
     const {owner,localOwner,slot,look} = await account
     const saveOwner = owner || localOwner
     blast.account = account
@@ -99,8 +97,7 @@ export default async function makeScene (gl, observer) {
       })
     } catch { saveFailed() }
   }
-  const actors = blast || (observer ? {mobs:{animals:[]},drops:[]} : undefined)
-  coop?.attach(world, actors)
+  coop?.attach(world, blast)
   // A solo game can start hosting after the worker has consumed world.saved.
   // Replay its current build in the same way as an explicitly hosted world.
   let disposed = false
@@ -125,21 +122,17 @@ export default async function makeScene (gl, observer) {
     blast.coop = null
     document.querySelector('#players').hidden = true
   }
-  const view = playground && makeBlastView(gl, blast, world.blocks)
-  const combat = playground && !observer ? makeCombatView(gl, blast) : null
-  const mobs = makeMobView(gl, actors)
-  const liquids = playground && makeLiquidView(gl, blast, world)
-  const feedback = !observer && blast && makeFeedback(gl, blast)
+  const view = makeBlastView(gl, blast, world.blocks)
+  const combat = !observer ? makeCombatView(gl, blast) : null
+  const mobs = makeMobView(gl, blast)
+  const liquids = makeLiquidView(gl, blast, world)
+  const feedback = !observer && makeFeedback(gl, blast)
   return {
     blast, account, seed, get hour () { return day.hour }, host, stopHosting, get coop () { return coop }, feedback, state, unlockAudio: audio?.unlock,
     update (eye, feet, action, now = performance.now(), yaw = 0, hands, landing, framebuffer = null, viewYaw, viewPitch) {
       day.update(now, coop?.hostHour)
       if (observer) {
-        actors.now = now
-        if (!blast) {
-          world.update(eye)
-          return
-        }
+        blast.now = now
         while (blast.fragments.length && now-blast.fragments[0].born>1400) blast.fragments.shift()
         while (blast.debris.length && now-blast.debris[0].born>1100) blast.debris.shift()
         world.update(eye,blast.scatter,blast.columnReady,blast.liquids.columnGone)
@@ -147,12 +140,12 @@ export default async function makeScene (gl, observer) {
         return
       }
       coop?.update(eye, feet, yaw, hands, !!(action?.mine || action?.build), day.hour, viewYaw, viewPitch)
-      if (blast) blast.night = day.night
+      blast.night = day.night
       if (coop && action?.reset) {
         if (params.has('coop') || coop.players.size) action = null
         else coop.clearLog()
       }
-      if (blast && action?.reset) {
+      if (action?.reset) {
         try { world.save?.reset() } catch { saveFailed() }
         state?.reset()
         day = makeDay(hour>=0 && hour<24 ? hour : 8)
@@ -161,20 +154,18 @@ export default async function makeScene (gl, observer) {
       }
       const ready = state && world.loaded(feet[0],feet[2])
       if (ready) state.start(now)
-      if (blast) blast.update(now, action, feet, eye, landing)
+      blast.update(now, action, feet, eye, landing)
       if (ready) state.tick(now,day.hour)
       try { world.save?.flush() } catch { world.save = world.sourceChanged = null; saveFailed() }
-      world.update(eye, blast?.scatter, blast?.columnReady, blast?.liquids?.columnGone)
-      if (blast) {
-        const stats = blast.mobs.stats
-        if (stats.respawn && now >= stats.respawn) {
-          stats.hearts = maxHearts
-          stats.immune = now + 5000
-          stats.respawn = 0
-          return true
-        }
+      world.update(eye, blast.scatter, blast.columnReady, blast.liquids.columnGone)
+      const stats = blast.mobs.stats
+      if (stats.respawn && now >= stats.respawn) {
+        stats.hearts = maxHearts
+        stats.immune = now + 5000
+        stats.respawn = 0
+        return true
       }
-      world.cast?.(now,day,{feet,eye,yaw,hands,seat:blast?.coop?.seat || 0,
+      world.cast?.(now,day,{feet,eye,yaw,hands,seat:blast.coop?.seat || 0,
         using:action?.mine || action?.build},framebuffer,mobs)
       return false
     },
@@ -189,10 +180,8 @@ export default async function makeScene (gl, observer) {
       world.draw(viewProjection, positions, day)
       sky.draw(viewProjection, day)
       mobs.draw(viewProjection, positions, day)
-      if (view) {
-        view.draw(viewProjection, positions)
-        liquids.draw(viewProjection, positions, day)
-      }
+      view.draw(viewProjection, positions)
+      liquids.draw(viewProjection, positions, day)
       if (feedback) feedback.draw(positions.projection)
       if (combat) combat.draw(positions)
     },
@@ -202,12 +191,10 @@ export default async function makeScene (gl, observer) {
       coop?.close()
       if (feedback) feedback.dispose()
       mobs.dispose()
-      if (view) {
-        combat?.dispose()
-        liquids.dispose()
-        view.dispose()
-        audio?.dispose()
-      }
+      combat?.dispose()
+      liquids.dispose()
+      view.dispose()
+      audio?.dispose()
       world.dispose()
       sky.dispose()
     }

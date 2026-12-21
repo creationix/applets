@@ -1,4 +1,3 @@
-import { mouseLook } from './mouse.js'
 import { followCamera, facing } from './camera.js'
 import { share } from '../libs/share.js'
 import { controls } from './playground.js'
@@ -66,16 +65,16 @@ makeScene(gl).then(scene => {
   function refreshSharing () {
     badge.hidden = !nearby
     toggle.textContent = nearby ? (explicit ? 'Hide nearby' : 'Stop sharing')
-      : scene.blast && !explicit ? 'Host & share nearby' : 'Share nearby'
+      : !explicit ? 'Host & share nearby' : 'Share nearby'
     if (stream && scene.coop?.hosting) return stream.setNearby(nearby)
     stream?.close()
-    stream = nearby || listed || scene.coop?.hosting ? share(false, nearby, text => {
-      badge.textContent = (scene.coop ? 'Nearby · ' : 'Watch ') + text + ' ×'
+    stream = scene.coop && (nearby || listed || scene.coop.hosting) ? share(false, nearby, text => {
+      badge.textContent = 'Nearby · ' + text + ' ×'
     },scene) : null
   }
   async function toggleSharing () {
     if (toggle.disabled) return
-    if (scene.blast && !explicit) {
+    if (!scene.coop || !explicit) {
       if (nearby) scene.stopHosting()
       else {
         toggle.disabled = true
@@ -96,7 +95,7 @@ makeScene(gl).then(scene => {
   scene.account.then(async ({owner}) => {
     if (!owner) return
     listed = true
-    if (scene.blast && !scene.coop && !toggle.disabled) {
+    if (!scene.coop && !toggle.disabled) {
       toggle.disabled = true
       try { await scene.host() }
       catch { listed = false; return }
@@ -106,7 +105,7 @@ makeScene(gl).then(scene => {
     if (!toggle.disabled) refreshSharing()
   })
   const resume = scene.state?.resume
-  const playground = scene.blast && controls(canvas, scene, onDrag)
+  const playground = controls(canvas, scene, onDrag)
   const follow = followCamera(scene.solid)
   let face = facing()
   const camera = document.querySelector('#camera')
@@ -125,7 +124,7 @@ makeScene(gl).then(scene => {
     switchView()
     camera.blur()
   }
-  const survival = () => !!scene.blast?.gear?.survival
+  const survival = () => !!scene.blast.gear.survival
   let flying = !survival() && (resume?.flying ?? true)
   let groundedMode = survival()
   function jump () {
@@ -142,8 +141,8 @@ makeScene(gl).then(scene => {
     get z() { return move.KeyW - move.KeyS },
     get x() { return move.KeyA - move.KeyD },
     get y() { return Number(!!(move.ShiftLeft || move.ShiftRight)) - move.Space },
-    rotateY: resume?.desktop?.yaw ?? (playground ? 37 : 25),
-    rotateX: resume?.desktop?.pitch ?? (playground ? -21 : -12)
+    rotateY: resume?.desktop?.yaw ?? 37,
+    rotateX: resume?.desktop?.pitch ?? -21
   }
 
   const keys = Object.keys(move).filter(key => /^(Key|Shift|Space)/.test(key))
@@ -176,7 +175,7 @@ makeScene(gl).then(scene => {
     if (!sprintLabel.hidden) sprintLabel.hidden = true
   }
   window.onkeydown = evt => {
-    if ((playground && playground.blocked()) || evt.altKey || evt.metaKey) return
+    if (playground.blocked() || evt.altKey || evt.metaKey) return
     // Control may already be held when focus returns or a menu closes.
     // Refresh the modifier even on repeated movement keys.
     ctrl = evt.ctrlKey || evt.key === 'Control'
@@ -220,19 +219,6 @@ makeScene(gl).then(scene => {
     move.rotateX = Math.max(-90, Math.min(90, move.rotateX - my * 0.5))
   }
 
-  if (!playground) {
-    const mouse = mouseLook(canvas)
-    mouse.display()
-    canvas.onpointerdown = e => {
-      if (e.pointerType !== 'mouse') return
-      if (!mouse.free) mouse.capture()
-      else canvas.setPointerCapture(e.pointerId)
-    }
-    canvas.onmousemove = e => {
-      if (mouse.locked() || (mouse.free && (e.buttons & 1))) onDrag(e.movementX,e.movementY)
-    }
-  }
-
   const gamepad = makeGamepad(document.getElementById('gamepad'))
 
   const touch = touchControls(canvas,playground,scene)
@@ -259,9 +245,8 @@ makeScene(gl).then(scene => {
 
   let time = performance.now(), playTime = time
 
-  const seat = scene.blast?.coop?.seat || 0
-  const spawn = () => playground ? makePlayer(scene.solid, 14.5 - (seat % 4)*2, 13.5 - 1.62, 23.5 - Math.floor(seat/4))
-    : makePlayer(scene.solid, 16.5, 16 - 1.62, 25)
+  const seat = scene.blast.coop?.seat || 0
+  const spawn = () => makePlayer(scene.solid, 14.5 - (seat % 4)*2, 13.5 - 1.62, 23.5 - Math.floor(seat/4))
   let player = resume ? makePlayer(scene.solid,...resume.feet,resume.velocity) : spawn()
   if (scene.state) scene.state.capture = () => ({
     feet:player.feet, velocity:player.velocity, flying,
@@ -278,13 +263,9 @@ makeScene(gl).then(scene => {
     const elapsed = now - time
     const delta = Math.min(100, elapsed)
     time = now
-    if (playground && playground.blocked()) releaseKeys()
+    if (playground.blocked()) releaseKeys()
     const pad = touch(gamepad.poll(now),now,flying)
-    if (!playground && pad.pause) {
-      location.href = document.querySelector('#pause a').href
-      return
-    }
-    if (playground && (playground.menu(pad) || (scene.coop && !scene.coop.hosting && !scene.coop.synced))) {
+    if (playground.menu(pad) || (scene.coop && !scene.coop.hosting && !scene.coop.synced)) {
       scene.serviceRoom(player.eye)
       gamepad.display(flying)
       touch.clear()
@@ -316,7 +297,7 @@ makeScene(gl).then(scene => {
     } else if (!sprinting && !sprintLabel.hidden) sprintLabel.hidden = true
     if (l > 1) vec3.scale(T, T, 1 / l)
     vec3.rotateY(T, T, [0, 0, 0], ry)
-    const stats = scene.blast?.mobs?.stats
+    const stats = scene.blast.mobs.stats
     const swimUp = !!stats?.swimming && !!(move.Space || pad.lift > 0)
     const landing = player.move(delta / 1000, T[0] * dist, T[2] * dist, swimUp, flying ? T[1] * dist : null,
       sneak ? 1.32 : 1.62, sneak, stats?.current, stats?.swimming, autoJump)
@@ -332,28 +313,27 @@ makeScene(gl).then(scene => {
 
     mat4.multiply(V, P, mat4.invert(V, V))
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    const action = playground && playground(pad, player.eye, Q, width / height, now)
+    const action = playground(pad, player.eye, Q, width / height, now)
     if (action && position !== player.eye) action.camera = position
     const yaw = face(playTime, delta, ry + Math.PI, third, T, action)
     if (scene.update(player.eye, player.feet, action, playTime, yaw, undefined, landing, null, ry, rx)) {
       face = facing()
       player = spawn()
       position = player.eye
-      if (playground) flying = !survival()
-      move.rotateY = playground ? 37 : 25
-      move.rotateX = playground ? -21 : -12
+      flying = !survival()
+      move.rotateY = 37
+      move.rotateX = -21
     }
     const avatar = {
       armOnly: position === player.eye,
       feet: player.feet, eye: player.eye, seat, yaw,
-      using: action?.mine || action?.build, burning: scene.blast?.mobs?.stats.burning > playTime
+      using: action?.mine || action?.build, burning: scene.blast.mobs.stats.burning > playTime
     }
     if (scene.feedback) {
       scene.feedback.update(playTime, player.eye, pad.pad)
       scene.feedback.shake(V)
     }
     scene.draw(V, { avatar, light1Pos: player.eye, light2Pos: [position[0] + 40, 100, position[2] + 30], eyePos: position })
-    stream?.pose?.(now,player.eye,player.feet,yaw,null,ry,rx)
     updateWhenIdle()
 
     window.requestAnimationFrame(render)

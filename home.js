@@ -226,7 +226,7 @@ function gameRow (game) {
     line.append(a)
   }
   if (game.kind==='Playground') {
-    link('Play','/fly/?blast&coop=')
+    link('Play','/fly/?coop=')
   }
   link('Watch','/watch/#')
   return line

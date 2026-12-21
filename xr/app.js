@@ -41,7 +41,7 @@ if (xrButton) {
 
 let scene, movement, previousFrame, playTime
 let tools, stream, label, roomText
-if (xrButton && new URLSearchParams(location.search).has('blast')) {
+if (xrButton) {
   document.querySelector('main p').textContent += ' Aim with your right hand. Right trigger mines or attacks. Right grip uses the selected item. Left trigger and grip cycle items. X picks a block. Y opens crafting. Hold the right stick down for 1.2 seconds to rebuild.'
 }
 
@@ -80,7 +80,7 @@ export async function onSessionStarted (session) {
   roomText = 'Connecting…'
   const nearby = document.querySelector('#nearby').checked
   async function startSharing () {
-    if (scene.blast && !scene.coop) {
+    if (!scene.coop) {
       try { await scene.host() } catch {
         if (session === xrSession) roomText = 'Offline'
         return
@@ -94,10 +94,10 @@ export async function onSessionStarted (session) {
   previousFrame = undefined
   playTime = 0
   const saved = scene.state?.resume
-  tools = scene.blast && makeTools(scene.blast.gear,saved?.xr?.selected)
+  tools = makeTools(scene.blast.gear,saved?.xr?.selected)
   movement = makeMovement(scene.solid, scene.blast,saved)
   if (scene.state) scene.state.capture = () => ({...movement.snapshot(),desktop:saved?.desktop})
-  if (scene.blast) session.addEventListener('selectstart', scene.unlockAudio)
+  session.addEventListener('selectstart', scene.unlockAudio)
 
   // Get a reference space, which is required for querying poses. In this
   // case an 'local' reference space means that all poses will be relative
@@ -164,7 +164,7 @@ function onXRFrame (time, frame) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, glLayer.framebuffer)
 
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    const paused = scene.blast && scene.blast.gear.open
+    const paused = scene.blast.gear.open
     if (!paused) playTime += time - (previousFrame ?? time)
     previousFrame = time
     const position = movement(time, pose, paused ? [] : session.inputSources)
@@ -185,15 +185,14 @@ function onXRFrame (time, frame) {
     const head = pose.transform.matrix
     const viewYaw = movement.yaw + Math.atan2(head[8],head[10])
     const viewPitch = Math.atan2(-head[9],Math.hypot(head[8],head[10]))
-    const avatar = { xr: true, seat: scene.blast?.coop?.seat || 0, eye: Array.from(eyePos), feet: movement.feet, yaw, hands }
-    const action = scene.blast && tools(frame, xrRefSpace, movement, playTime)
-    if ((movement.landing || !scene.blast?.gear?.open) &&
+    const avatar = { xr: true, seat: scene.blast.coop?.seat || 0, eye: Array.from(eyePos), feet: movement.feet, yaw, hands }
+    const action = tools(frame, xrRefSpace, movement, playTime)
+    if ((movement.landing || !scene.blast.gear.open) &&
         scene.update(eyePos, movement.feet, action, playTime, yaw, hands, movement.landing, glLayer.framebuffer, viewYaw, viewPitch)) {
       movement = makeMovement(scene.solid, scene.blast)
       return
     }
     if (scene.feedback) scene.feedback.update(playTime, eyePos, null, session.inputSources)
-    stream?.pose?.(time,eyePos,movement.feet,yaw,hands,viewYaw,viewPitch)
     for (const view of pose.views) {
       const { x, y, width, height } = glLayer.getViewport(view)
       gl.viewport(x, y, width, height)
@@ -207,7 +206,7 @@ function onXRFrame (time, frame) {
       mat4.multiply(hud, hud, panel)
       mat4.multiply(hud, view.projectionMatrix, hud)
       scene.draw(VP, { projection: view.projectionMatrix, hud, eyePos, light1Pos, light2Pos, avatar })
-      label.draw(hud, scene.coop ? scene.coop.label : scene.blast ? roomText : 'Watch ' + roomText)
+      label.draw(hud, scene.coop ? scene.coop.label : roomText)
     }
   }
   updateWhenIdle()

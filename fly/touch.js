@@ -95,13 +95,12 @@ export function touchControls (canvas, playground, scene) {
     mode(true)
     const el=e.target.closest('#touch-actions button') || e.target
     if (el!==canvas && el!==jump && el!==sneak) return
-    if (playground?.blocked()) return
+    if (playground.blocked()) return
     scene.unlockAudio?.()
     e.preventDefault()
     el.setPointerCapture(e.pointerId)
     if (el===canvas) {
-      if (!playground) start(e.clientX<innerWidth/2 ? move : aim,e)
-      else if (onMoveStick(move.el.getBoundingClientRect(),e)) start(move,e)
+      if (onMoveStick(move.el.getBoundingClientRect(),e)) start(move,e)
       else touches.set(e.pointerId, {
         pointerId:e.pointerId, start:e.timeStamp, clientX:e.clientX, clientY:e.clientY,
         x:e.clientX, y:e.clientY
@@ -149,8 +148,7 @@ export function touchControls (canvas, playground, scene) {
   window.addEventListener('resize',clear)
   document.addEventListener('visibilitychange',clear)
   get('touch-pause').onclick=()=>{
-    if (playground) playground.pause()
-    else location.href=location.protocol==='file:'?'index.html':'/app/'
+    playground.pause()
   }
   const input={}
   read.clear=clear
@@ -158,7 +156,7 @@ export function touchControls (canvas, playground, scene) {
   function read (pad,now,flight) {
     if (active && (pad.x || pad.z || pad.lookX || pad.lookY || pad.mine || pad.use || pad.jump || pad.inventory || pad.craft || pad.pause || pad.step || pad.navigate || pad.confirm || pad.cancel || pad.camera)) mode(false)
     if (!active) return pad
-    if (playground?.blocked()) clear()
+    if (playground.blocked()) clear()
     if (flight!==flying) {
       flying=flight
       lock(false)

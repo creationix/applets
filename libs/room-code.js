@@ -38,11 +38,10 @@ export function showJoinError (error, code) {
     <p role="alert"></p>
     <a id="watch-room" hidden>Watch this game →</a>
     <form method="get">
-      <input type="hidden" name="blast">
       <input name="coop" placeholder="Game code" aria-label="Game code" required autocomplete="off" maxlength="16">
       <button>Join</button>
     </form>
-    <a href="?blast&coop=new">Host a new game</a>
+    <a href="?coop=new">Host a new game</a>
   </section>`
   panel.querySelector('h1').textContent = watch ? 'This code is for watching' : hosting ? 'Could not host' : 'Could not join'
   panel.querySelector('p').textContent = watch

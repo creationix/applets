@@ -1,4 +1,4 @@
-window.craftOptions = location.search.slice(1) || 'blast'
+window.craftOptions = location.search.slice(1)
 if (/CraftTV/.test(navigator.userAgent)) window.craftOptions += '&view=5&shadows=off'
 const style = document.createElement('style')
 style.textContent = '#share{display:none!important}#pause a{display:block;padding:12px}'
