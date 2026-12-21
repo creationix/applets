@@ -22,8 +22,14 @@ try {
   assert.equal(stacks[0].kind,gold)
   assert.equal(stacks[0].count,10)
   assert.ok(stacks[0].p[1]<55)
-  next([16,56,16],[[16,4,16,4,'impact'],[16,-10,16,0]],1,stacks)
-  assert.equal(calls,30,'fall craters and mining do not roll TNT loot')
+  const impact = [16,55,16,3,'impact']
+  const loot = []
+  next([16,56,16],[...edits,impact,impact],1,loot)
+  assert.equal(calls,30+edits.filter(([x,,z])=>Math.hypot(x-16,z-16)<=3).length)
+  assert.equal(loot[0].count,Math.floor((calls-30)/3))
+  const before = calls
+  next([16,56,16],[[16,-10,16,0]],1,stacks)
+  assert.equal(calls,before,'mining does not roll blast loot')
 } finally { Math.random=roll }
 
 const world = {edits:[],loaded:()=>true,solid:()=>true,rebuild(){}}

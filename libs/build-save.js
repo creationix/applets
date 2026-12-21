@@ -71,7 +71,7 @@ export function buildSave (storage, seed, shared, world, liquids) {
         }
         const entry = data[slot] ??= []
         entry[0] = typeof replacement === 'number' ? blockNames[replacement] : ''
-        entry[1] = rotation
+        entry[1] = kind==='impact' ? 24 : rotation
       })
     }
     for (const [id,data] of dirty) storage.setItem(prefix+id,JSON.stringify(data))

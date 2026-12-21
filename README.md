@@ -129,7 +129,7 @@ Place or stack unlit TNT, then use Fire on a red crate to start
 a chain reaction. Nearby crates fly outward, bounce off terrain and explode
 after 1.2 seconds. Blasts remove blocks within four blocks. TNT between
 four and five blocks away lights in place. The bottom layer stays intact.
-Each building block TNT destroys has a one-in-three chance to drop.
+Each building block destroyed by TNT or a landing blast has a one-in-three chance to drop.
 Walk over the little stacks in Survival to collect them within 30 seconds.
 The loot magnet works too. In co-op the closest eligible player gets the stack.
 Flight is safe. Release climb to hover or double-tap jump to disable flight.
@@ -138,8 +138,12 @@ heart, five cost one, thirteen cost two and twenty-five cost three. A six-block 
 Falls crack the surviving rim of the crater. Stone and masonry become
 cobblestone, basalt becomes stone and grass becomes dirt. TNT skips this step.
 Deeper craters start at 10, 18 and 32 blocks. Free fall keeps accelerating.
-Beyond 32 blocks, radius grows with the cube root of the fall distance,
-so doubling the height roughly doubles the volume. Water cushions falls. A ready shield or
+Beyond 32 blocks, doubling the drop adds six blocks to the radius, with
+no hard cap. A 128-block fall blasts a radius of 15. The HUD shows your
+feet's X, Y (height) and Z below the hearts. On seed `craft`, drop from
+X −122, Y 164, Z −58 to take out the observatory.
+Landing blasts hurt monsters and nearby players, ignite wood and set off
+TNT. The jumper takes fall damage only. Water cushions falls. A ready shield or
 temporary immunity can save your hearts while the ground still explodes.
 The Playground saves buildings, mined blocks, craters and fluid sources
 automatically in this browser for each seed, shared between screen and XR.

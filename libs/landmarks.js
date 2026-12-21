@@ -125,7 +125,7 @@ export function library (u,v,put,t) {
 }
 
 // A flared observation tower. The spiral opens through the outer target ring.
-// The central powder train sits three blocks beneath the bullseye.
+// The central powder train sits four blocks beneath the bullseye.
 export const targetHeight = 50
 export function targetTower (u,v,put,t) {
   const r = Math.hypot(u,v)
@@ -134,15 +134,15 @@ export function targetTower (u,v,put,t) {
   const spoke = !a || !b
   const rib = Math.min(a,b)<=1 || Math.abs(a-b)<=1
   for (let y=0;y<targetHeight;y++) {
-    const band = (y+4)%10
+    const band = (y+5)%10
     const edge = 10 + Math.max(0,4-y, y-44)
-    if (y===0 || (!band && r<=11) || (y===46 && r<=14)) {
+    if (y===0 || (!band && r<=11) || (y===45 && r<=14)) {
       put(y,spoke ? t.gold : r>10 ? t.copper : t.spruce)
     } else if (r>edge-1 && !(spoke && band===1 && r<=10) && r<=edge+1 && (y>4 || !spoke)) {
       put(y,rib ? y%5===0 ? t.lantern : t.slateBrick : band<3 ? t.ruby : t.glass)
     } else if (rib && r>edge && r<=edge+2 && y>4) {
       put(y,band===0 ? t.aquaLamp : t.copper)
-    } else if (r<1.5 && y%5===1) put(y,t.gold)
+    } else if (r<1.5 && y%5===0) put(y,t.gold)
   }
   const x = u-9
   let hatch = false

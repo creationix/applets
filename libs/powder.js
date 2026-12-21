@@ -28,11 +28,11 @@ export function powderStores (world,charges,limit) {
       if (active.has(id)) continue
       const [i,j] = id.split(',').map(Number)
       active.add(id)
-      generate(i,j,(x,y,z)=>{
+      generate(i,j,(x,y,z,anchored)=>{
         const p = [x,y,z]
         if (spent.has(p.join()) || world.save?.changed(x,y,z)) return
         if (charges.length>=limit) return
-        charges.push({p,due:Infinity,store:id})
+        charges.push({p,due:Infinity,store:id,anchored})
       })
     }
   }

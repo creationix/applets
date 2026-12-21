@@ -11,17 +11,17 @@ import { materials } from './materials.js'
 import { makeFire } from './fire.js'
 import { makeSweep, overlapsPlayer } from './player.js'
 
-// Beyond the starter craters, excavated volume scales with impact energy.
+// Fall distance comes from actual impact speed. Each doubling of speed
+// beyond a 32-block drop adds another 12 blocks of radius, without a cap.
 export function craterRadius (blocks) {
   if (blocks < 6) return 0
   if (blocks < 18) return 1
   if (blocks < 32) return 2
-  return Math.floor(3 * Math.cbrt(blocks / 32))
+  return Math.floor(3 + 6 * Math.log2(blocks / 32))
 }
 
 export { aim }
 
-const ignitionRadius = blastRadius + 1
 const throwScale = 2
 // Scale both launch and fall so the higher arc keeps its flight time and range.
 const heightScale = 3.5
@@ -41,14 +41,14 @@ function reach (origin,direction,eye=origin) {
 const distance = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])
 
 // Positions use the low corner of the block, just like the renderer.
-function launch (charge, source, gap, now, solid) {
+function launch (charge, source, gap, radius, now, solid) {
   const { p } = charge
   const dx = p[0] - source[0], dz = p[2] - source[2]
   // A stacked crate needs a sideways kick even when directly above the blast.
   const angle = dx || dz ? Math.atan2(dz, dx) : p[0] * 2.4 + p[2]
   // Keep the arc and fuse consistent. Give adjacent crates over four
   // times the horizontal speed of crates at the four-block blast edge.
-  const speed = throwScale * (2 + (blastRadius - gap) * 2.2)
+  const speed = throwScale * (2 + (radius - gap) * 2.2)
   charge.velocity = [Math.cos(angle) * speed, 8.5 * heightScale, Math.sin(angle) * speed]
   charge.sweep = makeSweep(solid, p, [0, 0, 0], [1, 1, 1])
   charge.time = now
@@ -99,10 +99,29 @@ export function makeBlast (world, sound = () => {}) {
     fire.columnReady(x,z,game.now ?? now)
   }
   const detonations = []
-  function detonate (p, now) {
-    detonations.push(p)
-    mobs.frighten(p, now)
+  // Only the host changes terrain and fuses. Peers replay the local
+  // effects, skipping blast damage for the player who already took the fall.
+  function detonate (p, now, radius = blastRadius, hurt = true) {
+    if (hurt) detonations.push({p,radius})
+    mobs.frighten(p, now, radius)
     burst(p, now, true)
+    if (game.mining && distance(p, game.mining.p) <= radius) game.mining = null
+  }
+  function explode (p, now, radius, impact = false, guest) {
+    const center = p.map(Math.round)
+    const edit = [...center,radius]
+    if (impact) edit.push('impact')
+    if (guest!==undefined) edit.push(guest)
+    world.edits.push(edit)
+    fire.blast(center,radius,now)
+    detonate(p,now,radius,!impact || guest!==undefined)
+    for (const other of charges) {
+      const gap = distance(p,other.p)
+      if (other.due<=now || gap>radius+1) continue
+      stores?.consume(other)
+      other.due = Math.min(other.due,now+1200)
+      if (!other.anchored && gap<=radius) launch(other,p,gap,radius,now,world.solid)
+    }
   }
   const pendingMines = new Map()
   const game = { stairAt:world.solid.step, piles:[], confirmMine, apply, burst, detonate, columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
@@ -129,10 +148,10 @@ export function makeBlast (world, sound = () => {}) {
   // Launch intact blocks, then split them on the way down. These are
   // visual only and never participate in collision checks or light TNT.
   function scatter (cx, cz, removed) {
-    for (let i = 0; i < removed.length; i += 5) {
+    for (let i = 0; i < removed.length; i += 6) {
       const slot = removed[i]
       const dx = removed[i + 2], dy = removed[i + 3], dz = removed[i + 4]
-      const force = 1 - Math.hypot(dx, dy, dz) / blastRadius
+      const force = 1 - Math.hypot(dx, dy, dz) / removed[i+5]
       const speed = throwScale * (2 + 7 * force + Math.random())
       const angle = dx || dz ? Math.atan2(dz, dx) + (Math.random() - 0.5) * 0.45 : Math.random() * 2 * Math.PI
       fragments.push({
@@ -170,13 +189,7 @@ export function makeBlast (world, sound = () => {}) {
   function apply (op, p, a, b) {
     const [x,y,z] = p
     if (op === 'impact') {
-      for (const q of charges) if (q.due===Infinity && distance(q.p,p)<=a) {
-        stores?.consume(q)
-        q.due = game.now+450
-        sound('fuse')
-      }
-      world.edits.push([...p,a,'impact'])
-      burst(p, game.now, true)
+      explode(p,game.now,a,true,b)
     } else if (op === 'mine') {
       fire.remove(x,y,z)
       world.edits.push([...p,0])
@@ -280,30 +293,19 @@ export function makeBlast (world, sound = () => {}) {
         const { p, due } = charges[i]
         if (due > now) continue
         charges.splice(i, 1)
-        const center = p.map(Math.round)
-        world.edits.push([...center, blastRadius])
-        fire.blast(center, blastRadius, now)
-        detonate(p, now)
-        for (const other of charges) {
-          const gap = distance(p, other.p)
-          if (other.due <= now || gap > ignitionRadius) continue
-          stores?.consume(other)
-          other.due = Math.min(other.due, now + 1200)
-          if (gap <= blastRadius) launch(other, p, gap, now, world.solid)
-        }
-        if (game.mining && distance(p, game.mining.p) <= blastRadius) game.mining = null
+        explode(p,now,blastRadius)
       }
       liquids.update(now, fire, feet, eye, game.coop?.players)
       fire.update(now)
       if (stores) for (const q of charges) if (q.store && q.due!==Infinity) stores.consume(q)
     }
     // Resolve live local and co-op blasts together before fire contact.
-    // A distant charge cannot grant immunity against a closer simultaneous hit.
+    // Compare distances in TNT units so the strongest simultaneous hit wins.
     if (feet && detonations.length) {
       let nearest = Infinity
-      for (const [x,y,z] of detonations) {
+      for (const {p:[x,y,z],radius} of detonations) {
         const dy = Math.max(0, feet[1]-y-.5, y+.5-(eye?.[1] ?? feet[1]+1.62))
-        nearest = Math.min(nearest, Math.hypot(feet[0]-x-.5, dy, feet[2]-z-.5))
+        nearest = Math.min(nearest, Math.hypot(feet[0]-x-.5, dy, feet[2]-z-.5)*blastRadius/radius)
       }
       if (nearest <= blastRadius) mobs.hurtPlayer(now, nearest <= 1.5 ? 3 : nearest <= 3 ? 2 : 1)
     }

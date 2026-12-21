@@ -49,7 +49,7 @@ export function paintHearts (ctx,value,total,x,y,spacing) {
 }
 
 // The playground uses the same screen-space panel in Fly and stereo XR.
-// Only upload new pixels when the health, gem count or feedback changes.
+// Only upload new pixels when the displayed values change.
 function paintGear (ctx, gear) {
   const selected = choices[gear.cursor]
   ctx.fillStyle = '#142332'
@@ -79,7 +79,7 @@ function paintGear (ctx, gear) {
 }
 
 // Top edges in the headset texture. Leave unused rows transparent.
-const xrRows = { air:120, reward:166, gems:272, notice:330, height:378 }
+const xrRows = { air:166, reward:212, gems:318, notice:376, height:424 }
 export function makeCombatView (gl, game) {
   const { program, uniforms } = createProgram(gl, vertex, fragment)
   const panel = gl.createTexture()
@@ -94,7 +94,7 @@ export function makeCombatView (gl, game) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   let last
-  function draw ({ hud }) {
+  function draw ({ hud, avatar }) {
     const dead = !!stats.respawn
     const hurt = stats.hit > game.now
     const healed = stats.pickup > game.now
@@ -107,11 +107,13 @@ export function makeCombatView (gl, game) {
     const notice = digging ? (game.mining.harvest ? 'Mining · '+digging : 'Pickaxe needed for drops') : gear.until > game.now && !dead && !hurt && !reward ? gear.message : ''
     const air = stats.airUntil != null && !dead ? Math.ceil(stats.air*10) : -1
     const fixed = !!hud && !dead && !gear.open
-    const key = [fixed, gear.version, reward?.id, gems, gear.healed, gear.equipped.size, air, dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, stats.wood, stats.stone, gear.selected].join()
+    const [x,y,z] = avatar.feet
+    const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z)
+    const key = [bx,by,bz,fixed, gear.version, reward?.id, gems, gear.healed, gear.equipped.size, air, dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, stats.wood, stats.stone, gear.selected].join()
     if (key !== last) {
       last = key
       const badges = !dead && gear.equipped.size > 0 && !reward
-      const height = fixed ? xrRows.height : 74 + (gear.selected ? 46 : 0) + (air >= 0 ? 46 : 0) +
+      const height = fixed ? xrRows.height : (dead ? 74 : 120) + (gear.selected ? 46 : 0) + (air >= 0 ? 46 : 0) +
         (reward ? 106 : badges ? 44 : 0) + (gems ? 58 : 0) + (notice ? 48 : 0)
       if (ctx.canvas.height !== height) ctx.canvas.height = height
       else ctx.clearRect(0,0,420,height)
@@ -134,16 +136,26 @@ export function makeCombatView (gl, game) {
         ctx.font = 'bold 40px system-ui'
         ctx.fillStyle = '#ffffff'
         ctx.fillText(String(stats.gems),357,36,96)
+        ctx.fillStyle = '#102031'
+        ctx.fillRect(0,74,420,46)
+        ctx.font = 'bold 32px monospace'
+        ctx.fillStyle = '#d3e6f5'
+        ctx.fillText('X '+bx,70,97,134)
+        ctx.fillText('Z '+bz,350,97,134)
+        ctx.fillStyle = '#ffe17c'
+        ctx.fillText('Y '+by,210,97,134)
       }
+      let row = dead ? 74 : 120
       if (gear.selected) {
         ctx.fillStyle = '#142332'
-        ctx.fillRect(0,74,420,46)
+        ctx.fillRect(0,row,420,46)
         ctx.fillStyle = '#ffdd95'
         ctx.font = 'bold 32px system-ui'
         const count = gear.survival && gear.selected!=='Fire' ? gear.held ? ' · '+gear.durability[gear.held]+' left' : ' ×'+gear.count(gear.selected) : ''
-        ctx.fillText('‹   '+gear.selected+count+'   ›',210,96,405)
+        ctx.fillText('‹   '+gear.selected+count+'   ›',210,row+22,405)
+        row += 46
       }
-      let row = fixed ? xrRows.reward : gear.selected ? 120 : 74
+      if (fixed) row = xrRows.reward
       if (reward) {
         ctx.fillStyle = '#ffe17c'
         ctx.fillRect(0,row,420,106)

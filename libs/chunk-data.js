@@ -82,10 +82,10 @@ export default function terrain (seed) {
         add(x+side,y+2,z+row)
       }
     } else if (type===5) {
-      // Five blocks catches the fuse but leaves the next crate anchored.
-      for (let h=targetHeight-3;h>1;h-=5) {
-        add(x,y+h,z)
-        if (h===37 || h===27 || h===17 || h===7) {
+      // The fixed central line survives a direct impact. Side crates can fly.
+      for (let h=targetHeight-4;h>0;h-=5) {
+        add(x,y+h,z,true)
+        if (h===36 || h===26 || h===16 || h===6) {
           for (const sign of [-1,1]) {
             add(x+sign*5,y+h,z)
             add(x,y+h,z+sign*5)

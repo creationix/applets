@@ -1,3 +1,4 @@
+import { blastRadius } from './crater.js'
 import { aim } from './ray.js'
 import { defuse, pursue, strike } from './combat.js'
 import { seededRandom } from './noise.js'
@@ -203,10 +204,10 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     }
   }
 
-  function frighten ([x, y, z], now) {
+  function frighten ([x, y, z], now, radius = blastRadius) {
     for (const m of animals) {
       const dx = m.p[0] - x - 0.5, dz = m.p[2] - z - 0.5
-      const d = Math.hypot(dx, m.p[1] - y, dz)
+      const d = Math.hypot(dx, m.p[1] - y, dz)*blastRadius/radius
       if (d >= 10 || m.dead) continue
       if (m.hostile && d <= 4.5) {
         damage(m, 3, now)

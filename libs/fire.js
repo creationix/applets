@@ -1,3 +1,4 @@
+import { crater } from './crater.js'
 import { editable } from './height.js'
 import { blocks } from './blocks.js'
 
@@ -73,16 +74,10 @@ export function makeFire (world, charges, sound, liquids) {
 
   function blast ([x, y, z], radius, now) {
     if (!world.flammable) return
-    const reach = radius + 1
-    for (let a = -reach; a <= reach; a++) {
-      for (let b = -reach; b <= reach; b++) {
-        for (let c = -reach; c <= reach; c++) {
-          const d = a * a + b * b + c * c
-          if (d <= radius * radius) remove(x + a, y + b, z + c)
-          else if (d <= reach * reach) ignite(x + a, y + b, z + c, now)
-        }
-      }
-    }
+    crater(x,y,z,radius,true,(a,b,c,rim) => {
+      if (rim) ignite(a,b,c,now)
+      else remove(a,b,c)
+    })
   }
 
   function update (now) {

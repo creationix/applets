@@ -20,7 +20,11 @@ const validBlock = (kind, rotation) => materials.some(m => m.kind === kind && !m
 const impactCell = p => validPoint(p) && p.every(Number.isInteger) && p[1]>floorY && p[1]<=ceiling
 function validEdit (e) {
   if (!Array.isArray(e)) return false
-  if (e.length===5 && e[4]==='impact') return validImpact(e[3]) && impactCell(e.slice(0,3))
+  if (e[4]==='impact') {
+    // A guest impact carries its sender so only that player skips the echoed hit.
+    const guest = e.length===6 && (typeof e[5]==='string' || Number.isInteger(e[5]))
+    return (e.length===5 || guest) && validImpact(e[3]) && impactCell(e.slice(0,3))
+  }
   return cell(e.slice(0,3)) &&
     (e.length === 4 ? Number.isInteger(e[3]) && e[3] >= 0 && e[3] <= 4 : e.length === 6 && e[3] === 0 && validBlock(e[4], e[5]))
 }
@@ -300,7 +304,7 @@ export async function connect (code, seed, observer, shared = true) {
       } else if (data.op && (data.op==='impact' ? impactCell : cell)(data.p)) {
         if (data.op === 'impact' && !validImpact(data.a)) return
         const player = players.get(id)
-        if (player && Math.hypot(...data.p.map((n,i) => n-player.eye[i])) < 27) command(data.op, data.p, data.a, data.b)
+        if (player && Math.hypot(...data.p.map((n,i) => n-player.eye[i])) < 27) command(data.op, data.p, data.a, data.op==='impact' ? id : data.b)
       }
     } else if (id === host) {
       if (!observer && data.award) game.grant(data.award.kind,data.award.count)
@@ -308,8 +312,10 @@ export async function connect (code, seed, observer, shared = true) {
         for (const e of data.edits) {
           world.edits.push(e)
           if (!observer && e.length===4 && e[3]===0) game.confirmMine(e)
-          if (!observer && synced && e.length === 4 && e[3] === 4) game.detonate(e.slice(0,3), game.now)
-          else if (synced && e[3]) game.burst(e.slice(0,3), game.now, true)
+          if (synced && e[3]) {
+            if (observer) game.burst(e.slice(0,3),game.now,true)
+            else game.detonate(e.slice(0,3),game.now,e[3],e[5]!==room.id)
+          }
         }
         offset += data.edits.length
       }

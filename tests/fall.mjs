@@ -30,10 +30,11 @@ for (const dt of [1/90,1/30,.1]) {
   assert.deepEqual(fall(18,dt),[3,[[0,8,0,2,'impact']]])
   assert.deepEqual(fall(25,dt),[2,[[0,8,0,2,'impact']]])
   assert.deepEqual(fall(32,dt),[2,[[0,8,0,3,'impact']]])
-  assert.deepEqual(fall(80,dt),[2,[[0,8,0,4,'impact']]])
-  assert.deepEqual(fall(80,dt,'shield'),[5,[[0,8,0,4,'impact']]])
-  assert.deepEqual(fall(256,dt),[2,[[0,8,0,6,'impact']]])
-  assert.deepEqual(fall(2048,dt),[2,[[0,8,0,12,'impact']]])
+  assert.deepEqual(fall(80,dt),[2,[[0,8,0,10,'impact']]])
+  assert.deepEqual(fall(80,dt,'shield'),[5,[[0,8,0,10,'impact']]])
+  assert.deepEqual(fall(128,dt),[2,[[0,8,0,15,'impact']]])
+  assert.deepEqual(fall(256,dt),[2,[[0,8,0,21,'impact']]])
+  assert.deepEqual(fall(2048,dt),[2,[[0,8,0,39,'impact']]])
   for (const mode of ['water','fly']) assert.deepEqual(fall(30,dt,mode),[5,[]])
 }
 console.log('Safe jumps, water, flight and scaled landing impacts passed')
@@ -61,3 +62,26 @@ const dive = makePlayer((x,y)=>y<=8,.5,2057,.5)
 for (let i=0;i<100;i++) dive.move(.1,0,0,false)
 assert.ok(Math.abs(dive.velocity+330)<1e-6)
 console.log('Still accelerating at 330 blocks/sec after ten seconds')
+
+// Landing and TNT use the same damaging blast, fire ring and delayed fuses.
+// Keep the jumper's damage separate, including when a shield absorbs it.
+const arena = {
+  solid: (x,y,z)=>y<=8, loaded:()=>true, edits:[],
+  flammable: (x,y,z)=>x===4 && y===8 && z===0
+}
+const impactGame = makeBlast(arena)
+const monster = {hostile:true,hp:3,p:[2.5,9,.5],staggerReady:0}
+impactGame.mobs.animals.push(monster)
+impactGame.gear.equipped.add('shield')
+const near={p:[1,9,0],due:Infinity}, rim={p:[0,8,4],due:Infinity}, far={p:[0,8,5],due:Infinity}
+impactGame.charges.push(near,rim,far)
+impactGame.update(100,null,[.5,9,.5],[.5,10.62,.5],{fall:32,p:[0,8,0],wetCheck:[.5,9,.5]})
+assert.ok(monster.dead)
+assert.equal(impactGame.mobs.stats.hearts,5)
+assert.ok(impactGame.flames.has('4,8,0'))
+assert.ok(near.velocity && near.due===1300)
+assert.ok(!rim.velocity && rim.due===1300)
+assert.equal(far.due,Infinity)
+impactGame.scatter(0,0,[0,1,14,0,0,15])
+assert.ok(impactGame.fragments[0].vx>0,'debris at a large crater edge flies outward')
+console.log('Landing fire, lethal mob damage, shield, debris and TNT chain passed')
