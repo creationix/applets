@@ -1,5 +1,19 @@
 import { extraTiles } from './tiles.js'
 
+// Test a cube against each clip plane using its most positive corner.
+export function visible (m, x, y, z, size = 16) {
+  for (let axis = 0; axis < 3; axis++) {
+    for (let sign = -1; sign <= 1; sign += 2) {
+      const a = m[3] + sign * m[axis]
+      const b = m[7] + sign * m[axis + 4]
+      const c = m[11] + sign * m[axis + 8]
+      if (a * x + b * y + c * z + m[15] + sign * m[axis + 12] +
+          size * (Math.max(a, 0) + Math.max(b, 0) + Math.max(c, 0)) < 0) return false
+    }
+  }
+  return true
+}
+
 /**
  * @typedef {{location:number,vertex:WebGLBuffer,index:WebGLBuffer}} IndexedBufferInfo
  */

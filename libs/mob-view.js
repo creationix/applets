@@ -4,8 +4,8 @@ import { strikePose } from './held-tool.js'
 import { fox } from './fox.js'
 import { materialSound } from './mining.js'
 import { explorer } from './avatar.js'
-import { createProgram } from './gl.js'
-import { mobLimit, enemyHealth } from './mobs.js'
+import { createProgram, visible } from './gl.js'
+import { mobLimit, hostileLimit, enemyHealth } from './mobs.js'
 
 const chips = { wood:0xc78c51, soil:0x916240, metal:0xcedce2, dust:0xffffff, glass:0xbceffe, cloth:0xecc376 }
 
@@ -43,7 +43,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
   const vao = gl.createVertexArray()
   const buffer = gl.createBuffer()
-  const data = new Float32Array((mobLimit * 54 + 32 * 7 + 32 * 64 + 128) * 13)
+  const data = new Float32Array(((mobLimit + hostileLimit) * 54 + 32 * 7 + 32 * 64 + 128) * 13)
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
@@ -341,6 +341,9 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       x = m.p[0] - eyePos[0]
       y = m.p[1] - eyePos[1]
       z = m.p[2] - eyePos[2]
+      // Count either eye in XR, never the sun's shadow camera. Beyond
+      // 46 blocks the mob shader has already blended completely into haze.
+      if (m.departing && !casting && x*x+z*z<48*48 && visible(vp,x-1,y,z-1,2)) m.lastSeen = game.now
       c = Math.cos(m.yaw)
       s = Math.sin(m.yaw)
       if (!m.dead && m.burning > game.now) flames(m.height)

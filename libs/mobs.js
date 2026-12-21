@@ -7,7 +7,9 @@ import { blocks } from './blocks.js'
 import { makeSweep } from './player.js'
 
 export const enemyHealth = { ember:6, streak:6, hopper:6, snapper:6, bandit:8, ram:10 }
+// Allow both groups during the change of light.
 export const mobLimit = 14
+export const hostileLimit = 5
 const tau = Math.PI * 2
 const meadow = [[6, 17, 'sheep'], [11, 16, 'pig'], [8, 18, 'chicken'], [13, 15, 'villager'], [16, 27, 'villager'], [21, 10, 'villager']]
 const species = ['pig', 'sheep', 'chicken']
@@ -94,8 +96,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
   function spawn (x, z, type, home, eye, now, surface) {
     const aquatic = type === 'snapper'
     const hostile = !!enemyHealth[type]
-    if (defeated.has(home) || (hostile && animals.filter(m => m.hostile).length >= 5)) return
-    if (animals.length >= mobLimit || animals.some(m => m.home === home)) return
+    if (defeated.has(home) || animals.some(m => m.home === home)) return
     const col = world.columns.get((x >> 4) + ',' + (z >> 4))
     if (!col?.kinds) return
     const slot = (x & 15) + (z & 15) * 16
@@ -149,7 +150,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
 
   const random = seededRandom(world.seed || '')
   function guides (eye,now) {
-    if (!world.seed || animals.length >= mobLimit || animals.some(m=>m.type==='fox')) return
+    if (!world.seed || animals.some(m=>m.type==='fox')) return
     // One small search area per 96-block region, away from the starter village.
     const cx = Math.floor(eye[0]/96), cz = Math.floor(eye[2]/96)
     for (let i=cx-1;i<=cx+1;i++) for (let j=cz-1;j<=cz+1;j++) {
@@ -167,24 +168,30 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
   function populate (eye, now, peaceful) {
     for (const [id, until] of defeated) if (now >= until) defeated.delete(id)
     for (const [id,until] of healReady) if (now>=until) healReady.delete(id)
-    if (!night) guides(eye,now)
-    if (peaceful) return
-    for (const [x, z, type] of (night ? enemies : meadow)) spawn(x, z, type, type+':'+x+','+z, eye, now)
+    // The departing group must not use up the incoming group's slots.
+    const limit = (night ? hostileLimit : mobLimit) + animals.filter(m=>m.hostile!==night).length
+    if (!night && animals.length<limit) guides(eye,now)
+    if (peaceful || animals.length>=limit) return
+    for (const [x, z, type] of (night ? enemies : meadow)) {
+      spawn(x, z, type, type+':'+x+','+z, eye, now)
+      if (animals.length>=limit) return
+    }
     // Visit nearer columns first. Stable home IDs survive remeshing and border crossings.
     const cx = Math.floor(eye[0] / 16), cz = Math.floor(eye[2] / 16)
-    if (night && animals.length < 5) {
-      for (let i=-1; i<=1; i++) for (let j=-1; j<=1; j++) pondSpawn(cx+i,cz+j,eye,now)
+    if (night) {
+      for (let i=-1; i<=1; i++) for (let j=-1; j<=1 && animals.length<limit; j++) pondSpawn(cx+i,cz+j,eye,now)
     }
-    for (let ring = 0; ring <= 2 && animals.length < mobLimit; ring++) {
+    for (let ring = 0; ring <= 2 && animals.length < limit; ring++) {
       for (let i = -ring; i <= ring; i++) {
-        for (let j = -ring; j <= ring; j++) {
+        for (let j = -ring; j <= ring && animals.length < limit; j++) {
           if (Math.max(Math.abs(i), Math.abs(j)) !== ring) continue
           const x = cx + i, z = cz + j
           if (x === 0 && (z === 0 || z === 1)) continue
           let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263)
           h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0
           const a = x * 16 + 3 + h % 10, b = z * 16 + 3 + (h >>> 8) % 10
-          spawn(a, b, night ? predators[(h >>> 16) % predators.length] : species[(h >>> 16) % species.length], x + ',' + z, eye, now)
+          const group = night ? predators : species
+          spawn(a, b, group[(h >>> 16) % group.length], (night ? 'night' : 'day') + x + ',' + z, eye, now)
         }
       }
     }
@@ -216,9 +223,17 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       gear.notice('Gold X · Dig '+trail.depth+' blocks to the chest',now)
     }
     if (isNight !== night || peaceful !== shared) {
+      if (peaceful !== shared) animals.length = 0
       shared = peaceful
       night = isNight
-      animals.length = 0
+      if (night) trail = stats.trail = null
+      for (const m of animals) {
+        m.departing = night && !m.hostile
+        if (m.departing) {
+          m.lastSeen = now
+          m.think = now
+        }
+      }
       nextSpawn = 0
     }
     const dt = Math.min(0.1, (now - (last ?? now)) / 1000)
@@ -236,7 +251,9 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       const dx = eye[0] - p[0], dz = eye[2] - p[2]
       const distance = Math.hypot(dx, dz)
       const x = Math.floor(p[0]), y = Math.floor(p[1]), z = Math.floor(p[2])
-      if (distance > 44 || !world.loaded(x, z) || world.solid(x, y, z)) {
+      // Give them time to start walking and ignore momentary camera turns.
+      const gone = m.departing ? now-m.lastSeen>1200 : distance>44
+      if (gone || !world.loaded(x, z) || world.solid(x, y, z)) {
         animals.splice(i, 1)
         continue
       }
@@ -244,7 +261,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
         animals.splice(i,1)
         continue
       }
-      if (liquids.contact(m, p, m.r, m.height, now, fire)) {
+      if (liquids.contact(m, p, m.r, m.height, now, fire, !night && m.hostile)) {
         damage(m, 1, now)
         if (m.dead) continue
       }
@@ -268,6 +285,12 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
           damage(m,m.hp,now)
           explode([x,y,z],now)
           continue
+        }
+      } else if (m.departing) {
+        m.moving = true
+        if (now>=m.think) {
+          m.goal = Math.atan2(-dx,-dz) + (Math.random()-.5)*.85
+          m.think = now+1200
         }
       } else if (guiding) {
         // Stop beside the marked block so the player can mine it.
@@ -318,7 +341,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
           if (ox*sx + oz*sz > 0 && Math.hypot(ox, oz) < m.r + other.r + 0.25) walk = false
         }
       }
-      const speed = !walk ? 0 : chasing ? (aggressive ? 4.6 : 3.4) : fleeing ? 3.9 : following || guiding ? 2.6 : 0.85
+      const speed = !walk ? 0 : chasing ? (aggressive ? 4.6 : 3.4) : fleeing ? 3.9 : m.departing ? 1.75 : following || guiding ? 2.6 : 0.85
       if (m.charge) m.speed = walk ? m.rush : 0
       else m.speed += (speed - m.speed) * Math.min(1, dt * 9)
       const travelSpeed = now < m.recoil ? -3 : m.speed
@@ -382,7 +405,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     }
     if (!held && nearest.petUntil <= now) {
       nearest.petUntil = now + 1300
-      if (nearest.type==='fox') {
+      if (nearest.type==='fox' && !nearest.departing) {
         const trail = findTrail(world,liquids,nearest.p)
         if (trail) {
           trail.until = now+60000

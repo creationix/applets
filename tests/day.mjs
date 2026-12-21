@@ -42,13 +42,31 @@ const world = {
 }
 const game = makeBlast(world)
 const animals = game.mobs.animals
-for (const [time,night] of [[0,false],[360000,true],[720000,false]]) {
-  game.night = night
-  game.update(time,null,[8.5,9,20.5],[8.5,10.62,20.5])
-  assert.ok(animals.length > 0)
-  assert.ok(animals.every(a=>a.hostile===night))
+const advance = time => game.update(time,null,[8.5,9,20.5],[8.5,10.62,20.5])
+advance(0)
+const friends = animals.slice()
+assert.ok(friends.length && friends.every(m=>!m.hostile))
+game.night = true
+advance(360000)
+const monsters = animals.filter(m=>m.hostile)
+assert.ok(monsters.length)
+assert.ok(friends.every(m=>animals.includes(m) && m.departing && m.moving))
+const watched = friends[0]
+for (let t=360050;t<=362000;t+=50) {
+  watched.lastSeen = t
+  advance(t)
 }
-console.log('Village, accelerated clock and day/night spawns passed')
+assert.deepEqual(animals.filter(m=>!m.hostile),[watched])
+advance(363250)
+assert.ok(!animals.includes(watched))
+game.night = false
+advance(720000)
+assert.ok(monsters.every(m=>animals.includes(m) && m.burning>720000))
+const hp = monsters[0].hp
+advance(720700)
+assert.equal(monsters[0].hp,hp-1)
+assert.ok(animals.some(m=>!m.hostile && !m.burning))
+console.log('Day and night overlap, offscreen departures and sunrise fire passed')
 
 const villagers = animals.filter(m=>m.type==='villager')
 assert.ok(villagers.length >= 2)
@@ -67,7 +85,11 @@ greet(villagers[1],781000)
 assert.equal(stats.hearts,4)
 assert.equal(stats.gems,0)
 
+for (let t=781100;t<797000;t+=100) game.mobs.update(t,[8.5,10.62,20.5],false,null,false)
+assert.ok(animals.every(m=>!m.hostile),'dry monsters burn to death')
+
 // Use the real starter pond, then follow a swimmer under the surface and back to land.
+game.mobs.reset()
 const {pond} = columns.get('1,1')
 game.columnReady(1,1,797000,pond)
 const tick = (t,feet) => game.mobs.update(t,[feet[0],feet[1]+1.62,feet[2]],false,feet,true)
@@ -90,4 +112,6 @@ for (let t=800050;t<=803000;t+=50) {
   assert.ok(game.liquids.underwater(fish.p))
 }
 assert.ok(animals.includes(fish))
+game.mobs.update(803050,[17.5,10.62,20.5],false,null,false)
+assert.ok(animals.includes(fish) && !fish.burning,'water protects the snapper')
 console.log('Villager healing, shared cooldown, night bandits, diving and shoreline safety passed')

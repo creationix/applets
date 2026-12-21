@@ -4,6 +4,7 @@ import { makeFlowers } from './flowers.js'
 import { makeShadows } from './shadows.js'
 import { viewDistance } from './view-distance.js'
 import {
+  visible,
   createArrayTexture,
   createProgram,
   loadImage,
@@ -119,20 +120,6 @@ const frag = `#version 300 es
 
 /** Block textures image */
 const img = loadImage('../imgs/minecraft-block-textures.webp')
-
-// Test a 16³ box against each clip plane using its most positive corner.
-function visible (m, x, y, z) {
-  for (let axis = 0; axis < 3; axis++) {
-    for (let sign = -1; sign <= 1; sign += 2) {
-      const a = m[3] + sign * m[axis]
-      const b = m[7] + sign * m[axis + 4]
-      const c = m[11] + sign * m[axis + 8]
-      if (a * x + b * y + c * z + m[15] + sign * m[axis + 12] +
-          16 * (Math.max(a, 0) + Math.max(b, 0) + Math.max(c, 0)) < 0) return false
-    }
-  }
-  return true
-}
 
 export default async function makeWorld (gl, seed) {
   const shadows = makeShadows(gl)

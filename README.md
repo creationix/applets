@@ -231,8 +231,9 @@ minutes (two game minutes per second of play), starting at 08:00. Use
 /fly/?hour=17.9 for a sunset in three seconds or /xr/?hour=21
 for immediate night. Shared worlds follow the host's clock.
 
-In solo Playground the population switches to animals at 06:00 and to
-hostile creatures at 18:00. Co-op remains peaceful.
+At 06:00 daylight sets monsters on fire. Water protects them as long as
+they stay wet. At 18:00 friendly creatures walk away and disappear once
+out of view. Monsters start spawning while they leave. Co-op stays peaceful.
 
 ### Animals
 
