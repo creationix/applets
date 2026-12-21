@@ -181,12 +181,13 @@ export function createWorld (seed, mesh, changes = new Map()) {
     const occupancy = new Uint32Array(maskSize)
     const kinds = playground ? new Uint8Array(c.data.length) : null
     const fuel = playground ? new Uint32Array(maskSize) : null
-    let slices = 0
+    let slices = 0, treasures
     for (let i = 0; i < c.data.length; i++) {
       if (!c.data[i]) continue
       slices |= 1 << (i >> 12)
       occupancy[word(i)] |= bit(i)
       if (kinds) kinds[i] = c.data[i] >> 5
+      if (kinds && kinds[i]===blocks.treasure.index+1) (treasures ??= []).push(i)
       if (fuel && wood.has(c.data[i] >> 5)) fuel[word(i)] |= bit(i)
     }
     // Spawn only on exposed grass and paths, never roofs or treetops.
@@ -206,6 +207,6 @@ export function createWorld (seed, mesh, changes = new Map()) {
     }
     const fragments = c.fragments
     c.fragments = null
-    return { x: c.x, z: c.z, pond, lava, flowers, occupancy, kinds, fuel, ground, fragments, meshes, more: !!(dirty.size || queue.length) }
+    return { x: c.x, z: c.z, pond, lava, flowers, treasures, occupancy, kinds, fuel, ground, fragments, meshes, more: !!(dirty.size || queue.length) }
   }
 }

@@ -336,8 +336,8 @@ export function makeBlast (world, sound = () => {}) {
         stats.air = 1
       }
     }
-    if (game.coop && (!game.coop.hosting || game.coop.players?.size)) mobs.animals.length = 0
-    else if (world.columns && eye) mobs.update(now, eye, materials[input?.material]?.name === 'Grass', feet, game.night)
+    const shared = !!game.coop && (!game.coop.hosting || !!game.coop.players?.size)
+    if (world.columns && eye) mobs.update(now, eye, materials[input?.material]?.name === 'Grass', feet, game.night, shared)
     if (mobs.stats.respawn) {
       game.mining = game.target = null
       return

@@ -210,7 +210,7 @@ export default async function makeWorld (gl, hunting, playground, seed) {
       if ((pending.flowers.length || columns.get(id)?.flowers.length) &&
           Math.abs(x-cx)<=3 && Math.abs(z-cz)<=3) fields.refresh()
       const old = columns.get(id)
-      const column = { x,z,parts,occupancy,kinds,fuel,ground,flowers:pending.flowers,
+      const column = { x,z,parts,occupancy,kinds,fuel,ground,flowers:pending.flowers, treasures:pending.treasures,
         pond:pending.pond ?? old?.pond, lava:pending.lava ?? old?.lava, active:false }
       columns.set(id,column)
       if (old?.active) {

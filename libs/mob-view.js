@@ -1,5 +1,6 @@
 import { nameplates } from './nameplates.js'
 import { strikePose } from './held-tool.js'
+import { fox } from './fox.js'
 import { materialSound } from './mining.js'
 import { explorer } from './avatar.js'
 import { createProgram } from './gl.js'
@@ -41,7 +42,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
   const vao = gl.createVertexArray()
   const buffer = gl.createBuffer()
-  const data = new Float32Array((mobLimit * 42 + 32 * 7 + 32 * 64 + 6) * 13)
+  const data = new Float32Array((mobLimit * 42 + 32 * 7 + 32 * 64 + 128) * 13)
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
@@ -300,6 +301,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       if (m.grounded) box(0,.009,0,m.r*1.55,.01,m.r*1.6,0x596044)
       y += bob
       if (m.type === 'villager') person(m,wave)
+      else if (m.type==='fox') fox(box,m,wave,blink,game.now)
       else if (bird) {
         box(0,.4,0,.48,.42,.55,wool)
         box(0,face,.16,.4,.4,.38,0xfffcf1)
@@ -317,7 +319,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
         }
         box(.09*Math.sin(game.now*.01+m.x),sheep ? .79 : .62,-.55,.15,.15,.16,sheep ? wool : 0xe97887)
       }
-      if (m.type !== 'villager') for (const side of [-1,1]) {
+      if (m.type !== 'villager' && m.type !== 'fox') for (const side of [-1,1]) {
         const a = side * (bird ? .125 : .2)
         box(a,face+.055,front,.092,blink ? .026 : .12,.032,dark)
         if (!blink) box(a-.018,face+.083,front+.019,.032,.035,.012,0xffffff)
@@ -346,6 +348,24 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
         box(0,h-.105,0,.21,.075,.08,0xff305b)
         box(0,h-.18,0,.09,.075,.08,0xff305b)
         for (const side of [-1,1]) box(side*.1,h+.11,0,.13,.08,.08,0xff6581)
+      }
+    }
+    const trail = game.mobs.stats?.trail
+    if (trail && !casting) {
+      const {path,chest} = trail
+      const tick = game.now*.003
+      c = Math.cos(tick)
+      s = Math.sin(tick)
+      for (let i=0;i<path.length;i++) {
+        const p = path[i], q = path[i+1] || chest
+        const t = tick%1
+        x = p[0]+.5+(q[0]-p[0])*t-eyePos[0]
+        z = p[2]+.5+(q[2]-p[2])*t-eyePos[2]
+        const lift = Math.max(0,1-(i+t)/5)
+        y = Math.max(p[1],q[1])+.39+lift*1.32+.1*Math.sin(tick+i)-eyePos[1]
+        const size = .14+.05*Math.sin(i*1.5-tick*2)
+        box(0,0,0,size,size,size,i%3 ? 0xffc422 : 0xfffa8c,0,tick)
+        if (i%3===0) box(0,0,0,.055,size*1.9,.055,0xfffbd5,0,tick)
       }
     }
     if (!casting) for (const { item, p } of game.drops) {

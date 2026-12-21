@@ -246,6 +246,11 @@ hostile creatures at 18:00. Co-op remains peaceful.
 
 ### Animals
 
+During daylight, pet the orange fox near the village mine at (16, 5) or
+near a windmill, lodge or observatory. Follow the moving gold sparks to
+a reachable chest. The trail lasts a minute or until the chest is mined.
+Each player has their own fox and trail in co-op. The treasure is shared.
+
 Pigs, sheep and chickens wander near the cottage and spawn on exposed
 grass and dirt as you explore. Aim at one and use Mine to pet it. It hops
 and shows a heart, restoring up to half a heart per pet. Release before

@@ -1,3 +1,5 @@
+import terrain from './chunk-data.js'
+import { findTrail } from './fox.js'
 import { ceiling, surface as groundHeight, slotY } from './height.js'
 import { makeGear } from './gear.js'
 import { blocks } from './blocks.js'
@@ -12,6 +14,7 @@ export const maxHearts = 5
 
 export function makeMobs (world, liquids, solid = world.solid, reward = () => {}, sound = () => {}, fire) {
   const animals = []
+  const siteAt = world.seed && terrain(world.seed).site
   let last, night = false, nextSpawn = 0, healReady = 0
   const defeated = new Map()
   const stats = { hearts: maxHearts, gems: 0, immune: 0, respawn: 0, hit: 0, pickup: 0, swing: 0 }
@@ -103,6 +106,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
 
   function reset () {
     animals.length = 0
+    stats.trail = null
     defeated.clear()
     gear.reset()
     stats.burning = 0
@@ -128,7 +132,9 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     if (!y || y > ceiling-2 || solid(x, y, z) || solid(x, y+1, z)) return
     if (!aquatic) {
       const kind = col.kinds[slot + (y - 1) * 256] - 1
-      if (liquids.get(x,y,z) || (kind !== blocks.grass.index && kind !== blocks.dirt.index)) return
+      if (liquids.get(x,y,z)) return
+      if (kind !== blocks.grass.index && kind !== blocks.dirt.index &&
+          !(type==='fox' && (kind===blocks.snow.index || kind===blocks.stone.index))) return
     }
     x += 0.5
     z += 0.5
@@ -165,8 +171,22 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     }
   }
 
-  function populate (eye, now) {
+  function guides (eye,now) {
+    if (!siteAt) return
+    spawn(16,5,'fox','village fox',eye,now)
+    const i = Math.round((eye[0]-8)/64), j = Math.round((eye[2]-8)/64)
+    for (let a=i-1;a<=i+1;a++) for (let b=j-1;b<=j+1;b++) {
+      const {x,z,turn,build} = siteAt(8+a*64,8+b*64)
+      if (!build || Math.hypot(x-eye[0],z-eye[2])>43) continue
+      const [dx,dz] = [[0,1],[1,0],[0,-1],[-1,0]][turn]
+      spawn(x+dx*7+dz*2,z+dz*7-dx*2,'fox','fox'+a+','+b,eye,now)
+    }
+  }
+
+  function populate (eye, now, peaceful) {
     for (const [id, until] of defeated) if (now >= until) defeated.delete(id)
+    if (!night) guides(eye,now)
+    if (peaceful) return
     for (const [x, z, type] of (night ? enemies : meadow)) spawn(x, z, type, type+':'+x+','+z, eye, now)
     // Visit nearer columns first. Stable home IDs survive remeshing and border crossings.
     const cx = Math.floor(eye[0] / 16), cz = Math.floor(eye[2] / 16)
@@ -205,8 +225,12 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     }
   }
 
-  function update (now, eye, lure, feet, isNight = false) {
-    if (isNight !== night) {
+  let shared = false
+  function update (now, eye, lure, feet, isNight = false, peaceful = false) {
+    const trail = stats.trail
+    if (trail && (now>=trail.until || world.kindAt(...trail.chest)!==blocks.treasure.index)) stats.trail = null
+    if (isNight !== night || peaceful !== shared) {
+      shared = peaceful
       night = isNight
       animals.length = 0
       nextSpawn = 0
@@ -214,7 +238,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     const dt = Math.min(0.1, (now - (last ?? now)) / 1000)
     last = now
     if (now >= nextSpawn) {
-      populate(eye, now)
+      populate(eye, now, peaceful)
       nextSpawn = now + 500
     }
     for (let i = animals.length - 1; i >= 0; i--) {
@@ -357,6 +381,12 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     }
     if (!held && nearest.petUntil <= now) {
       nearest.petUntil = now + 1300
+      if (nearest.type==='fox') {
+        const trail = findTrail(world,liquids,nearest.p)
+        if (trail) trail.until = now+60000
+        stats.trail = trail
+        gear.notice(trail ? 'Follow the gold sparks to treasure!' : 'No treasure in reach',now)
+      }
       const villager = nearest.type === 'villager'
       if (!villager && nearest.grounded) nearest.vy = 3.9
       if (stats.hearts >= maxHearts) {
@@ -368,7 +398,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
         const healed = Math.min(.5,maxHearts-stats.hearts)
         stats.hearts += healed
         stats.pickup = now+650
-        gear.notice('+'+healed+' ♥',now)
+        if (nearest.type!=='fox') gear.notice('+'+healed+' ♥',now)
         sound('gem')
       }
     }
