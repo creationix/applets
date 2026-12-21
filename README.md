@@ -58,6 +58,8 @@ go. Some spurs end in bare rock, others open into chambers with ore or
 lava. Explore far branches for gold-trimmed chests. Each yields copper
 and a gem in Survival and stays empty until a rebuild or new world.
 
+Rare deep junctions open into vaulted halls roughly 40–50 blocks wide. On seed `craft`, enter at X −327, Z 7 and explore toward X −312, Y −28, Z 23.
+
 Forests, meadows and mountain ranges grow broader beyond the village.
 On seed `craft`, look for giant firs near (−198, 130) and a high snowy
 ridge near (−152, −152). Large landmarks are at least 210 blocks apart. Head east to the castle

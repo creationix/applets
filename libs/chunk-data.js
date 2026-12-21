@@ -66,6 +66,7 @@ export default function terrain (seed) {
     if (Math.max(Math.abs(x-site.x),Math.abs(z-site.z)) < (site.type>=3 ? 24 : 11)) return false
     return height(x,z)<=15 && !pondsNear(x,z).some(p => Math.hypot(x-p.x,z-p.z)<13)
   })
+  generate.cave = cavesNear
   generate.site = landmark
   // Crates are entities. The host can stream them for a distant guest
   // without generating or meshing the guest's terrain.

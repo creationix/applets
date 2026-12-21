@@ -1,3 +1,4 @@
+import { deepCave, carveDeep } from './deep-caves.js'
 import { floorY } from './height.js'
 import { stairRotation } from './orientation.js'
 // A district fits exactly seven chunks per side. Build its branching paths
@@ -148,7 +149,8 @@ function plan (left,back,rand,suitable) {
     }
     if (n.chest) kind[slot(n.x,n.z)] = chest
   }
-  return {x:start.x,z:start.z,dx,dz,slot,floor,clearance,kind,uphill}
+  const vault = deepCave(paths,left,back,rand)
+  return {vault,x:start.x,z:start.z,dx,dz,slot,floor,clearance,kind,uphill}
 }
 
 export function carve (x,z,cave,put,tile,lava) {
@@ -159,6 +161,7 @@ export function carve (x,z,cave,put,tile,lava) {
     put(x,13,z,tile.oakPlanks)
   }
   const s = cave.slot(x,z), h = cave.clearance[s]
+  if (cave.vault) carveDeep(x,z,cave.vault,put,tile,h ? cave.floor[s] : null)
   if (!h) return
   const y = cave.floor[s], kind = cave.kind[s]
   for (let k=1;k<=h;k++) put(x,y+k,z,0)
