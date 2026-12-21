@@ -58,16 +58,10 @@ export function makeLiquids (world) {
     actor.current[0] = dx * scale
     actor.current[1] = down
     actor.current[2] = dz * scale
-    // Shade stops daylight damage immediately. Lava and block fires
-    // keep their own burn duration, even after the actor reaches cover.
-    const ignited = !wet && (lava || (fire?.flames.size && fire.touches(p,radius,size,now)))
-    if (wet || (actor.sunburn && !sunlight)) actor.burning = 0
-    if (ignited || (!wet && sunlight)) {
+    if (wet) actor.burning = 0
+    else if (sunlight || lava || (fire?.flames.size && fire.touches(p,radius,size,now))) {
       if (!(actor.burning > now)) actor.nextBurn = now + 650
-      if (ignited || actor.sunburn || !(actor.burning > now)) {
-        actor.sunburn = !ignited
-        actor.burning = now + 3400
-      }
+      actor.burning = now + 3400
     }
     if (actor.burning > now && now >= actor.nextBurn) {
       actor.nextBurn = now + 1500

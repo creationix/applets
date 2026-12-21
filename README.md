@@ -231,8 +231,8 @@ minutes (two game minutes per second of play), starting at 08:00. Use
 /fly/?hour=17.9 for a sunset in three seconds or /xr/?hour=21
 for immediate night. Shared worlds follow the host's clock.
 
-From 06:00 direct sunlight sets monsters on fire. Shade and water protect
-them as the sun moves. At 18:00 friendly creatures walk away and disappear once
+From 06:00 direct sunlight sets monsters on fire. In shade the flames
+burn for up to 3.4 more seconds. Water puts them out immediately. At 18:00 friendly creatures walk away and disappear once
 out of view. Monsters start spawning while they leave. Co-op stays peaceful.
 
 ### Animals

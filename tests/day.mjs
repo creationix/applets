@@ -136,20 +136,22 @@ assert.ok(hopper.burning>300)
 const health=hopper.hp
 step(1000)
 assert.equal(hopper.hp,health-1)
+const expires=hopper.burning
 roof=true
 step(1200)
-assert.equal(hopper.burning,0)
+assert.equal(hopper.burning,expires,'shade does not extinguish or refresh the fire')
 step(2800)
-assert.equal(hopper.hp,health-1,'shelter stops damage')
+assert.equal(hopper.hp,health-2,'fire keeps hurting in shade')
+step(4500)
+assert.ok(hopper.burning<=4500,'flames burn out naturally under cover')
 roof=false
-step(3000)
-assert.ok(hopper.burning>3000,'removing a roof exposes the mob again')
-const fire={flames:new Set([1]),touches:()=>true}
-arena.liquids.contact(hopper,hopper.p,hopper.r,hopper.height,3100,fire,true)
-roof=true
-step(3300)
-assert.ok(hopper.burning>3300,'shade does not extinguish a block fire')
-roof=false
-for (let t=3500;t<16000;t+=100) step(t)
+step(4700)
+assert.ok(hopper.burning>4700,'removing a roof exposes the mob again')
+const [x,y,z]=hopper.p.map(Math.floor)
+arena.liquids.pour(x,y,z,'water')
+step(4800)
+assert.equal(hopper.burning,0,'water extinguishes sunlight fire immediately')
+arena.liquids.reset()
+for (let t=5000;t<17000;t+=100) step(t)
 assert.ok(hopper.dead,'sustained sunlight kills an exposed monster')
 console.log('Moving shadows, roof edits, fire sources and sunlight damage passed')
