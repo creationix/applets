@@ -143,10 +143,6 @@ export function controls (canvas, scene, drag) {
     }[name]
     updateHint()
   }
-  const swingArt = document.createElement('div')
-  swingArt.id = 'swing-art'
-  document.body.appendChild(swingArt)
-  let swing, lastArt
   const quickbar = [...slots.map(slot => slot.button), fire]
   function selectItem (index) {
     if (index === slots.length) select('fire')
@@ -389,6 +385,22 @@ export function controls (canvas, scene, drag) {
   const direction = vec3.create()
   read.pause = () => openPause()
   read.menu = pad => {
+    if (scene.coop?.ended) {
+      if (!pause.dataset.ended) {
+        if (bench.dialog.open) bench.toggle()
+        openPause(false)
+        pause.dataset.ended = 'true'
+        pause.querySelector('h2').textContent = scene.coop.ended
+        pause.querySelector('p').textContent = 'Play stopped. Choose a live game in the lobby or start another one.'
+        for (const el of pause.querySelectorAll('button')) el.hidden = el!==resume
+        resume.textContent = 'Find a game'
+        resume.onclick = () => { location.href='/app/' }
+        pause.oncancel = e => { e.preventDefault(); resume.click() }
+        resume.focus()
+      }
+      if (pad.confirm || pad.cancel || pad.pause) resume.click()
+      return true
+    }
     if (!padMode && (pad.pause || pad.reset || pad.craft || pad.navigate || pad.confirm || pad.cancel)) {
       padMode = true
       updateHint()
@@ -454,16 +466,6 @@ export function controls (canvas, scene, drag) {
       if (pad.cancel) closePalette()
     }
     gear.hold(tool === 'build' ? selected()?.id : undefined)
-    const motion = scene.blast.mining || (scene.blast.mobs.stats.swing > scene.blast.now)
-    const art = gear.held || 'hand'
-    if (lastArt !== art) {
-      swingArt.innerHTML = toolArt(art)
-      lastArt = art
-    }
-    if (motion !== swing) {
-      swing = motion
-      swingArt.classList.toggle('swing', !!swing)
-    }
     if (pad.use || pad.mine) scene.unlockAudio()
     center.hidden = pad.touch || (!padMode && !locked()) || !palette.hidden
     if (reset) {

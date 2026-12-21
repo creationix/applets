@@ -1,7 +1,11 @@
 import { nameplates } from './nameplates.js'
+import { strikePose } from './held-tool.js'
+import { materialSound } from './mining.js'
 import { explorer } from './avatar.js'
 import { createProgram } from './gl.js'
 import { mobLimit } from './mobs.js'
+
+const chips = { wood:0xc78c51, soil:0x916240, metal:0xcedce2, dust:0xffffff, glass:0xbceffe, cloth:0xecc376 }
 
 // One instanced batch for every animal, including feet, faces and hearts.
 const vertex = `#version 300 es
@@ -37,7 +41,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
   const vao = gl.createVertexArray()
   const buffer = gl.createBuffer()
-  const data = new Float32Array((mobLimit * 42 + 32 * 7 + 32 * 48) * 13)
+  const data = new Float32Array((mobLimit * 42 + 32 * 7 + 32 * 64 + 6) * 13)
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
@@ -206,11 +210,19 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
     function player (id, body, first) {
       if (!body) return
       if (id === 'self' && game.look) body.look = game.look
+      if (id==='self' && game.gear) {
+        const strike = strikePose(game,body.eye,body.yaw)
+        if (strike) Object.assign(body,strike)
+      } else if (body.strike) {
+        Object.assign(body,body.strike)
+        body.phase = (body.phase+Math.min(110,now-body.at)/350)%1
+      }
+      if (body.armOnly && body.phase==null) return
       const { feet, yaw } = body
       x = feet[0]-eyePos[0]
       y = feet[1]-eyePos[1]
       z = feet[2]-eyePos[2]
-      if (Math.hypot(x,z) > 48 || (!casting && !first && Math.hypot(x,z) < .44 && Math.abs(body.eye[1]-eyePos[1]) < .55)) return
+      if (Math.hypot(x,z) > 48 || (!casting && !first && !body.armOnly && Math.hypot(x,z) < .44 && Math.abs(body.eye[1]-eyePos[1]) < .55)) return
       c = Math.cos(yaw)
       s = Math.sin(yaw)
       let stride = strides.get(id)
@@ -231,6 +243,26 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       explorer(box, body, now, first, stride)
     }
     player('self', avatar, avatar?.xr)
+    // Small chips kick out from the struck face, then fall under gravity.
+    const job = game.mining
+    if (job && !casting && !job.source) {
+      const t = ((game.now-job.start)%350)/Math.min(350,job.duration)-.32
+      if (t>=0) {
+        const color = chips[materialSound(job.kind)] ?? 0xacabb1
+        const {p,near} = job
+        x = p[0]+.5-eyePos[0]+(near[0]-p[0])*(.54+.48*t)
+        y = p[1]+.5-eyePos[1]+(near[1]-p[1])*(.54+.48*t)
+        z = p[2]+.5-eyePos[2]+(near[2]-p[2])*(.54+.48*t)
+        c = 1
+        s = 0
+        for (let i=0;i<6;i++) {
+          const a = i*2.4
+          const size = (.68-t)*(.07+i*.012)
+          box(Math.sin(a)*t*.54,t*(.54+i*.12-2.1*t),Math.cos(a)*t*.54,
+            size,size*.7,size,color,a+t*7,a+t*13)
+        }
+      }
+    }
     if (game.coop) {
       for (const key of strides.keys()) if (key !== 'self' && !game.coop.players.has(key)) strides.delete(key)
       for (const [id, remote] of game.coop.players) {

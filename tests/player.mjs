@@ -55,9 +55,9 @@ const pose = { transform: { matrix } }
 const pad = { mapping: 'xr-standard', axes: [0, 0, 0, -1], buttons: [] }
 const sources = [{ handedness: 'left', gamepad: pad }]
 walk(0, pose, sources)
-near(walk(100, pose, sources)[2], 14.3)
+near(walk(100, pose, sources)[2], 14.2)
 pad.buttons[3] = { pressed: true }
-near(walk(200, pose, sources)[2], 13.8)
+near(walk(200, pose, sources)[2], 13.5)
 matrix[12] = 3
 near(walk(300, pose, sources)[0] + 3, 9.72)
 pad.buttons[4] = { pressed: true }

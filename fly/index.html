@@ -243,23 +243,6 @@
       outline-offset: 2px;
     }
     #tools svg { width: 37px; height: 37px; }
-    #swing-art {
-      position: absolute;
-      width: min(24vw, 29vh);
-      z-index: 80;
-      right: 10%;
-      bottom: 12%;
-      pointer-events: none;
-      opacity: 0;
-      transform-origin: 12% 88%;
-    }
-    #swing-art.swing { animation: strike 0.35s ease-out infinite; }
-    @keyframes strike {
-      0% { transform: rotate(20deg); opacity: 0; }
-      35% { transform: rotate(-48deg); opacity: 1; }
-      75% { transform: rotate(-12deg); opacity: 1; }
-      100% { transform: rotate(10deg); opacity: 0; }
-    }
     #mouse-mode {
       position:absolute; z-index:121; top:max(54px,calc(env(safe-area-inset-top) + 46px));
       right:12px; padding:6px 10px; border-radius:8px; border:1px solid #9fbacb;

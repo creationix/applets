@@ -15,7 +15,7 @@ import { keepAwake, preventBrowserZoom, watchUpdates } from '../phone.js'
 preventBrowserZoom()
 keepAwake()
 watchUpdates()
-setBusy(() => document.visibilityState === 'visible')
+setBusy(() => document.visibilityState === 'visible' || !!document.querySelector('#players:not([hidden])'))
 
 // if ('serviceWorker' in navigator) {
 //   navigator.serviceWorker.register('service-worker.js').then(function () {
@@ -273,7 +273,8 @@ makeScene(gl).then(scene => {
       location.href = document.querySelector('#pause a').href
       return
     }
-    if (playground && playground.menu(pad)) {
+    if (playground && (playground.menu(pad) || (scene.coop && !scene.coop.hosting && !scene.coop.synced))) {
+      scene.serviceRoom(player.eye)
       gamepad.display(flying)
       touch.clear()
       window.requestAnimationFrame(render)
@@ -335,7 +336,8 @@ makeScene(gl).then(scene => {
       move.rotateX = playground ? -21 : -12
     }
     replay = false
-    const avatar = position !== player.eye && {
+    const avatar = {
+      armOnly: position === player.eye,
       feet: player.feet, eye: player.eye, seat, yaw,
       using: action?.mine || action?.build, burning: scene.blast?.mobs?.stats.burning > playTime
     }

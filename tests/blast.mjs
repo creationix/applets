@@ -176,3 +176,22 @@ guest.detonate([0,9,0],100)
 guest.update(100,null,[.5,9,.5],[.5,10.62,.5])
 assert.equal(guest.mobs.stats.hearts,4.25)
 console.log('Direct TNT damage, range, Creative mitigation and simultaneous guest blasts passed')
+
+const guestMine = makeBlast({...world,kindAt:()=>blocks.dirt.index})
+const requests = []
+guestMine.coop = {hosting:false,command:(...args)=>requests.push(args)}
+guestMine.gear.durability.shovel=10
+guestMine.gear.hold('shovel')
+guestMine.update(0,mine)
+guestMine.update(500,mine)
+assert.equal(requests.length,1)
+assert.equal(guestMine.drops.length,0)
+assert.equal(guestMine.gear.durability.shovel,10)
+guestMine.confirmMine([15,8,16,0])
+guestMine.confirmMine([15,8,16,0])
+assert.equal(guestMine.drops.length,1)
+assert.equal(guestMine.gear.durability.shovel,9)
+guestMine.coop.waiting=true
+guestMine.update(600,mine)
+assert.equal(guestMine.mining,null)
+assert.equal(requests.length,1)

@@ -17,3 +17,16 @@ for (let hat=0;hat<hats.length;hat++) for (let pack=0;pack<packs.length;pack++) 
   assert.ok(boxes.flat().every(Number.isFinite))
 }
 console.log('Avatar colors, accessory combinations, instance budget and profile filtering passed')
+
+import { handTools } from '../libs/gear.js'
+for (const {id} of handTools) {
+  const draw = (phase,armOnly) => {
+    const boxes = []
+    explorer((...part)=>boxes.push(part),{...body,phase,armOnly,tool:id,pitch:-.6},0,false,{phase:0,amount:0})
+    assert.ok(boxes.flat().every(Number.isFinite))
+    assert.ok(boxes.length+6<=64)
+    return boxes
+  }
+  assert.notDeepEqual(draw(0,true),draw(.32,true))
+  assert.ok(draw(.32,false).length>draw(.32,true).length)
+}

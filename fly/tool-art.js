@@ -1,4 +1,4 @@
-// Shared silhouettes for the pack, hotbar and first-person swing.
+// Shared silhouettes for the pack and hotbar.
 const shaft = '<path stroke="#63351d" stroke-width="5" d="M4 28L23 9"/><path stroke="#dd9453" stroke-width="2" d="M3 27L22 8"/>'
 const shapes = {
   pick: shaft + '<path d="M5 4H18V7H23V11H27V16H30V28H26V21H23V16H19V12H14V9H5Z"/>',

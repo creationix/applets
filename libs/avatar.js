@@ -1,3 +1,4 @@
+import { heldTool } from './held-tool.js'
 import { colors } from './profile.js'
 
 // Draw the explorer in the same instanced box batch as the creatures.
@@ -17,6 +18,10 @@ export function explorer (box, body, time, first, stride) {
   const hip = .72*h + bob
   const shoulder = 1.29*h + bob
   const chest = (hip+shoulder)/2
+  if (body.armOnly) {
+    arm(-1,0)
+    return
+  }
   // Quilted jacket, belt, scarf and a small camping pack.
   box(0,chest,back,.51,shoulder-hip+.10,.33,coat)
   box(0,hip,back,.53,.095,.35,navy)
@@ -69,10 +74,18 @@ export function explorer (box, body, time, first, stride) {
     limb(box,x,knee,bend,x,ankle,z,.198,navy)
     box(x,ankle,z+.04,.235,.185,.34,boot)
     box(x,ankle+.085,z+.012,.23,.05,.29,coat)
+    arm(side,step)
+  }
+
+  function arm (side,step) {
     const hand = body.hands?.[side > 0 ? 0 : 1]
-    if (first && !hand) continue
+    if (first && !hand) return
     let ax = side*.358, ay = shoulder-.61*h, az = back+.09-.22*step
     let yaw = 0, tilt = 0
+    const striking = side<0 && body.phase!=null
+    // Quick downstroke followed by a longer, eased recovery.
+    const t = body.phase || 0
+    const stroke = .5-.5*Math.cos(Math.PI*(t<.32 ? t/.32 : (1-t)/.68))
     if (hand) {
       const c = Math.cos(body.yaw), s = Math.sin(body.yaw)
       const dx = hand[0]-body.feet[0], dz = hand[2]-body.feet[2]
@@ -81,10 +94,23 @@ export function explorer (box, body, time, first, stride) {
       ay = hand[1]-body.feet[1]
       yaw = Math.atan2(hand[3], hand[5])-body.yaw
       tilt = -Math.asin(Math.max(-1,Math.min(1,hand[4])))
+    } else if (striking) {
+      const pitch = body.pitch || 0
+      const aim = body.aim || 0
+      const reach = (body.armOnly ? .53 : .38) + stroke*(body.tool ? .16 : .31)
+      const drop = body.tool ? .34+.09*stroke : .35-.24*stroke
+      const forward = reach*Math.cos(pitch)+drop*Math.sin(pitch)
+      const right = body.armOnly ? .41-.14*stroke : .51-.16*stroke
+      ax = forward*Math.sin(aim)-right*Math.cos(aim)
+      ay = height + reach*Math.sin(pitch)-drop*Math.cos(pitch)
+      az = forward*Math.cos(aim)+right*Math.sin(aim)
+      yaw = aim+.14
+      tilt = -pitch
     } else if (side < 0 && body.using) {
       ay += .43 + .13*Math.sin(time*.023)
       az += .48
     }
+    if (striking && body.tool) heldTool(box,body.tool,ax,ay,az,yaw+(hand ? 0 : .52*(1-stroke)),tilt,stroke,!!hand)
     const reach = Math.hypot(ax-side*.32,ay-shoulder,az-back)
     const flex = Math.sqrt(Math.max(0,.34**2-(reach*.5)**2))
     const ex = (side*.32+ax)*.5 + side*flex*.48

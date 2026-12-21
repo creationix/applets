@@ -110,9 +110,11 @@ export function makeBlast (world, sound = () => {}) {
     mobs.frighten(p, now)
     burst(p, now, true)
   }
-  const game = { apply, burst, detonate, columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
+  const pendingMines = new Map()
+  const game = { confirmMine, apply, burst, detonate, columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
   let lastMine = null, interacting = false
   function reset () {
+    pendingMines.clear()
     detonations.length = 0
     interacting = false
     mobs.reset()
@@ -225,6 +227,15 @@ export function makeBlast (world, sound = () => {}) {
     }
   }
   function update (now, input, feet, eye, landing) {
+    if (game.coop?.waiting) {
+      game.mining = game.target = game.preview = lastMine = null
+      return
+    }
+    for (const [key,job] of pendingMines) if (now-job.sent>4000) {
+      pendingMines.delete(key)
+      lastMine = null
+      gear.notice('Host did not confirm mining · Try again',now)
+    }
     game.preview = null
     if (!input?.mine) interacting = false
     game.now = now
@@ -458,12 +469,13 @@ export function makeBlast (world, sound = () => {}) {
       const kind = charge || source ? undefined : world.kindAt?.(...p)
       const airborne = feet && feet[1]%1!==0 && !mobs.stats.swimming
       const plan = miningPlan(kind,gear,eye && liquids.underwater(eye),airborne)
-      game.mining = { p,finger,held:gear.held,start:now,nextTap:now+350,kind,source,charge:!!charge,survival:gear.survival,...plan }
+      game.mining = { p,near,finger,held:gear.held,start:now,nextTap:now+350,kind,source,charge:!!charge,survival:gear.survival,...plan }
       sound('tap',materialSound(kind))
     }
   }
   function finishMining (now) {
-    const {p,kind,charge,harvest,source} = game.mining
+    const job = game.mining
+    const {p,charge,source} = job
     game.mining = null
     if (charge && chargeAt(p)?.due!==Infinity) return
     lastMine = p
@@ -472,12 +484,28 @@ export function makeBlast (world, sound = () => {}) {
       sound('pour')
       return
     }
+    if (!charge && game.coop && !game.coop.hosting) {
+      job.sent = now
+      pendingMines.set(p.join(),job)
+      command('mine',p)
+      return
+    }
+    command(charge ? 'recover' : 'mine',p)
+    rewardMine(job,now)
+  }
+  function confirmMine ([x,y,z]) {
+    const key = [x,y,z].join()
+    const job = pendingMines.get(key)
+    if (!job) return
+    pendingMines.delete(key)
+    rewardMine(job,game.now)
+  }
+  function rewardMine ({p,kind,charge,harvest,held,survival},now) {
     const item = charge ? 'tnt' : materials.find(m=>m.kind!==undefined && m.kind===kind)
-    if (gear.survival && item && harvest) {
+    if (survival && item && harvest) {
       toss(item,p.map(n=>n+.5),[0,.35,0],now,charge ? 'TNT' : item.name)
     } else if (harvest && !charge) gear.mine(kind,now)
-    gear.wear(now)
-    command(charge ? 'recover' : 'mine',p)
+    if (survival && held) gear.wear(now,held)
     burst(p,now,false,materialSound(kind))
   }
   return game

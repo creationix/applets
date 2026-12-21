@@ -1,4 +1,6 @@
 import { editable, floorY, ceiling, slotY } from './height.js'
+import { strikePose } from './held-tool.js'
+import { handTools } from './gear.js'
 import { advertise, appearance } from './profile.js'
 import { worldId } from './character-save.js'
 import { roomCode } from './room-code.js'
@@ -65,6 +67,7 @@ export async function connect (code, seed, observer, shared = true) {
   const host = room.info.host
   const seat = hosting ? 0 : Math.max(1, room.members.size - 1)
   const slot = observer ? {role:'observer'} : hosting ? { role:'host' } : await guestSlot(room.info.seed,seat)
+  let ended, retry
   let online = true, synced = hosting, closed = false, next = 0, version = -1
   let unlist, world, game, hunt, local, lastState, hostHour, offset = 0
   const players = new Map(), log = []
@@ -85,8 +88,11 @@ export async function connect (code, seed, observer, shared = true) {
     badge.textContent = text || 'Game ' + room.code + ' · ' + (players.size + 1)
   }
   status(hosting ? '' : 'Joining…')
-  const close = () => {
+  const close = event => {
+    if (event?.persisted) return
     closed = true
+    clearTimeout(retry)
+    synced = false
     online = false
     players.clear()
     showModes()
@@ -96,25 +102,44 @@ export async function connect (code, seed, observer, shared = true) {
     window.removeEventListener('pagehide', close)
   }
   window.addEventListener('pagehide', close)
-  function finish () {
+  function finish (reason) {
     if (closed) return
+    console.warn('Craft room',hosting ? 'host' : 'guest',reason,document.visibilityState,navigator.onLine)
+    ended = reason
     close()
     if (observer) observer.end()
-    else status('Room ended · Home')
+    else {
+      status(reason)
+      // Revision already tried to resume our seat for a minute. Rejoin as
+      // a new member and fetch a full snapshot once the device is online.
+      if (!hosting && reason==='Connection expired') {
+        if (navigator.onLine) location.reload()
+        else window.addEventListener('online',()=>location.reload(),{once:true})
+      }
+    }
   }
   function away (id) {
     players.delete(id)
-    if (id === host) synced = false
+    if (id === host) {
+      synced = false
+      clearTimeout(retry)
+    }
     status(synced ? '' : 'Waiting for host…')
   }
   function sync () {
-    if (!hosting && online && game && !room.members.get(host)?.away) room.send(host, observer ? { follow:offset } : { sync:offset })
+    clearTimeout(retry)
+    if (hosting || !online || !game || room.members.get(host)?.away) return
+    synced = false
+    status('Syncing…')
+    room.send(host, observer ? { follow:offset } : { sync:offset })
+    retry = setTimeout(sync,3000)
   }
   room.on('away', away)
-  room.on('leave', id => id === host ? finish() : away(id))
+  room.on('leave', id => id === host ? finish('Host left the game') : away(id))
   room.on('back', id => { if (id === host) sync() })
-  room.on('closed', finish)
+  room.on('closed', () => finish('Connection expired'))
   room.on('reconnecting', () => {
+    console.info('Craft reconnecting',document.visibilityState,navigator.onLine)
     online = false
     players.clear()
     synced = hosting
@@ -122,7 +147,7 @@ export async function connect (code, seed, observer, shared = true) {
   })
   room.on('reconnected', () => {
     online = true
-    if (!hosting && !room.members.has(host)) return finish()
+    if (!hosting && !room.members.has(host)) return finish('Host left the game')
     status(hosting ? '' : 'Syncing…')
     sync()
   })
@@ -216,7 +241,11 @@ export async function connect (code, seed, observer, shared = true) {
       Math.hypot(h[0]-data.eye[0], h[1]-data.eye[1], h[2]-data.eye[2]) < 3 ? h : null) : null
     const viewYaw = Number.isFinite(data.viewYaw) ? data.viewYaw : data.yaw - Math.PI
     const viewPitch = Number.isFinite(data.viewPitch) ? Math.max(-Math.PI/2,Math.min(Math.PI/2,data.viewPitch)) : -.32
-    players.set(id, { viewYaw,viewPitch, feet: data.feet, eye: data.eye, yaw: data.yaw, at: performance.now(),
+    const hit = data.strike
+    const strike = hit && [hit.phase,hit.pitch,hit.aim].every(Number.isFinite) && {
+      phase:hit.phase, pitch:hit.pitch, aim:hit.aim, tool:handTools.find(t=>t.id===hit.tool)?.id
+    }
+    players.set(id, { strike, viewYaw,viewPitch, feet: data.feet, eye: data.eye, yaw: data.yaw, at: performance.now(),
       from: old?.feet || data.feet, oldEye: old?.eye || data.eye, oldYaw: old?.yaw ?? data.yaw,
       hands, oldHands: old?.hands, seat: Number.isInteger(data.seat) ? Math.abs(data.seat) : 0,
       look: data.look ? appearance(data.look) : undefined,
@@ -231,7 +260,7 @@ export async function connect (code, seed, observer, shared = true) {
     if (observer && room.info.type==='craft-view' && id!==host) return
     if (observer && room.info.game!=='Playground') {
       if (id!==host) return
-      if (data.ready) { synced=true; status() }
+      if (data.ready) { clearTimeout(retry); synced=true; status() }
       if (Number.isFinite(data.hour)) hostHour=data.hour
       if (hunt && Array.isArray(data.hunt?.visible)) {
         const {score,hearts,phase,message,visible}=data.hunt
@@ -245,6 +274,7 @@ export async function connect (code, seed, observer, shared = true) {
       game.rebuild()
       return
     }
+    if (id===host && synced && (data.count>offset || data.start>offset)) sync()
     if (data.feet) {
       if (!receivePose(id,data)) return
       if (id === host && Number.isFinite(data.hour)) hostHour = data.hour
@@ -276,12 +306,14 @@ export async function connect (code, seed, observer, shared = true) {
       if (Array.isArray(data.edits) && data.start === offset && data.edits.every(validEdit)) {
         for (const e of data.edits) {
           world.edits.push(e)
+          if (!observer && e.length===4 && e[3]===0) game.confirmMine(e)
           if (!observer && synced && e.length === 4 && e[3] === 4) game.detonate(e.slice(0,3), game.now)
           else if (synced && e[3]) game.burst(e.slice(0,3), game.now, true)
         }
         offset += data.edits.length
       }
       if (data.ready && offset === data.count) {
+        clearTimeout(retry)
         synced = true
         status()
       }
@@ -296,7 +328,7 @@ export async function connect (code, seed, observer, shared = true) {
     const watched = hosting && watching()
     if (hosting && room.members.size===1 && !watched) return
     next = now + 100
-    const pose = { hour, viewYaw, viewPitch, look:game.look, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now }
+    const pose = { count:hosting ? log.length : undefined, strike:strikePose(game,eye,yaw), hour, viewYaw, viewPitch, look:game.look, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now }
     if (watched) {
       pose.animals = game.mobs.animals.filter(m=>!m.dead).map(m=>({
         p:m.p, type:m.type, x:m.x, yaw:m.yaw, stride:m.stride, speed:m.speed,
@@ -309,8 +341,8 @@ export async function connect (code, seed, observer, shared = true) {
       if (feeds.size>1) {
         const peers = []
         for (const [id,p] of players) {
-          const {eye,feet,yaw,viewYaw,viewPitch,look,hands,seat,using,burning,survival} = p
-          peers.push({id,eye,feet,yaw,viewYaw,viewPitch,look,hands,seat,using,burning,survival})
+          const {eye,feet,yaw,viewYaw,viewPitch,look,hands,seat,using,burning,survival,strike} = p
+          peers.push({id,eye,feet,yaw,viewYaw,viewPitch,look,hands,seat,using,burning,survival,strike})
         }
         mirror({...pose,peers})
       }
@@ -331,7 +363,7 @@ export async function connect (code, seed, observer, shared = true) {
     hunt = stars
     world = terrain
     game = blast
-    game.coop = { hosting, players, command, seat }
+    game.coop = { hosting, players, command, seat, get waiting () { return !hosting && !synced } }
     if (hosting) {
       unlist = advertise(game.account,room,'Playground',location.pathname.startsWith('/xr/'))
       world.record = record
@@ -356,7 +388,7 @@ export async function connect (code, seed, observer, shared = true) {
     }
   }
   return { room, players, subscribe, snapshot, clearLog,
-    host, get synced () { return synced },
+    host, get ended () { return ended }, get synced () { return synced },
     role:slot.role, seed: room.info.seed, attach, update, close, hosting,
     get hostHour () { return hostHour },
     get label () { return badge.textContent } }

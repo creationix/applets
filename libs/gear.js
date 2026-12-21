@@ -98,12 +98,11 @@ export function makeGear (stats, sound) {
   function hold (id) {
     gear.held = id && (!gear.survival || durability[id]) ? id : undefined
   }
-  function wear (now) {
-    const id = gear.held
-    if (!gear.survival || !id) return
+  function wear (now, id = gear.held) {
+    if (!gear.survival || !id || !durability[id]) return
     if (--durability[id] === 0) {
       delete durability[id]
-      gear.held = undefined
+      if (gear.held === id) gear.held = undefined
       gear.reward = null
       notice(handTools.find(r => r.id === id).name + ' broke · Craft a new one', now)
       sound('hit')

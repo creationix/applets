@@ -184,6 +184,12 @@ export default async function makeScene (gl, observer) {
       hunt.update()
       return reset
     },
+    serviceRoom (eye) {
+      if (!coop?.hosting || !coop.players.size) return
+      // The local menu pauses the host's character, not other players' edits.
+      try { world.save?.flush() } catch { world.save = world.sourceChanged = null; saveFailed() }
+      world.update(eye,blast.scatter,blast.columnReady,blast.liquids.columnGone)
+    },
     solid: world.solid,
     draw (viewProjection, positions) {
       world.draw(viewProjection, positions, day)

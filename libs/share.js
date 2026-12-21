@@ -76,9 +76,10 @@ export function share (xr, nearby, status, scene) {
     for (const fn of off) fn?.()
     unlist?.()
     room?.close()
-    window.removeEventListener('pagehide',close)
+    window.removeEventListener('pagehide',hide)
   }
-  window.addEventListener('pagehide',close)
+  window.addEventListener('pagehide',hide)
+  function hide (event) { if (!event.persisted) close() }
   if (coop) off.push(coop.room.on('closed',close))
   if (guest) {
     const host = coop.room.info.host
