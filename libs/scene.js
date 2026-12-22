@@ -1,3 +1,4 @@
+import { settlementLife } from './town.js'
 import { adventure } from './quest.js'
 import terrain from './chunk-data.js'
 import { worldSeed } from './world-seed.js'
@@ -46,6 +47,7 @@ export default async function makeScene (gl, observer) {
   const audio = !observer ? effects() : null
   const blast = makeBlast(world, audio?.play)
   const gen=terrain(seed)
+  const town=blast.town=blast.gear.town=settlementLife(blast,world,gen)
   const quest=blast.quest=adventure(blast,world,{...gen.sky,site:gen.site,cave:gen.cave},audio?.play || (()=>{}))
   let state, warned = false
   let notice
@@ -91,13 +93,17 @@ export default async function makeScene (gl, observer) {
     const playerKey = 'craft.player.1.'+suffix
     let storage
     const campaign='craft.sky.'+JSON.stringify([seed,!!coop])
+    const valley='craft.valley.'+JSON.stringify([seed,!!coop])
     const medals='craft.medals.'+JSON.stringify(identityKey)
     if (!remote) {
       const prefix = !coop || coop.hosting ? buildPrefix(seed,!!coop) : null
       try {
-        storage = await saveStore(prefix,[key,playerKey,medals,campaign],syncNotice)
+        storage = await saveStore(prefix,[key,playerKey,medals,campaign,valley],syncNotice)
         if (prefix) {
           world.save = buildSave(storage,seed,!!coop,world,blast.liquids)
+          town.bind(JSON.parse(storage.getItem(valley)),data=>{
+            try { storage.setItem(valley,JSON.stringify(data)) } catch { saveFailed() }
+          })
           quest.bind(JSON.parse(storage.getItem(campaign)),data=>storage.setItem(campaign,JSON.stringify(data)))
         }
       } catch (error) {
@@ -169,13 +175,19 @@ export default async function makeScene (gl, observer) {
         try { world.save?.reset() } catch { saveFailed() }
         state?.reset()
         day = makeDay(hour>=0 && hour<24 ? hour : 8)
+        town.reset()
+        town.save()
         blast.rebuild()
         return true
       }
       const ready = state && world.loaded(feet[0],feet[2])
       if (ready) state.start(now)
-      if (world.loaded(feet[0],feet[2]) && !blast.coop?.waiting) quest.tick(now,feet,viewYaw??yaw-Math.PI)
+      if (world.loaded(feet[0],feet[2]) && !blast.coop?.waiting) {
+        town.tick(now,feet,day.hour)
+        quest.tick(now,feet,viewYaw??yaw-Math.PI)
+      }
       blast.update(now, action, feet, eye, landing)
+      town.save()
       if (ready) state.tick(now,day.hour)
       try { world.save?.flush() } catch { world.save = world.sourceChanged = null; saveFailed() }
       world.update(eye, blast.scatter, blast.columnReady, blast.liquids.columnGone)

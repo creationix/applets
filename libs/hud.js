@@ -58,20 +58,26 @@ function paintJournal (ctx,gear) {
   ctx.textAlign='left'
   ctx.font='bold 30px system-ui'
   ctx.fillStyle='#91fff1'
-  const p=gear.quest.target
-  ctx.fillText(pages[gear.page]+' · '+gear.quest.title+(p?' · '+p.join(', '):''),24,42,670)
-  const first=Math.max(0,gear.line-3)
-  for (let i=first;i<Math.min(first+4,rows.length);i++) {
-    const [icon,name,desc,status]=rows[i], y=62+94*(i-first)
+  const p=gear.page===0 && gear.quest.target
+  ctx.fillText(pages[gear.page]+' · '+(gear.page>=4 ? gear.town.view().town.name : gear.quest.title)+(p?' · '+p.join(', '):''),24,42,670)
+  const talk=gear.page===5
+  const count=talk?3:4, height=talk?125:94
+  const first=Math.max(0,gear.line-count+1)
+  for (let i=first;i<Math.min(first+count,rows.length);i++) {
+    const [icon,name,desc,status]=rows[i], y=62+height*(i-first)
     ctx.fillStyle=i===gear.line?'#785327':'#263c4d'
-    ctx.fillRect(18,y,684,88)
+    ctx.fillRect(18,y,684,height-6)
     ctx.fillStyle='#fff'
     ctx.font='bold 27px system-ui'
     ctx.fillText(icon+' '+name,30,y+34,355)
     ctx.fillStyle='#ffdd95'
     ctx.fillText(status,392,y+34,296)
     ctx.font='24px system-ui'
-    ctx.fillText(desc,30,y+69,652)
+    if (talk && desc.length>54) {
+      const split=desc.indexOf(' ',Math.floor(desc.length/2))
+      ctx.fillText(desc.slice(0,split),30,y+69,652)
+      ctx.fillText(desc.slice(split+1),30,y+100,652)
+    } else ctx.fillText(desc,30,y+69,652)
   }
   ctx.fillStyle='#fff'
   ctx.fillText(gear.result || 'Right grip changes page · Trigger selects',25,466,670)

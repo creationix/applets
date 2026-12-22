@@ -103,7 +103,7 @@ export function makeBlast (world, sound = () => {}) {
   // effects, skipping blast damage for the player who already took the fall.
   function detonate (p, now, radius = blastRadius, hurt = true) {
     if (hurt) detonations.push({p,radius})
-    mobs.frighten(p, now, radius)
+    if (!game.coop || game.coop.hosting) mobs.frighten(p, now, radius)
     burst(p, now, true)
     if (game.mining && distance(p, game.mining.p) <= radius) game.mining = null
   }
@@ -114,6 +114,7 @@ export function makeBlast (world, sound = () => {}) {
     if (guest!==undefined) edit.push(guest)
     if (!impact) game.quest?.event('boom')
     world.edits.push(edit)
+    game.town?.disaster(center,radius,'blast',impact ? (guest===undefined ? game.look?.name : game.coop?.players.get(guest)?.look?.name) : null)
     fire.blast(center,radius,now)
     detonate(p,now,radius,!impact || guest!==undefined)
     for (const other of charges) {
@@ -126,6 +127,7 @@ export function makeBlast (world, sound = () => {}) {
   }
   const pendingMines = new Map()
   const game = { stairAt:world.solid.step, piles:[], confirmMine, apply, burst, detonate, columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
+  mobs.game=game
   const updatePiles = salvage(world,game)
   let lastMine = null, interacting = false
   function reset () {
@@ -216,6 +218,7 @@ export function makeBlast (world, sound = () => {}) {
       if (op === 'place') {
         liquids.remove(x,y,z)
         world.place(x,y,z,a,b)
+        game.town?.zone(p,a)
       }
     }
   }
@@ -327,8 +330,9 @@ export function makeBlast (world, sound = () => {}) {
         stats.air = 1
       }
     }
-    const shared = !!game.coop && (!game.coop.hosting || !!game.coop.players?.size)
-    if (world.columns && eye) mobs.update(now, eye, materials[input?.material]?.name === 'Grass', feet, game.night, shared, game.sun)
+    if (world.columns && eye && (!game.coop || game.coop.hosting)) {
+      mobs.update(now,eye,materials[input?.material]?.name==='Grass',feet,game.night,false,game.sun)
+    } else if (eye && mobs.stats.trail) mobs.track(now,eye)
     if (mobs.stats.respawn) {
       game.mining = game.target = null
       return

@@ -1,3 +1,4 @@
+import { tactics, sense, crash, ranged } from './tactics.js'
 import { blastRadius } from './crater.js'
 import { aim } from './ray.js'
 import { defuse, pursue, strike } from './combat.js'
@@ -8,19 +9,21 @@ import { makeGear } from './gear.js'
 import { blocks } from './blocks.js'
 import { makeSweep } from './player.js'
 
-export const enemyHealth = { ember:6, streak:6, hopper:6, snapper:6, bandit:8, ram:10 }
+export const enemyHealth = { archer:5, shaman:7, ember:6, streak:6, hopper:6, snapper:6, bandit:8, ram:10 }
 // Allow both groups during the change of light.
 export const mobLimit = 14
 export const hostileLimit = 5
 const tau = Math.PI * 2
 const meadow = [[6, 17, 'sheep'], [11, 16, 'pig'], [8, 18, 'chicken'], [13, 15, 'villager'], [16, 27, 'villager'], [21, 10, 'villager']]
 const species = ['pig', 'sheep', 'chicken']
-const predators = ['hopper','ram','bandit','hopper','ram','bandit','ember','streak']
-const enemies = [[14, 13, 'hopper'], [3, 18, 'ram'], [7, 27, 'bandit']]
+const predators = ['hopper','ram','bandit','archer','shaman','bandit','ember','streak']
+const enemies = [[14, 13, 'hopper'], [3, 18, 'ram'], [7, 27, 'bandit'], [23,16,'archer'], [0,24,'shaman']]
 export const maxHearts = 5
 
 export function makeMobs (world, liquids, solid = world.solid, reward = () => {}, sound = () => {}, fire, explode) {
   const animals = []
+  let caller
+  const visitors=new Map()
   let last, night = false, nextSpawn = 0
   const healReady = new Map()
   const defeated = new Map()
@@ -51,7 +54,13 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     if (m.hp <= 0) {
       m.dead = now + 320
       defeated.set(m.home, now + 30000)
-      if (m.loot) reward(m.p,now,m.loot)
+      const game=api.game
+      if (m.hostile) {
+        if (m.stolen) game?.town?.recover(m.stolen)
+        game?.town?.victory(m.p,melee ? caller?.look?.name || game.look?.name : null)
+      }
+      if (m.loot && caller) game.coop.reward(caller.id,m.loot)
+      else if (m.loot) reward(m.p,now,m.loot)
       sound('pop')
     } else sound('smack')
   }
@@ -70,8 +79,9 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
 
   // Sample the short path between mouths and player to prevent hits through walls.
   function clear (p, feet) {
-    for (let i = 1; i < 8; i++) {
-      const t = i / 8
+    const steps=Math.max(8,Math.ceil(Math.hypot(p[0]-feet[0],p[2]-feet[2])*2))
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps
       if (solid(Math.floor(p[0] + (feet[0]-p[0])*t), Math.floor(p[1]+.55+(feet[1]-p[1])*t),
         Math.floor(p[2] + (feet[2]-p[2])*t))) return false
     }
@@ -79,6 +89,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
   }
 
   function reset () {
+    visitors.clear()
     animals.length = 0
     stats.trail = null
     defeated.clear()
@@ -125,15 +136,22 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     const p = [x, aquatic ? y+.55 : y, z]
     const yaw = Math.atan2(eye[0] - x, eye[2] - z)
     const r = type === 'chicken' ? 0.26 : 0.43
-    const human = type === 'villager' || type === 'bandit'
+    const human = type === 'villager' || type === 'bandit' || ranged(type)
     const height = human ? 1.89 : aquatic ? .78 : type === 'chicken' ? 0.91 : type === 'sheep' || type === 'ram' ? 1.34 : 1.05
     const roll = hostile ? Math.random() : 1
     const loot = type==='ram' && roll<.12 ? 2 : roll<.35 ? 1 : 0
-    animals.push({ loot, staggerReady:0, stunned:0, type, aquatic, surface, p, home, x, z, r, height, yaw, goal: yaw, speed: 0, moving: false,
+    animals.push({ loot, maxHP:enemyHealth[type] || 2,tactical:!!api.game?.town, staggerReady:0, stunned:0, type, aquatic, surface, p, home, x, z, r, height, yaw, goal: yaw, speed: 0, moving: false,
       sweep: makeSweep(solid, p, [-r, 0, -r], [r, height, r]),
       hostile, angry: false, hp: enemyHealth[type] || 2, warning: 0, charge: 0, ready: now + 700, recover:0, exposed:0,
       hurt: 0, dead: 0, recoil: 0, hop: now + 1000, stride: 0, vy: 0, grounded: !aquatic, petUntil: 0, scared: 0,
       think: now + 1600 + Math.random() * 2000 })
+  }
+
+  function summon (m,eye,now) {
+    if (animals.filter(a=>a.hostile).length>=hostileLimit) return false
+    const count=animals.length
+    spawn(Math.floor(m.p[0])+2,Math.floor(m.p[2]),'hopper',m.home+'/spawn',eye,now)
+    return animals.length>count
   }
 
   function water (x,y,z) {
@@ -179,15 +197,31 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     const limit = (night ? hostileLimit : mobLimit) + animals.filter(m=>m.hostile!==night).length
     if (!night && animals.length<limit) guides(eye,now)
     if (peaceful || animals.length>=limit) return
+    const town=api.game?.town?.near(eye)
+    if (town && !night) {
+      for (let i=0;i<Math.min(town.people,6) && animals.length<limit;i++) {
+        const home=town.name+'/'+i
+        if (animals.some(m=>m.home===home)) continue
+        // Try one of a dozen arrival sites per spawn tick.
+        const angle=i*1.05+Math.floor(now/500)*.52
+        const count=animals.length
+        spawn(Math.floor(town.x+Math.sin(angle)*8),Math.floor(town.z+Math.cos(angle)*8),'villager',home,eye,now)
+        if (animals.length>count) Object.assign(animals[count],{resident:i,town})
+      }
+    }
+    const cx = Math.floor(eye[0] / 16), cz = Math.floor(eye[2] / 16)
+    // Leave space for land threats when multiple ponds border the player.
+    if (night && animals.length<limit) {
+      const before=animals.length
+      for (let i=-1; i<=1 && before===animals.length; i++) for (let j=-1; j<=1 && before===animals.length; j++) pondSpawn(cx+i,cz+j,eye,now)
+    }
+    if (animals.length>=limit) return
     for (const [x, z, type] of (night ? enemies : meadow)) {
+      if (town && type==='villager') continue
       spawn(x, z, type, type+':'+x+','+z, eye, now)
       if (animals.length>=limit) return
     }
     // Visit nearer columns first. Stable home IDs survive remeshing and border crossings.
-    const cx = Math.floor(eye[0] / 16), cz = Math.floor(eye[2] / 16)
-    if (night) {
-      for (let i=-1; i<=1; i++) for (let j=-1; j<=1 && animals.length<limit; j++) pondSpawn(cx+i,cz+j,eye,now)
-    }
     for (let ring = 0; ring <= 2 && animals.length < limit; ring++) {
       for (let i = -ring; i <= ring; i++) {
         for (let j = -ring; j <= ring && animals.length < limit; j++) {
@@ -235,13 +269,17 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
   }
 
   let shared = false
-  function update (now, eye, lure, feet, isNight = false, peaceful = false, sun = [0,1,0]) {
+  function track (now,eye) {
     let trail = stats.trail
     if (trail && (now>=trail.until || world.kindAt(...trail.chest)!==blocks.treasure.index)) trail = stats.trail = null
     if (trail && !trail.arrived && Math.hypot(eye[0]-trail.chest[0]-.5,eye[2]-trail.chest[2]-.5)<3) {
       trail.arrived = true
       gear.notice('Gold X · Dig '+trail.depth+' blocks to the chest',now)
     }
+    return trail
+  }
+  function update (now, eye, lure, feet, isNight = false, peaceful = false, sun = [0,1,0]) {
+    let trail=track(now,eye)
     if (isNight !== night || peaceful !== shared) {
       if (peaceful !== shared) animals.length = 0
       shared = peaceful
@@ -291,8 +329,11 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
         m.moving = true
         m.think = now + 500
       }
-      const aggressive = gear.survival && m.angry
-      const chasing = m.hostile && (gear.survival || m.angry) && feet && !fleeing && !stats.respawn &&
+      const game=api.game
+      const tactical=game?.town && m.hostile
+      const prey=tactical && !fleeing ? sense(m,game,feet,now,clear) : feet
+      const aggressive = m.angry && (m.prey!=null ? game.coop.players.get(m.prey)?.survival : gear.survival)
+      const chasing = tactical ? !!prey && !fleeing : m.hostile && (gear.survival || m.angry) && feet && !fleeing && !stats.respawn &&
         distance < (aggressive ? 20 : 13) && (m.aquatic ? liquids.underwater(feet,.1) : Math.abs(feet[1] - p[1]) < 2.1)
       if (!chasing) m.warning = m.charge = m.exposed = m.recover = 0
       const following = !m.hostile && m.type !== 'villager' && lure && distance < 13 && !fleeing
@@ -322,8 +363,30 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
         if (m.moving && Math.hypot(ax,az)<.37) trail.step++
         m.think = now+400
       } else if (chasing) {
-        m.moving = pursue(m, now, feet, distance, Math.atan2(dx, dz), aggressive, clear, hurtPlayer, sound)
+        if (tactical) {
+          const ax=prey[0]-p[0],az=prey[2]-p[2]
+          const hit=(time,n)=>{
+            const pull=m.aquatic ? [p[0],p[1]-1,p[2],.26] : null
+            if (m.prey!=null) game.coop.hurt(m.prey,n,pull)
+            else {
+              hurtPlayer(time,n)
+              if (pull) gear.pull=pull
+            }
+          }
+          m.moving=tactics(m,game,now,prey,Math.hypot(ax,az),Math.atan2(ax,az),aggressive,clear,hit,damage,a=>summon(a,eye,now),sound)
+        } else m.moving = pursue(m, now, feet, distance, Math.atan2(dx, dz), aggressive, clear, hurtPlayer, sound)
         m.think = now + 300
+      } else if (tactical && m.listen>now && !fleeing && (gear.survival || m.angry)) {
+        m.goal=Math.atan2(m.heard[0]-p[0],m.heard[2]-p[2])
+        m.moving=Math.hypot(m.heard[0]-p[0],m.heard[2]-p[2])>1
+      } else if (m.town && !fleeing && now>=m.petUntil) {
+        if (now>=m.think) {
+          const dest=game.town.work(m)
+          const a=dest[0]-p[0],b=dest[1]-p[2]
+          m.goal=Math.atan2(a,b)
+          m.moving=Math.hypot(a,b)>1.2
+          m.think=now+950
+        }
       } else if (following || (!fleeing && now < m.petUntil)) {
         m.goal = Math.atan2(dx, dz)
         m.moving = following && distance > Math.max(2.1, Math.abs(eye[1] - p[1]) * 1.65)
@@ -353,6 +416,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
           (!step && !world.solid(a, y - 1, b) && !world.solid(a, y - 2, b) && !(guiding && world.solid(a,y-3,b))) ||
           (step && (solid(a, y + 1, b) || solid(a, y + 2, b)))
         if (unsafe) {
+          if (step && m.tactical) crash(m,world,a,y,b,now,sound)
           if (!m.charge) m.goal = m.yaw + Math.PI * 0.75
           walk = false
         } else if (step) m.vy = 7.7
@@ -374,7 +438,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       p[2] += mz
       m.stride += Math.hypot(mx, mz) * (m.type === 'chicken' ? 12 : 7)
       if (m.aquatic) {
-        const target = Math.min(m.surface+.55, chasing ? feet[1]+.2 : m.surface+.55)
+        const target = Math.min(m.surface+.55, chasing ? prey[1]+.2 : m.surface+.55)
         const dive = m.sweep(1,Math.max(-2,Math.min(2,(target-p[1])*4))*dt)
         if (water(p[0],p[1]+dive,p[2])) p[1] += dive
         continue
@@ -389,9 +453,11 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
   }
 
   // Clip the aim ray against each body, stopping at the first terrain hit.
+  const merchant={type:'villager',p:[13.5,9,15.5],r:.43,height:1.89,petUntil:0,resident:0}
   function target (origin, direction, hit, limit = 24) {
     let nearest
-    for (const m of animals) {
+    for (let index=api.game?.town?-1:0;index<animals.length;index++) {
+      const m=index<0?merchant:animals[index]
       if (m.dead) continue
       let enter = 0, exit = limit
       for (let axis = 0; axis < 3; axis++) {
@@ -421,7 +487,13 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     const nearest = target(origin, direction, hit, limit)?.nearest
     if (!nearest) return false
     if (nearest.hostile) {
-      strike(nearest,now,gear,stats,damage,sound,origin)
+      const net=api.game?.coop
+      if (net && !net.hosting) {
+        if (now>=stats.swing) {
+          stats.swing=now+340
+          net.attack(nearest.home,gear.held)
+        }
+      } else strike(nearest,now,gear,stats,damage,sound,origin)
       return true
     }
     if (!held && nearest.petUntil <= now) {
@@ -433,11 +505,15 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
           trail.home = nearest.home
         }
         stats.trail = trail
-        gear.notice(trail ? 'Follow the fox · Dig under the X!' : 'No treasure in reach',now)
+        gear.notice(trail ? 'Follow the sparks · Dig under the X!' : 'No treasure in reach',now)
       }
       const villager = nearest.type === 'villager'
       if (!villager && nearest.grounded) nearest.vy = 3.9
-      if (villager) gear.quest?.event('villager')
+      if (villager) {
+        gear.quest?.event('villager')
+        api.game?.town?.chat.meet(nearest.resident??0)
+        gear.talk?.()
+      }
       const healer = villager ? 'village' : nearest.home
       const ready = healReady.get(healer) || 0
       if (stats.hearts >= maxHearts) {
@@ -456,5 +532,19 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     }
     return true
   }
-  return { animals, hurtPlayer, reset, update, frighten, target, interact, stats, gear, collect }
+  function remoteHit (id,player,home,held,now) {
+    const m=animals.find(a=>a.home===home && a.hostile && !a.dead)
+    if (!m || player.respawning || Math.hypot(...m.p.map((n,i)=>n-player.feet[i]))>(player.survival?5.5:25) || !clear(m.p,player.feet)) return
+    const net=api.game.coop
+    const remote={held,tier:gear.tier,wear:()=>held && net.wear(id,held),notice:text=>net.feedback(id,text)}
+    const visitor=visitors.get(id)||{swing:0}
+    visitors.set(id,visitor)
+    caller={id,look:player.look}
+    try { strike(m,now,remote,visitor,damage,sound,player.eye) }
+    finally { caller=null }
+  }
+  const api={ animals, hurtPlayer, reset, update, frighten, target, interact, stats, gear, collect, remoteHit,track,
+    guard (m,now) {m.ward=now+350;damage(m,1,now)},
+    leave:id=>visitors.delete(id) }
+  return api
 }

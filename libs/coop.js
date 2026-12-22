@@ -77,6 +77,8 @@ export async function connect (code, seed, observer, shared = true) {
   let ended, retry
   let online = true, synced = hosting, closed = false, next = 0, version = -1
   let unlist, closeView, world, game, local, lastState, hostHour, offset = 0
+  let townVersion=-1
+  const tickets=new Map()
   const players = new Map(), log = []
   const roster = document.querySelector('#peer-modes')
   function showModes () {
@@ -128,6 +130,8 @@ export async function connect (code, seed, observer, shared = true) {
   }
   function away (id) {
     players.delete(id)
+    tickets.delete(id)
+    game?.mobs.leave?.(id)
     if (id === host) {
       synced = false
       clearTimeout(retry)
@@ -192,6 +196,7 @@ export async function connect (code, seed, observer, shared = true) {
       charges: game.charges.map(q => [q.p, Number.isFinite(q.due) ? q.due - game.now : null, !!q.sweep]),
       flames: Array.from(game.flames.values(), f => [f.p, game.now - f.start, f.surface])
     }
+    if (game.town && (full || townVersion!==game.town.version)) data.towns=game.town.towns
     if (full || version !== game.liquids.version) {
       data.water = Array.from(game.liquids.cells.values()).filter(cell => !cell.natural)
       data.drained = Array.from(game.liquids.drained)
@@ -199,6 +204,7 @@ export async function connect (code, seed, observer, shared = true) {
     return data
   }
   function receiveState (data) {
+    if (data.towns) game.town?.receive(data.towns)
     if (!Array.isArray(data.charges) || !Array.isArray(data.flames)) return
     const now = game.now || 0
     if (Array.isArray(data.piles)) {
@@ -285,8 +291,19 @@ export async function connect (code, seed, observer, shared = true) {
       if (!receivePose(id,data)) return
       if (id===host && data.story) game.quest?.receive(data.story,!!observer)
       if (id === host && Number.isFinite(data.hour)) hostHour = data.hour
-      if (observer && id===host && Array.isArray(data.animals)) {
-        game.mobs.animals = data.animals.slice(0,24).filter(m=>validPoint(m?.p))
+      if (id===host && Array.isArray(data.animals)) {
+        const animals=game.mobs.animals
+        const incoming=data.animals.slice(0,24).filter(m=>validPoint(m?.p) && typeof m.home==='string')
+        for (const m of incoming) {
+          const old=animals.find(a=>a.home===m.home)
+          m.from=old?.p
+          m.arrival=performance.now()
+          m.petUntil=old?.petUntil||0
+          m.heartUntil=Math.max(old?.heartUntil||0,game.now+(m.healing?300:0))
+        }
+        animals.splice(0,animals.length,...incoming)
+      }
+      if (observer && id===host && Array.isArray(data.loot)) {
         game.drops.length = 0
         for (const d of (Array.isArray(data.loot) ? data.loot.slice(0,32) : [])) {
           if (validPoint(d?.p)) game.drops.push(d)
@@ -302,7 +319,17 @@ export async function connect (code, seed, observer, shared = true) {
         for (const key of players.keys()) if (!present.has(key)) players.delete(key)
       }
     } else if (hosting) {
-      if (data.quest && players.get(id)?.survival) {
+      const peer=players.get(id)
+      if (data.council && peer && !peer.respawning) {
+        const {id:index,op,n,ticket}=data.council
+        if (!Number.isSafeInteger(ticket) || ticket<1 || !Number.isInteger(index) || ticket<=(tickets.get(id)||0)) return
+        tickets.set(id,ticket)
+        const result=!peer.survival && (op==='supply'||op==='bell'||op==='favor') ? 'Switch to Survival' :
+          game.town.decide(index,op,n,peer.feet,peer.look?.name||'Explorer')
+        room.send(id,{councilReply:{ticket,...(typeof result==='string'?{error:result}:result)},towns:game.town.towns})
+      } else if (typeof data.attack==='string' && peer) {
+        game.mobs.remoteHit(id,peer,data.attack,handTools.find(t=>t.id===data.tool)?.id,game.now)
+      } else if (data.quest && peer?.survival) {
         game.quest?.accept(data.quest,data.value,players.get(id).feet,id)
       } else if (Number.isInteger(data.sync) && data.sync >= 0 && data.sync <= log.length) {
         snapshot(room,id,data.sync)
@@ -312,6 +339,15 @@ export async function connect (code, seed, observer, shared = true) {
         if (player && Math.hypot(...data.p.map((n,i) => n-player.eye[i])) < 27) command(data.op, data.p, data.a, data.op==='impact' ? id : data.b)
       }
     } else if (id === host) {
+      if (!observer && synced) {
+        if (data.hit>0 && data.hit<=5 && Number.isFinite(data.hit)) {
+          game.mobs.hurtPlayer(game.now,data.hit)
+          if (Array.isArray(data.pull) && data.pull.length===4 && data.pull.every(Number.isFinite)) game.gear.pull=data.pull
+        }
+        if (handTools.some(t=>t.id===data.wear)) game.gear.wear(game.now,data.wear)
+        if (typeof data.feedback==='string') game.gear.notice(data.feedback,game.now)
+        if (data.gems===1 || data.gems===2) for(let i=0;i<data.gems;i++) game.mobs.collect(game.now)
+      }
       if (!observer && data.award) game.grant(data.award.kind,data.award.count)
       if (Array.isArray(data.edits) && data.start === offset && data.edits.every(validEdit)) {
         for (const e of data.edits) {
@@ -330,6 +366,7 @@ export async function connect (code, seed, observer, shared = true) {
         status()
       }
       if (synced) receiveState(data)
+      if (!observer && data.councilReply) game.town.complete(data.councilReply)
     }
   })
   function update (eye, feet, yaw, hands, using, hour, viewYaw, viewPitch) {
@@ -345,14 +382,15 @@ export async function connect (code, seed, observer, shared = true) {
     if (game.comet) pose.comet = game.comet
     pose.magnet = game.gear.equipped.has('magnet')
     pose.respawning = !!game.mobs.stats.respawn
-    if (watched) {
+    if (watched || (hosting && players.size)) {
       pose.animals = game.mobs.animals.filter(m=>!m.dead).map(m=>({
+        home:m.home,resident:m.resident,goal:m.goal,ward:m.ward>game.now?1e12:0,healing:m.heartUntil>game.now,shot:m.shot>game.now?1e12:0,
         p:m.p, type:m.type, x:m.x, yaw:m.yaw, stride:m.stride, speed:m.speed,
         hostile:m.hostile, aquatic:m.aquatic, grounded:m.grounded, hp:m.hp, r:m.r, height:m.height,
         aim:m.aim, fuse:!!m.fuse, charge:m.charge>game.now ? 1e12 : 0, exposed:m.exposed>game.now ? 1e12 : 0,
         burning:m.burning>game.now ? 1e12 : 0, warning:m.warning>game.now ? 1e12 : 0
       }))
-      pose.loot = game.drops.map(({item,p})=>({item,p}))
+      if (watched) pose.loot = game.drops.map(({item,p})=>({item,p}))
       // Build-room spectators already hear each player. A read-only room
       // receives the roster through the host, without any editing credentials.
       if (feeds.size>1) {
@@ -368,10 +406,11 @@ export async function connect (code, seed, observer, shared = true) {
     if (hosting && (players.size || watched)) {
       const data = state(false)
       const key = JSON.stringify([data.charges,data.flames,data.piles])
-      if (key !== lastState || data.water) {
+      if (key !== lastState || data.water || data.towns) {
         if (room.members.size>1) room.broadcast(data)
         mirror(data)
       }
+      townVersion=game.town?.version
       lastState = key
       version = game.liquids.version
     }
@@ -381,6 +420,12 @@ export async function connect (code, seed, observer, shared = true) {
     game = blast
     world.remote = !hosting
     game.coop = { hosting, players, command, seat,
+      attack (attack,tool) { if (!observer && online && synced) room.send(host,{attack,tool}) },
+      council (council) { if (!observer && online && synced) room.send(host,{council}) },
+      hurt (id,hit,pull) { room.send(id,{hit,pull}) },
+      reward (id,gems) { room.send(id,{gems}) },
+      feedback (id,feedback) { room.send(id,{feedback}) },
+      wear (id,wear) { room.send(id,{wear}) },
       quest (quest,value) { if (!observer && online && synced) room.send(host,{quest,value}) },
       award (id,kind,count) { room.send(id,{award:{kind,count}}) },
       get waiting () { return !hosting && !synced }

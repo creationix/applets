@@ -3,6 +3,8 @@ import { blastRadius } from './crater.js'
 // The warning locks in both direction and range. The renderer draws the
 // same attack the simulation will resolve, even if the player moves.
 export const attacks = {
+  archer:  { range:12, windup:1100, hint:'Step across the red line or interrupt the shot' },
+  shaman:  { range:10, windup:1450, hint:'Hit the staff to interrupt the spell' },
   ember:   { range:2.8, fuse:2100, reach:blastRadius, hint:'Hit the green latch from behind' },
   streak:  { range:7, windup:800, speed:10, fuse:1650, reach:blastRadius, hint:'Sidestep, then hit the back' },
   hopper:  { range:4.5, windup:620, duration:480, reach:1.55, hint:'Dodge the landing' },
@@ -90,6 +92,21 @@ export function strike (m,now,gear,stats,damage,sound,origin) {
       gear.notice(attacks.ember.hint,now)
     }
     return
+  }
+  if (m.warning && m.tactical) {
+    const back=(origin[0]-m.p[0])*Math.sin(m.goal)+(origin[2]-m.p[2])*Math.cos(m.goal)<0
+    const parry=rested && gear.held==='sword' && m.warning-now<=260
+    if (parry || (m.type==='bandit' && back) || m.type==='shaman' || m.type==='archer') {
+      m.warning=0
+      m.patient=null
+      m.recover=m.exposed=now+1150
+      m.ready=m.recover+300
+      gear.wear(now)
+      damage(m,parry?3:1,now,true)
+      gear.notice(parry?'Parry! Wait for green':'Interrupted · Counter now',now)
+      sound('counter')
+      return
+    }
   }
   if (m.warning || m.charge) {
     sound('hit')

@@ -26,6 +26,38 @@ Local profiles keep badges across seeds on the device. Remote character
 checkpoints include badges and equipment for that hosted world.
 Run `node tests/campaign.mjs` for a scripted progression check.
 
+### Hearthvale and The Hollow Bell
+
+In Survival near X 13, Z 15, open Story and select The Hollow Bell. Mine
+toward a villager to talk directly. Five decisions branch into 32 routes,
+with the last decision choosing between extra housing and more trade.
+Story keeps the next clue. The sky campaign and building remain available
+whatever you decide. Talk also offers a shared favor. After completing its
+objective, report to the named resident for two gems and trust.
+
+Talk uses a local graph of authored prompts, replies and conclusions. Six
+topics each offer three follow-ups and three closing choices. Repeated
+visits draw on the current chapter, recent events, family ties, time,
+town stores and trust under the player's display name. There is no model,
+network dialogue service, free text or saved transcript.
+
+Town manages food, timber, stone, tools, housing, morale and danger.
+Set Harvest, Construction or Patrol, then spend the shared stores on
+projects. A Watchtower strikes one enemy near the square every three
+seconds. Buildings are town upgrades with floating project lights. Repair
+crews restore housing capacity without overwriting player edits. Place a
+Bench under a roof two to five blocks above it for two more beds. Leave
+four blocks between Benches. Each town tracks twelve sites.
+
+The host updates up to eight settlements in 15-second shifts. One site
+lookup per half second rotates among explorers. An outlying cottage or
+tower 80+ blocks from existing towns can join a trade road. Distant towns
+need only counters and a short news history. The host owns decisions and
+creatures. As with crafting, each client manages its own pack. Town data
+is saved alongside the campaign and shared when it changes.
+
+Run `node tests/town.mjs` and `node tests/tactics.mjs` for story and combat checks.
+
 View in a browser with touch or keyboard+mouse or gamepad controls at `/fly/`.
 
 The screen camera orbits independently with the mouse, right stick or
@@ -285,7 +317,7 @@ and shows a heart, restoring up to half a heart once per animal per minute. Rele
 petting again. Select Grass in the building palette to lead nearby
 animals, then switch items to let them wander. They flee nearby blasts
 without taking damage. Animals are temporary and repopulate as you travel.
-The playground draws up to 14 creatures, including at most five hostiles,
+The playground draws up to 14 friendly creatures and five hostiles
 in one instanced batch per view.
 
 During the day look for straw hats on the village paths. Aim at a villager
@@ -298,7 +330,12 @@ In Creative, enemies leave you alone unless you hit them. Only the
 creature you hurt gets angry. Anger lasts across mode changes until
 the mob dies or unloads. In Survival, enemies attack on sight and
 angry ones chase faster, pursue farther and recover sooner between attacks.
-An orange ! means the enemy is committed and blocks your blows.
+An orange ! means the enemy has committed to an attack. A rested sword
+strike in the last 260 ms of a windup parries it. Strike a winding-up
+bandit from behind or interrupt an archer or shaman from any angle.
+Sidestep a shot, build cover, or lure another enemy across its path.
+Shamans heal allies and can summon a hopper. Injured bandits can steal
+grain and flee. Defeat the thief to recover it.
 Step outside a hopper’s landing ring, sidestep a ram or snapper, or
 back out of a bandit’s sword arc. Snappers stop chasing on dry land.
 
@@ -435,7 +472,8 @@ players can choose Host by code from the pause menu. In VR the game
 code appears automatically when online. Friends’ edits persist in
 the host's world. The host orders terrain edits
 and runs the simulation. Stay near the host for fire, fluids and TNT.
-Mobs and world resets pause while other players are connected. Each player chooses
+The host simulates nearby creatures for everyone. World resets are disabled
+while other players are connected. Each player chooses
 Creative or Survival in their own crafting menu. The screen menu also
 shows the other players’ modes. Flight, damage, inventory, hotbar and
 position are personal. Saves live in the local browser per seed. The

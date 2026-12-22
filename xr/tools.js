@@ -22,6 +22,12 @@ export function makeTools (gear, selected) {
     const i = index==='tnt' ? 0 : index+2
     if (available(i)) select(i)
   }
+  gear.talk=()=>{
+    gear.open=gear.reading=true
+    gear.page=5
+    gear.line=0
+    gear.result=''
+  }
   return function tools (frame, space, movement, now) {
     let left, right, source
     for (const input of frame.session.inputSources) {
@@ -61,7 +67,11 @@ export function makeTools (gear, selected) {
         if (place || step) gear.result=''
         const rows=gear.quest.rows(gear.page)
         gear.line=(gear.line+rows.length+step)%rows.length
-        if (confirm) gear.result=rows[gear.line][4]?.() || rows[gear.line][2]
+        if (confirm) {
+          gear.result=rows[gear.line][4]?.() || rows[gear.line][2]
+          if (gear.page===0 && gear.result==='Talk') gear.talk()
+          if (gear.page===5) gear.line=0
+        }
       } else if (!toggle) {
         gear.cursor = (gear.cursor + step + choices.length) % choices.length
         if (confirm) gear.craft(gear.cursor, now)

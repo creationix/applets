@@ -34,6 +34,7 @@ export const badges = {
   tnt:['🧨','Chain reaction','Detonate 100 charges in a burst'], build:['🏰','Architect','Place 1,000 blocks'],
   sky:['🗼','Skyscraper','Build at Y 63'], family:['🏕','Family reunion','Play with four people'],
   team:['⚔','Teamwork','Defeat a guardian in co-op'], guardian:['🛡','Shard keeper','Defeat a guardian'],
+  steward:['🏡','Steward','Open a guild hall in the valley'], trade:['🛒','Caravan master','Connect three towns'], dawn:['🏮','Lightkeeper','Hold a lantern festival'],
   victory:['👑','Skykeeper','Restore the sky']
 }
 export const traders = [
@@ -52,4 +53,4 @@ export const upgrades = [
   ['⚒','Mining hammer','Sneak with a pick to mine a 3×3 face',{stone:16,coil:1},'hammer'],
   ['🪝','Grappling hook','Use with a pick to pull toward a ledge',{cord:3,copper:4},'hook']
 ]
-export const pages=['Story','Market','Gear','Badges']
+export const pages=['Story','Market','Gear','Badges','Town','Talk']

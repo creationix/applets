@@ -1,3 +1,5 @@
+import { villagers } from './council.js'
+import { ranged } from './tactics.js'
 import { skyView } from './sky-view.js'
 import { comet } from './comet.js'
 import { attacks } from './combat.js'
@@ -85,10 +87,10 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
     }
   }
   function person (m,wave) {
-    const bandit = m.type === 'bandit'
+    const bandit = m.hostile
     const waveHello = !bandit && m.petUntil > game.now
     const attack = m.warning > game.now || m.charge > game.now
-    const coat = m.hurt > game.now ? 0xff7280 : bandit ? 0x433550 : 0x258a79
+    const coat = m.hurt > game.now ? 0xff7280 : m.type==='archer'?0x2c6652:m.type==='shaman'?0x7138aa:bandit?0x433550:(villagers[m.resident]?.[2]??0x258a79)
     const accent = bandit ? 0xe34235 : 0xffcd59
     const boots = 0x402b36, skin = 0xdc935e
     y += Math.abs(wave)*.04
@@ -113,8 +115,17 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       box(0,1.72,0,.65,.32,.61,coat)
       box(0,1.35,.05,.59,.19,.51,accent)
       box(-.18,1.11,.24,.13,.33,.06,accent)
+      if (m.type==='shaman') {
+        box(.41,.99,.39,.09,1.88,.09,0x674022)
+        box(.41,1.98,.39,.31,-.33,.31,attack?0xffed85:0xdf76ff)
+      } else if (m.type==='archer') {
+        box(.37,1,.49,.07,.9,.07,0xcb8741)
+        for(const dy of [-1,1]) box(.37,1+dy*.52,.37,.07,.07,.3,0xcb8741)
+        box(.37,1,.23,.025,1,.025,0xffefbb)
+      } else {
       box(.37,.75+(attack ? .42 : 0),attack ? .44 : .14,.34,.08,.09,0xffbd35)
       box(.37,1.01+(attack ? .42 : 0),attack ? .44 : .14,.135,.46,.07,0xb9deef)
+      }
     } else {
       box(0,1.73,0,.93,.09,.85,0xffcf65)
       box(0,1.84,0,.63,.19,.56,0xe6a43b)
@@ -188,7 +199,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
           .56,.055,.09,color,angle)
       }
     } else {
-      for (const side of [-1,1]) box(side*(a.fuse ? .55 : a.reach),h,m.aim/2,.075,.06,m.aim,color)
+      for (const side of [-1,1]) box(side*(ranged(m.type)?.76:a.fuse ? .55 : a.reach),h,m.aim/2,.075,.06,m.aim,color)
     }
   }
 
@@ -215,10 +226,12 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       return
     }
     if (attacks[m.type]?.fuse) beetle(m,wave,hit)
-    else if (m.type === 'bandit') person(m,wave)
+    else if (m.type === 'bandit' || ranged(m.type)) person(m,wave)
     else if (m.aquatic) snapper(m,wave)
     else beast(m,wave,ram,scale,width,front,skin,trim,mouth,warning)
     if (warning && !casting) danger(m)
+    if (m.ward>now && !casting) box(0,3,0,.19,-6,.19,0x86f7ff)
+    if (m.shot>now && !casting) box(0,1.08,m.aim/2,.07,-.07,m.aim,0xffec79)
     const angle = Math.atan2(-x,-z)
     c = Math.cos(angle)
     s = Math.sin(angle)
@@ -266,6 +279,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
     }
   }
   let names
+  const heads=new Map()
   const strides = new Map()
   function draw (vp, { eyePos, avatar, casting }, sky) {
     n = 0
@@ -357,15 +371,22 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
         player(id, { ...remote, feet, hands, yaw, eye }, false)
       }
     }
+    if (!casting) heads.clear()
     for (const m of game.mobs.animals) {
-      x = m.p[0] - eyePos[0]
-      y = m.p[1] - eyePos[1]
-      z = m.p[2] - eyePos[2]
+      const mix=m.from ? Math.max(0,1-(now-m.arrival)/100) : 0
+      x = m.p[0] - eyePos[0] + (mix?(m.from[0]-m.p[0])*mix:0)
+      y = m.p[1] - eyePos[1] + (mix?(m.from[1]-m.p[1])*mix:0)
+      z = m.p[2] - eyePos[2] + (mix?(m.from[2]-m.p[2])*mix:0)
+      const npc=villagers[m.resident]
+      if (!casting && npc && !m.dead && x*x+y*y+z*z<225) {
+        heads.set('@'+m.home,{head:[x,y+2.35,z],look:{name:npc[0]+' · '+npc[1]}})
+      }
       // Count either eye in XR, never the sun's shadow camera. Beyond
       // 46 blocks the mob shader has already blended completely into haze.
       if (m.departing && !casting && x*x+z*z<48*48 && visible(vp,x-1,y,z-1,2)) m.lastSeen = game.now
-      c = Math.cos(m.yaw)
-      s = Math.sin(m.yaw)
+      const angle=m.warning && Number.isFinite(m.goal)?m.goal:m.yaw
+      c = Math.cos(angle)
+      s = Math.sin(angle)
       if (!m.dead && m.burning > game.now) flames(m.height)
       const wave = Math.sin(m.stride) * Math.min(1, m.speed * 1.5)
       if (m.hostile) {
@@ -481,18 +502,41 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       box(.08,.02,.19,.07,.08,.018,0xffffff)
     }
     if (!casting && game.quest) {
-      skyView(game.quest,game.now,(p,yaw=0)=>{
+      const anchor=(p,yaw=0)=>{
         x=p[0]+.5-eyePos[0]
         y=p[1]-eyePos[1]
         z=p[2]+.5-eyePos[2]
         c=Math.cos(yaw)
         s=Math.sin(yaw)
         return x*x+y*y+z*z<48*48
-      },box,wave=>person({type:'villager',petUntil:Infinity},wave))
+      }
+      // The town's skyline changes as projects open. These markers leave
+      // player-built blocks and collision untouched.
+      if (game.town) for (const t of game.town.towns) {
+        if (!anchor([t.x,t.y,t.z])) continue
+        const time=game.now*.001
+        if (t.path.length) {
+          box(0,3.66,0,.43,-.55,.43,0xffc343,time)
+          box(0,3.42,0,.67,-.12,.67,0xffac36,time)
+          if (t.path.length===5) box(0,3.28,0,.14,-.2,.14,0xffefbf)
+        }
+        for (let i=0;i<t.level;i++) {
+          const a=time*.35+1.57*i
+          box(1.65*Math.cos(a),3.6+.2*Math.cos(time+a),1.65*Math.sin(a),.29,-.38,.29,
+            [0xffb733,0x81e8ff,0xff78b1,0x94ff94][i],a,.78)
+        }
+        if (t.level===4) box(0,10,0,.12,-12,.12,0x86fff6)
+        if (t.festival) for (let i=0;i<14;i++) {
+          const a=i*2.4
+          box(Math.sin(a)*6,4+(i+time)%6,Math.cos(a)*6,.36,-.5,.36,i%2?0xff7843:0xffdc4d,a)
+        }
+      }
+      skyView(game.quest,game.now,anchor,box,wave=>person({type:'villager',petUntil:Infinity},wave))
     }
     if (!casting) {
-      if (!names && game.coop?.players.size) names = nameplates(gl)
-      names?.draw(vp,game.coop?.players)
+      if (game.coop) for (const [id,p] of game.coop.players) heads.set(id,p)
+      if (!names && heads.size) names = nameplates(gl)
+      names?.draw(vp,heads)
     }
     if (!n) return
     gl.useProgram(program)

@@ -1,3 +1,4 @@
+import { villagers } from './council.js'
 import { chapters, tasks, traders, upgrades, badges, guardians } from './quest-book.js'
 import { ingredients, handTools } from './gear.js'
 import { targetHeight } from './landmarks.js'
@@ -127,7 +128,7 @@ export function adventure (game,world,map,sound) {
     }
     return blocked(0,1,0) && blocked(1,0,0)+blocked(-1,0,0)+blocked(0,0,1)+blocked(0,0,-1)>=3
   }
-  function marketOpen () { return feet && (distance(feet,market)<6 || now<merchantUntil) }
+  function marketOpen () { return feet && (distance(feet,market)<6 || now<merchantUntil || game.town?.towns.some(t=>distance(feet,[t.x,t.y,t.z])<6)) }
   function trade (item,upgrade,effect) {
     const [,,,cost,id]=item
     if (!gear.survival) return 'Trades are for Survival'
@@ -152,15 +153,27 @@ export function adventure (game,world,map,sound) {
     return effect
   }
   function rows (tab) {
+    if (tab===4) return game.town.rows()
+    if (tab===5) return game.town.chat.rows()
     if (tab===1 || tab===2) return (tab===1 ? traders : upgrades).map(item=>{
-      const [icon,name,description,cost,id]=item
+      const [icon,name,description,base,id]=item
+      const cost=tab===1 && game.town ? game.town.price(base) : base
       const effect=id==='comet' && gear.freeFlight ? 'Safe landings · Flight is free' : description
       const owned=gear.record.kit.includes(id)
-      return [icon,name,effect,owned ? gear.has(id)?'Equipped':'Equip' : ingredients(cost),()=>trade(item,tab===2,effect)]
+      return [icon,name,effect,owned ? gear.has(id)?'Equipped':'Equip' : ingredients(cost),()=>trade([icon,name,description,cost,id],tab===2,effect)]
     })
     if (tab===3) return Object.entries(badges).map(([id,row])=>[...row,gear.record.badges.includes(id)?'★ Earned':'Locked'])
     const list=tasks.map(([icon,name,hint],i)=>[icon,name,hint,done(state.tasks,i)?'✓ Done':
       [stats.wood+'/5',stats.fiber+'/3','','',Math.min(12,gear.record.built)+'/12',Math.floor(sheltered/1000)+'/20s'][i]||''])
+    if (game.town) {
+      const scene=game.town.story()
+      const who=villagers[scene.who][0]
+      list.unshift(['🔔',scene.title,scene.goal+' Visit '+who+' in Talk at X 13, Z 15.',scene.answers?scene.ready?'Talk to '+who:'In progress':'✓ Ending',()=>{
+        if (!game.town.view().near || game.town.view().town!==game.town.towns[0]) return 'Visit Hearthvale at X 13, Z 15'
+        game.town.chat.meet(scene.who)
+        return 'Talk'
+      }])
+    }
     for(let i=0;i<5;i++) list.push([...guardians[i].slice(0,3),state.wins>i?'✓ Shard':chapter()>=3 && i===state.wins?'Hunt':'Locked'])
     for(let i=0;i<3;i++) {
       const p=chapter()>=3 && map.tower(i)
@@ -178,6 +191,12 @@ export function adventure (game,world,map,sound) {
     if (game.comet) badge('comet')
     if (now>=next && world.loaded(p[0],p[2])) {
       next=now+240
+      if (game.town) {
+        const towns=game.town.towns
+        if (towns.some(t=>t.level>=3)) badge('steward')
+        if (towns.length>=3) badge('trade')
+        if (towns.some(t=>t.festival)) badge('dawn')
+      }
       if (p[1]>=500) badge('high')
       if (p[1]<=-30.9) badge('deep')
       if (game.coop?.players.size>=3) badge('family')
@@ -230,7 +249,14 @@ export function adventure (game,world,map,sound) {
     const boss=stage>=3 && stage<5 && (state.wins<5 || stage===4)
     fight.tick(boss ? map.home(state.wins) : null,state,feet,now)
     if (fight.active) title=fight.hint
-    else if (target) {
+    else if (game.town && gear.survival && distance(p,market)<12 && now%12000<4200) {
+      const scene=game.town.story()
+      if (scene.ready) {
+        title='Talk to '+villagers[scene.who][0]+' · Quests'
+        target=market
+      }
+    }
+    if (!fight.active && target) {
       const angle=Math.atan2(p[0]-target[0],p[2]-target[2])-yaw
       const arrow='↑↖←↙↓↘→↗'[(Math.round(angle*4/Math.PI)+8)&7]
       title=arrow+' '+title+' · '+Math.round(distance(p,target))+'m'
