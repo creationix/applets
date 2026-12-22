@@ -25,6 +25,15 @@ five guardian battles lead to a final encounter after three observatories
 are lit. Victory unlocks free Survival flight in that world. Gear can be
 toggled in the journal after purchase.
 
+Restoring the sky also wakes three sky tyrants, one at a time: the Storm
+Roc, the Cloud Serpent and the Eclipse Wraith. Each hovers at Y 88 above
+one of the lit domes, 24 blocks over the build limit, so only a flying
+player can reach it. The arrow and Story give its position, and it shows
+from 130 blocks away. Fly above a gust, back away from a dive, sidestep
+lightning and stay off the dark ring. The reach is 6.5 blocks in the air.
+Each win pays three gems to every Survival player. The third earns the
+Stormchaser badge. A world that restored its sky earlier gets them too.
+
 The host saves story milestones, lit towers and guardian health per world.
 Guests report milestones and attacks. Each player simulates incoming
 guardian attacks locally. Spectators see the shared guardian and health.

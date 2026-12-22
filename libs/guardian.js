@@ -1,8 +1,11 @@
 import { materials } from './materials.js'
 import { guardians } from './quest-book.js'
 
-const shells = ['Fire','Dodge','Pickaxe','Fire','Water']
-const patterns = ['roots','wave','slam','beam','ring']
+// One row per guardian. The Star Eater changes shell with its health,
+// and the sky tyrants after it alternate between attacks.
+const shells = ['Fire','Dodge','Pickaxe','Fire','Water','','Dodge','Fire','Water']
+const patterns = [['roots'],['wave'],['slam'],['beam'],['ring'],['roots','wave','slam','beam','ring'],
+  ['wave','slam'],['beam','roots'],['ring','wave','beam']]
 export function encounter (game,sound,send) {
   const gear=game.gear
   const api={tick,attack,reset}
@@ -33,10 +36,10 @@ export function encounter (game,sound,send) {
       api.active=true
       start=now
     }
-    const period=id===5 ? 2600 : 3400
+    const period=id===5 ? 2600 : id>5 ? 3000 : 3400
     const cycle=Math.floor((now-start)/period)
     const age=(now-start)%period
-    const pattern=patterns[id===5 ? cycle%5 : id]
+    const pattern=patterns[id][cycle%patterns[id].length]
     const shell=id===5 ? ['Fire','Pickaxe','Water'][phase] : shells[id]
     const dx=feet[0]-pos[0]-.5, dz=feet[2]-pos[2]-.5
     const r=Math.hypot(dx,dz)
@@ -58,20 +61,22 @@ export function encounter (game,sound,send) {
       const danger=pattern==='beam' ? across<1.45 : pattern==='wave' ? feet[1]<pos[1]+.6 :
         pattern==='ring' ? Math.abs(r-api.radius)<1.6 : pattern==='slam' ? r<4.2 :
         Math.hypot(dx-api.mark[0],dz-api.mark[1])<2.2
-      if (danger) game.mobs.hurtPlayer(now,id===5?2:1)
+      if (danger) game.mobs.hurtPlayer(now,id>=5?2:1)
       sound('smack')
       if (shell==='Dodge') exposed=now+1700
     }
     api.shell=shell
     api.open=now<exposed
-    api.hint=state.hp+' HP · '+(api.open ? 'Strike!' : shell==='Dodge'?'Jump the wave':shell+' to break shell')
+    api.hint=state.hp+' HP · '+(api.open ? 'Strike!' : shell!=='Dodge' ? shell+' to break shell' :
+      id===1 ? 'Jump the wave' : pattern==='wave' ? 'Fly above the gust' : 'Back away from the dive')
   }
   function attack (input,direction,obstacle) {
     if (!api.active || !(input.mine || input.ignite || input.build)) return false
     const [x,y,z]=api.p
     const dx=x+.5-input.origin[0],dy=y+1.6-input.origin[1],dz=z+.5-input.origin[2]
     const d=Math.hypot(dx,dy,dz)
-    if (d>5.1 || dx*direction[0]+dy*direction[1]+dz*direction[2]<d*.62 ||
+    // Hovering is less exact than standing, so a tyrant can be hit from further off.
+    if (d>(api.id>5 ? 6.5 : 5.1) || dx*direction[0]+dy*direction[1]+dz*direction[2]<d*.62 ||
       (obstacle && Math.hypot(...obstacle.p.map((n,i)=>n+.5-input.origin[i]))<d-1.6)) return false
     if (now<ready) return true
     if (!api.open) {

@@ -505,13 +505,13 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       box(.08,.02,.19,.07,.08,.018,0xffffff)
     }
     if (!casting && game.quest) {
-      const anchor=(p,yaw=0)=>{
+      const anchor=(p,yaw=0,reach=48)=>{
         x=p[0]+.5-eyePos[0]
         y=p[1]-eyePos[1]
         z=p[2]+.5-eyePos[2]
         c=Math.cos(yaw)
         s=Math.sin(yaw)
-        return x*x+y*y+z*z<48*48
+        return x*x+y*y+z*z<reach*reach
       }
       // The town's skyline changes as projects open. These markers leave
       // player-built blocks and collision untouched.

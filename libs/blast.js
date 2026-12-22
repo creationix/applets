@@ -393,6 +393,11 @@ export function makeBlast (world, sound = () => {}) {
       interacting=true
       return
     }
+    // A swing at a guardian comes before the pack, as it does for a monster.
+    if (game.quest?.fight.attack(input,direction,hit)) {
+      game.mining=game.target=null
+      return
+    }
     if (input.empty) return input.empty()
     if ((input.build || input.hook) && gear.held==='pick' && gear.has('hook')) {
       const ledge=aim(origin,direction,solid,14)
@@ -401,10 +406,6 @@ export function makeBlast (world, sound = () => {}) {
         gear.pull=[x+.5,y+1,z+.5,1.4]
         sound('equip')
       }
-      return
-    }
-    if (game.quest?.fight.attack(input,direction,hit)) {
-      game.mining=game.target=null
       return
     }
     // Touch mining tracks a voxel, not a pixel. A slip never starts a second dig.

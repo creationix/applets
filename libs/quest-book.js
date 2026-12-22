@@ -23,7 +23,12 @@ export const guardians = [
   ['🗿','Stone Colossus','Strike with a pickaxe to break its rock armor.',0xa99f91,16],
   ['❄','Frost Giant','Use Fire to melt the shell. Sidestep the ice beam.',0x8beaff,18],
   ['🌋','Magma King','Use a water bucket to cool it. Dodge the lava ring.',0xff5c23,20],
-  ['☄','Star Eater','Break each new shell with Fire, pickaxe or water.',0xae6aff,30]
+  ['☄','Star Eater','Break each new shell with Fire, pickaxe or water.',0xae6aff,30],
+  // The sky tyrants arrive once the sky is restored. They hover far above
+  // the build limit, so only a flying player can reach them.
+  ['🦅','Storm Roc','Fly above its gust and back away from its dive. Strike while it recovers.',0xffc93c,22],
+  ['🐉','Cloud Serpent','Use Fire to burn off its mist. Sidestep the lightning.',0x3b7bdc,26],
+  ['🌑','Eclipse Wraith','Throw water to break its shadow. Stay off the dark ring.',0x7d5cff,30]
 ]
 export const badges = {
   pick:['⛏','Toolmaker','Craft a pickaxe'], home:['🏠','Home sweet home','Spend a night under cover'],
@@ -35,7 +40,7 @@ export const badges = {
   sky:['🗼','Skyscraper','Build at Y 63'], family:['🏕','Family reunion','Play with four people'],
   team:['⚔','Teamwork','Defeat a guardian in co-op'], guardian:['🛡','Shard keeper','Defeat a guardian'],
   steward:['🏡','Steward','Open a guild hall in the valley'], trade:['🛒','Caravan master','Connect three towns'], dawn:['🏮','Lightkeeper','Hold a lantern festival'],
-  victory:['👑','Skykeeper','Restore the sky']
+  victory:['👑','Skykeeper','Restore the sky'], storm:['🌩','Stormchaser','Defeat the three sky tyrants']
 }
 export const traders = [
   ['⚒','Smith','Repair equipped tool', {stone:3},'repair'],

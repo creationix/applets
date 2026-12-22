@@ -19,6 +19,9 @@ export function adventure (game,world,map,sound) {
   // Older worlds keep a market beside the starter cottage.
   const market = () => game.town ? game.town.market : [13,9,15]
   const cooldown = new Map()
+  // Six guardians, then three sky tyrants once the sky is restored.
+  const final=9
+  const lair = i => i<6 ? map.home(i) : map.roost?.(i-6)
   function chapter () {
     return state.tasks%16!==15 ? 0 : state.tasks%64!==63 ? 1 :
       state.tasks!==511 ? 2 : state.towers!==7 || state.wins<5 ? 3 : state.wins<6 ? 4 : 5
@@ -26,10 +29,12 @@ export function adventure (game,world,map,sound) {
   function set (value,initial=false) {
     if (!value || !Number.isInteger(value.tasks) || value.tasks<0 || value.tasks>511 ||
       !Number.isInteger(value.towers) || value.towers<0 || value.towers>7 ||
-      !Number.isInteger(value.wins) || value.wins<0 || value.wins>6 ||
+      !Number.isInteger(value.wins) || value.wins<0 || value.wins>final ||
       !Number.isInteger(value.hp) || value.hp<0 || value.hp>30) return
     const old=chapter(), wins=state.wins, towers=state.towers
     state={tasks:value.tasks,towers:value.towers,wins:value.wins,hp:value.hp}
+    // A sky restored before the tyrants existed was saved with no health.
+    if (state.wins>=6 && state.wins<final && !state.hp) state.hp=guardians[state.wins][4]
     gear.tier=chapter()
     if (towers!==state.towers) {
       api.lit=[0,1,2].filter(i=>done(state.towers,i)).map(map.tower).filter(Boolean)
@@ -39,7 +44,16 @@ export function adventure (game,world,map,sound) {
       if (feet && (wins===2 || wins===4) && distance(feet,map.home(wins))<14) api.warp=map.gate(wins)
       badge('guardian')
       if (game.coop?.players.size) badge('team')
+      if (state.wins===final) {
+        celebration=now+12000
+        badge('storm')
+      }
       if (state.wins<=5) celebrate(guardians[wins][0],'Shard recovered',state.wins+' of 5 guardians defeated')
+      else if (state.wins>6) {
+        celebrate(guardians[wins][0],guardians[wins][1]+' defeated',
+          state.wins===final ? 'The skies are yours' : (state.wins-6)+' of 3 sky tyrants defeated · +3 gems')
+        if (gear.survival) for (let i=0;i<3;i++) gear.gem(now,0)
+      }
       fight.reset()
     }
     if (!initial && chapter()>old) {
@@ -74,8 +88,9 @@ export function adventure (game,world,map,sound) {
       const tower=map.tower(id)
       if (!tower || distance(p,tower)>9) return
       changed.towers|=1<<id
-    } else if (event==='hit' && chapter()>=3 && state.wins<6 && (state.wins<5 || chapter()===4)) {
-      if (id>=24 || (id>>2)!==state.wins || !(id&3) || distance(p,map.home(state.wins))>8 || now<cooldown.get(who)) return
+    } else if (event==='hit' && chapter()>=3 && state.wins<final && (state.wins<5 || chapter()>=4)) {
+      const at=lair(state.wins)
+      if (!at || id>=final*4 || (id>>2)!==state.wins || !(id&3) || distance(p,at)>(state.wins>5 ? 10 : 8) || now<cooldown.get(who)) return
       cooldown.set(who,now+370)
       changed.hp-=id&3
       if (changed.hp<=0) changed.hp=guardians[++changed.wins]?.[4] ?? 0
@@ -186,6 +201,12 @@ export function adventure (game,world,map,sound) {
       list.push(['🔭','Observatory '+(i+1),p?'Walk to X '+p[0]+' Y '+p[1]+' Z '+p[2]:'Finish Into the depths',done(state.towers,i)?'✓ Lit':''])
     }
     list.push(['☄','Star Eater','Enter the star gate where you first landed, at X 11, Z 18, with five shards and three lit domes.',chapter()===5?'✓ Restored':''])
+    for(let i=6;i<final;i++) {
+      const [icon,name,hint]=guardians[i]
+      const at=chapter()===5 && i===state.wins && lair(i)
+      list.push([icon,name,hint+(at?' Fly up to X '+at[0]+', Y '+at[1]+', Z '+at[2]+'.':''),
+        state.wins>i?'✓ Defeated':at?'Hunt':'Locked'])
+    }
     return list
   }
   function tick (time,p,yaw) {
@@ -251,9 +272,12 @@ export function adventure (game,world,map,sound) {
       target=p[1]<-10 ? map.home(5) : portal
       title='Star Eater'
       if (gear.survival && distance(p,portal)<1.6) api.warp=[11,-23,24]
+    } else if (state.wins<final && lair(state.wins)) {
+      target=lair(state.wins)
+      title=guardians[state.wins][1]
     } else title='Sky restored · Free flight'
-    const boss=stage>=3 && stage<5 && (state.wins<5 || stage===4)
-    fight.tick(boss ? map.home(state.wins) : null,state,feet,now)
+    const boss=stage>=3 && (state.wins<5 || stage>=4) && state.wins<final
+    fight.tick(boss ? lair(state.wins) : null,state,feet,now)
     if (fight.active) title=fight.hint
     else if (game.town && gear.survival && now%12000<4200) {
       // Every so often the compass swings to a letter or the bell story.
@@ -273,7 +297,7 @@ export function adventure (game,world,map,sound) {
     now=time
     const stage=chapter()
     api.gate=stage===4 ? portal : stage===3 && [2,4].includes(state.wins) ? map.gate(state.wins) : null
-    fight.p=stage===4 || (stage===3 && state.wins<5) ? map.home(state.wins) : null
+    fight.p=stage>=3 && (state.wins<5 || stage>=4) && state.wins<final ? lair(state.wins) : null
     fight.id=state.wins
     fight.hp=state.hp
   }

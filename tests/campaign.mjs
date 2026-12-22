@@ -98,6 +98,52 @@ const gems=gear.stats.gems
 assert.ok(gear.toggleFlight(false,now))
 assert.equal(gear.stats.gems,gems)
 assert.ok(gear.record.badges.includes('victory'))
+// Three sky tyrants take over the domes once the sky is restored. They
+// hover above the build limit, so a hit from the ground never counts.
+assert.equal(q.state.hp,22)
+const legacy=adventure(makeBlast(world),world,map,()=>{})
+legacy.bind({tasks:511,towers:7,wins:6,hp:0},()=>{})
+assert.equal(legacy.state.hp,22)
+assert.equal(legacy.chapter(),5)
+const purse=gear.stats.gems
+for (let id=6;id<9;id++) {
+  const [x,y,z]=map.roost(id-6)
+  assert.deepEqual([x,z],[map.tower(id-6)[0],map.tower(id-6)[2]])
+  assert.equal(y,88)
+  step(map.tower(id-6))
+  assert.ok(!q.fight.active)
+  assert.match(q.title,new RegExp('^. '+['Storm Roc','Cloud Serpent','Eclipse Wraith'][id-6]+' · \\d+m$'))
+  assert.match(q.rows(0).find(r=>r[3]==='Hunt')[2],new RegExp('Fly up to X '+x+', Y 88, Z '+z+'\\.$'))
+  q.accept('hit',id*4+3,map.tower(id-6))
+  assert.equal(q.state.hp,[22,26,30][id-6])
+  // Hover just above the tyrant and outside its dive.
+  const pos=[x+.5,y+1,z+5], origin=[pos[0],y+2.6,pos[2]]
+  let hurt=0
+  for(let i=0;i<120 && q.state.wins===id;i++) {
+    step(pos,550)
+    assert.ok(q.fight.active)
+    if (gear.stats.respawn) throw Error('Player died before completing fight '+id)
+    const {shell,open}=q.fight
+    gear.hold('sword')
+    assert.ok(q.fight.attack({origin,mine:open || shell==='Dodge',ignite:!open && shell==='Fire',
+      build:!open && shell==='Water',material:water},[0,0,-1]))
+    hurt+=5-gear.stats.hearts
+    gear.stats.hearts=5
+  }
+  assert.equal(q.state.wins,id+1)
+  // The roc's gust passes below and its dive falls short.
+  if (id===6) assert.equal(hurt,0)
+}
+assert.equal(saved.wins,9)
+assert.equal(gear.stats.gems,purse+9)
+assert.ok(gear.record.badges.includes('storm'))
+assert.ok(q.celebrating)
+assert.equal(q.chapter(),5)
+step(village)
+assert.equal(q.title,'Sky restored · Free flight')
+assert.equal(q.rows(0).filter(r=>r[3]==='✓ Defeated').length,3)
+q.accept('hit',9*4+3,map.roost(2))
+assert.equal(saved.wins,9)
 const player=makePlayer(()=>false,11,-23,20)
 player.move(.01,0,0,false,null,1.62,false,null,false,false,gear)
 assert.equal(player.feet[1],9)
@@ -113,4 +159,4 @@ assert.equal(q.state.hp,12)
 q.accept('hit',3,map.home(0),'guest')
 q.accept('hit',3,map.home(0),'guest')
 assert.equal(q.state.hp,9)
-console.log('Campaign, trades, saves, six encounters, observatories, rewards and rebuild passed')
+console.log('Campaign, trades, saves, six encounters, observatories, three sky tyrants, rewards and rebuild passed')

@@ -85,5 +85,10 @@ export function skyMap (random,height,woodland,landmark,sites,pondsNear) {
     }
     return towers[i]
   }
-  return {home,arenas,tower,gate}
+  // The sky tyrants hover over the three domes, well above the build limit.
+  const roost = i => {
+    const t=tower(i)
+    return t && [t[0],88,t[2]]
+  }
+  return {home,arenas,tower,gate,roost}
 }

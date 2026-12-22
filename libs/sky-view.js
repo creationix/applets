@@ -38,8 +38,10 @@ export function skyView (q,now,anchor,box,merchant) {
     }
   }
   const f=q.fight
-  if (!f.p || !anchor(f.p)) return
-  const id=f.id, color=guardians[id][3], bob=.12*Math.sin(time*3)
+  // A sky tyrant shows from the ground below it, long before the fight.
+  const id=f.id, aloft=id>5
+  if (!f.p || !anchor(f.p,0,aloft ? 130 : 48)) return
+  const color=guardians[id][3], bob=.12*Math.sin(time*3)
   const core=f.open ? teal : f.shell==='Water' ? 0x3b91ff : f.shell==='Fire' ? 0xff5723 : gold
   if (f.active && f.warn) {
     for(let i=0;i<36;i++) {
@@ -59,14 +61,31 @@ export function skyView (q,now,anchor,box,merchant) {
     }
   }
   anchor(f.p,f.aim||0)
-  const lift=id===5 ? .7+bob : bob
+  const lift=id>=5 ? .7+bob : bob
+  if (aloft) {
+    // A thread of light hangs down to the dome, and wings beat above it.
+    box(0,-24,0,.18,-46,.18,color)
+    const beat=Math.sin(time*(f.active ? 7 : 4))
+    for(const sign of [-1,1]) for(let k=0;k<4;k++) {
+      box(sign*(2.1+k*1.3),2.1+lift+beat*(.2+k*.42),-.15-k*.12,1.4,.36,1.7-k*.3,k===3 ? (id===8 ? dark : white) : color)
+    }
+    for(let i=0;i<5;i++) box(0,1.3+lift+.1*Math.sin(time*4+i),-1.05-i*.62,.92-i*.15,.5,.66,i%2 ? dark : color)
+    if (id===7) for(let i=0;i<6;i++) {
+      const a=time*2+i*Math.PI/3
+      box(2.6*Math.cos(a),1.7+lift+.4*Math.sin(a*2),2.6*Math.sin(a),.5,-.5,.5,white,a)
+    }
+    if (id===8) for(let i=0;i<10;i++) {
+      const a=-time+i*Math.PI/5
+      box(2.2*Math.cos(a),1.7+lift,2.2*Math.sin(a),.28,-.28,.28,i%2 ? gold : dark,a)
+    }
+  }
   const bulk=id===2 ? 2.5 : 1.85
   box(0,1.6+lift,0,bulk,1.65,1.28,color)
   box(0,2.7+lift,0,1.7,1.14,1.48,id===0?0x784325:dark)
   box(0,1.62+lift,.69,1,-.78,.2,core,time,.78)
   for(const sign of [-1,1]) {
     box(sign*.38,2.77+lift,.75,.35,-.16,.1,white)
-    if (id!==1 && id!==5) box(sign*.61,.55,0,.72,1.1,.9,dark)
+    if (id!==1 && id<5) box(sign*.61,.55,0,.72,1.1,.9,dark)
     const raise=f.warn?f.progress:0
     box(sign*1.38,1.7+lift+raise,0,.74,1.45,.98,color,0,raise)
     box(sign*1.38,1.08+lift+raise,.25,.82,.65,.95,dark)
