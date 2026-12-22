@@ -86,7 +86,7 @@ export function encounter (game,sound,send) {
       } else gear.notice(guardians[api.id][2],now)
       return true
     }
-    if (!input.mine || now<cooldown) return true
+    if (!(input.mine || input.finger) || now<cooldown) return true
     const damage=gear.held==='sword' ? 3 : gear.held ? 2 : 1
     cooldown=now+520
     gear.wear(now)

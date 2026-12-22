@@ -473,7 +473,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
 
   // Clip the aim ray against each body, stopping at the first terrain hit.
   const merchant={type:'villager',p:[13.5,9,15.5],r:.43,height:1.89,petUntil:0,resident:0}
-  function target (origin, direction, hit, limit = 24) {
+  function target (origin, direction, hit, limit = 24, slack = 0) {
     let nearest
     for (let index=api.game?.town?-1:0;index<animals.length;index++) {
       const m=index<0?merchant:animals[index]
@@ -482,8 +482,10 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       let enter = 0, exit = limit
       for (let axis = 0; axis < 3; axis++) {
         const d = direction[axis], o = origin[axis]
-        const low = m.p[axis] - (axis === 1 ? 0 : m.r + 0.1)
-        const high = m.p[axis] + (axis === 1 ? m.height : m.r + 0.1)
+        // A fingertip covers more than a cursor, and enemies keep moving.
+        const pad = m.hostile ? slack : 0
+        const low = m.p[axis] - (axis === 1 ? 0 : m.r + 0.1) - pad
+        const high = m.p[axis] + (axis === 1 ? m.height : m.r + 0.1) + pad
         if (Math.abs(d) < 1e-7) {
           if (o < low || o > high) exit = -1
           continue
@@ -503,10 +505,10 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     return nearest && { nearest, limit }
   }
 
-  function interact (origin, direction, hit, now, held = false, limit = 24, talkOnly = false) {
-    const body = target(origin, direction, hit, limit)
+  function interact (origin, direction, hit, now, held = false, limit = 24, only, slack = 0) {
+    const body = target(origin, direction, hit, limit, slack)
     const nearest = body?.nearest
-    if (!nearest || (talkOnly && nearest.type!=='villager')) return false
+    if (!nearest || (only && !only(nearest))) return false
     if (nearest.type==='villager' && body.limit>4.5) {
       gear.notice('Come closer to talk',now)
       return true

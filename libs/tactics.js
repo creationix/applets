@@ -1,4 +1,4 @@
-import { attacks, pursue } from './combat.js'
+import { attacks, pursue, open } from './combat.js'
 import { blocks } from './blocks.js'
 
 const fragile=new Set([blocks.glass,blocks.oakPlanks,blocks.leaves,blocks.hay,blocks.dirt].map(b=>b.index))
@@ -37,8 +37,7 @@ export function crash (m,world,x,y,z,now,sound) {
   const weak=fragile.has(world.kindAt?.(x,y,z))
   if (weak) world.edits.push([x,y,z,0])
   m.speed=m.charge=0
-  m.exposed=m.recover=now+(weak?900:2300)
-  m.ready=m.recover+250
+  open(m,now,weak?900:2300)
   sound('opening')
 }
 
@@ -53,7 +52,7 @@ function cast (m,now,feet,d,angle,all,clear,hurt,damage,call,sound) {
     m.warning=0
     m.ready=now+(healer?3900:2500)
     m.recover=now+800
-    m.exposed=now+1150
+    m.exposed=now+1150*(1.15+.35*Math.random())
     if (m.patient && !m.patient.dead && gap(m.patient.p,m.p)<10 && clear(m.p,m.patient.p)) {
       m.patient.hp=Math.min(m.patient.maxHP,m.patient.hp+2)
       m.patient.heartUntil=now+900

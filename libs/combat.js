@@ -13,6 +13,13 @@ export const attacks = {
   snapper: { range:3.5, windup:440, duration:420, reach:1.15, speed:9, hint:'Dodge sideways' }
 }
 
+// Openings run 15 to 50 percent past their base time and the next windup
+// waits a little longer, so a counter has room and the rhythm isn't fixed.
+export function open (m,now,base,rest=250) {
+  m.exposed = m.recover = now+base*(1.15+.35*Math.random())
+  m.ready = m.recover+rest+250*Math.random()
+}
+
 function arm (m,now,sound) {
   m.charge = m.speed = 0
   m.fuse = now+attacks[m.type].fuse
@@ -22,8 +29,7 @@ function arm (m,now,sound) {
 
 export function defuse (m,now,sound) {
   m.fuse = 0
-  m.exposed = m.recover = now+1800
-  m.ready = m.recover+350
+  open(m,now,1800,350)
   sound('opening')
 }
 
@@ -52,10 +58,9 @@ export function pursue (m,now,feet,distance,angle,aggressive,clear,hurtPlayer,so
     if (contact) {
       hurtPlayer(now,m.type==='ram' ? 1.5 : 1)
       m.recoil = now+280
-      m.ready = now+(aggressive ? 900 : 1300)
+      m.ready = now+(aggressive ? 900 : 1300)+400*Math.random()
     } else {
-      m.exposed = m.recover = now+1400
-      m.ready = m.recover+250
+      open(m,now,1400)
       sound('opening')
     }
     return false
@@ -99,8 +104,7 @@ export function strike (m,now,gear,stats,damage,sound,origin) {
     if (parry || (m.type==='bandit' && back) || m.type==='shaman' || m.type==='archer') {
       m.warning=0
       m.patient=null
-      m.recover=m.exposed=now+1150
-      m.ready=m.recover+300
+      open(m,now,1150,300)
       gear.wear(now)
       damage(m,parry?3:1,now,true)
       gear.notice(parry?'Parry! Wait for green':'Interrupted · Counter now',now)

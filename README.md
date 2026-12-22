@@ -252,7 +252,7 @@ Use Mine to remove mistakes. New wood can catch fire.
   If the browser blocks mouse capture, drag to look and aim with the cursor.
 - Touch — use the left half to move and the right half to aim. The sticks
   appear under your thumbs. Tap a block
-  to use the selected item. Hold on a block to mine, or on a mob to attack.
+  to use the selected item, or tap an enemy to attack it. Hold on a block to mine.
   Sliding off the block cancels mining. Push a little to sneak, farther to walk,
   or past the dashed ring to sprint. Tap Sneak to lock or unlock crouching.
   Double-tap Jump or Rise in Creative to change flight. Tap Pause for

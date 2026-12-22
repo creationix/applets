@@ -364,12 +364,17 @@ export function makeBlast (world, sound = () => {}) {
       : occupied
     solid.step = world.solid.step
     const use=input.build || input.ignite || input.plant || input.hook || input.use
+    // A touch tap uses the held item, except on an enemy, where it swings.
+    // Holding a finger on a moving target is no way to time a counter.
+    const finger = input.finger
+    const slack = finger ? .3 : 0
+    const tapped = m => m.type==='villager' ? game.town : finger && m.hostile
     if (camera) {
       // Find the surface under the cursor, then cast again from the player's
       // eyes. A camera peeking around a corner cannot reach through the wall.
       const target = aim(camera, direction, solid)
-      const body = (mine || use) && mobs.target(camera, direction, target)
-      const creature = mine || body?.nearest.type==='villager' ? body : null
+      const body = (mine || use) && mobs.target(camera, direction, target, 24, slack)
+      const creature = body && (mine || tapped(body.nearest)) ? body : null
       let range = 24
       if (creature) range = creature.limit
       else if (target?.distance != null) range = target.distance
@@ -383,7 +388,7 @@ export function makeBlast (world, sound = () => {}) {
     }
     const limit = gear.survival ? reach(origin,direction,eye) : 24
     const hit = aim(origin, direction, solid, limit)
-    if (use && !mine && game.town && mobs.interact(origin,direction,hit,now,interacting,limit,true)) {
+    if (use && !mine && mobs.interact(origin,direction,hit,now,interacting,limit,tapped,slack)) {
       game.target=game.mining=null
       interacting=true
       return
@@ -403,7 +408,6 @@ export function makeBlast (world, sound = () => {}) {
       return
     }
     // Touch mining tracks a voxel, not a pixel. A slip never starts a second dig.
-    const finger = input.finger
     if (finger && mine) {
       if (finger.block && (!hit || !same(finger.block,hit.p))) finger.cancelled = true
       if (finger.cancelled) {
@@ -426,7 +430,7 @@ export function makeBlast (world, sound = () => {}) {
       }
     }
     // Keep attacking while held, without digging through a moving target.
-    if (mine && !game.mining && mobs.interact(origin, direction, hit, now, interacting, limit)) interacting = true
+    if (mine && !game.mining && mobs.interact(origin, direction, hit, now, interacting, limit, null, slack)) interacting = true
     if (interacting) {
       game.target = null
       return

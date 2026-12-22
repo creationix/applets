@@ -59,3 +59,19 @@ mobs.remoteHit('guest',guest,m.home,undefined,26000)
 mobs.remoteHit('guest',guest,m.home,undefined,26100)
 assert.equal(m.hp,9)
 console.log('Tactics, locked targets, dodges, cover, friendly fire, healing, theft, parry and guest reach passed')
+
+// Openings last 15 to 50 percent longer than their base, and vary.
+import { pursue, open } from '../libs/combat.js'
+const roll=Math.random
+try {
+  for (const [r,exposed,ready] of [[0,1610,1860],[1,2100,2600]]) {
+    Math.random=()=>r
+    const ram={type:'ram',p:[0,0,0],charge:1,grounded:true}
+    pursue(ram,1000,[0,0,5],5,0,false,clear,noop,noop)
+    assert.equal(Math.round(ram.exposed-1000),exposed)
+    assert.equal(Math.round(ram.ready-1000),ready)
+    open(ram,0,1150,300)
+    assert.equal(ram.exposed,ram.recover)
+  }
+} finally { Math.random=roll }
+console.log('Openings widen by a random share and delay the next windup')

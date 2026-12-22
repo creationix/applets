@@ -57,3 +57,29 @@ for (const survival of [true,false]) {
   assert.equal(world.edits.length,1)
 }
 console.log('Touch mining holds, cancellation and retries passed')
+
+// A tap swings at an enemy under the finger, with a little slack around
+// a moving body. The same tap from a mouse or pad still uses the item.
+{
+  const world = {solid:(x,y,z)=>y<=8,loaded:()=>true,edits:[],kindAt:()=>blocks.dirt.index}
+  const game = makeBlast(world)
+  const enemy = {type:'hopper',home:'h',hostile:true,p:[3.5,9,2],r:.3,height:.9,hp:6}
+  game.mobs.animals.push(enemy)
+  const eye = [3.5,10.6,4.5], feet = [3.5,9,4.5]
+  const aim = x => { const v=[x-eye[0],9.5-eye[1],2-eye[2]]; return v.map(n=>n/Math.hypot(...v)) }
+  const tap = (now,x,finger={}) => game.update(now,{finger,build:true,material:0,origin:eye,direction:aim(x)},feet,eye)
+  tap(0,3.5)
+  assert.equal(enemy.hp,5)
+  game.update(100,null,feet,eye)
+  tap(700,4.1)
+  assert.equal(enemy.hp,4,'a near miss still lands')
+  tap(1400,4.6)
+  assert.equal(enemy.hp,4,'a clear miss does not')
+  tap(2100,3.5,null)
+  assert.equal(enemy.hp,4,'right click and RB keep using the item')
+  enemy.warning = 3200
+  tap(2800,3.5)
+  assert.equal(enemy.hp,4,'a windup still guards')
+  assert.equal(world.edits.length,0)
+}
+console.log('Touch taps attack enemies with fingertip slack')
