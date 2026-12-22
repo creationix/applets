@@ -1,3 +1,4 @@
+import { pages } from './quest-book.js'
 import { recipes, choices, ingredients, hint } from './gear.js'
 import { maxHearts } from './mobs.js'
 import { createProgram } from './gl.js'
@@ -50,7 +51,35 @@ export function paintHearts (ctx,value,total,x,y,spacing) {
 
 // The playground uses the same screen-space panel in Fly and stereo XR.
 // Only upload new pixels when the displayed values change.
+function paintJournal (ctx,gear) {
+  const rows=gear.quest.rows(gear.page)
+  ctx.fillStyle='#142332'
+  ctx.fillRect(0,0,720,520)
+  ctx.textAlign='left'
+  ctx.font='bold 30px system-ui'
+  ctx.fillStyle='#91fff1'
+  const p=gear.quest.target
+  ctx.fillText(pages[gear.page]+' · '+gear.quest.title+(p?' · '+p.join(', '):''),24,42,670)
+  const first=Math.max(0,gear.line-3)
+  for (let i=first;i<Math.min(first+4,rows.length);i++) {
+    const [icon,name,desc,status]=rows[i], y=62+94*(i-first)
+    ctx.fillStyle=i===gear.line?'#785327':'#263c4d'
+    ctx.fillRect(18,y,684,88)
+    ctx.fillStyle='#fff'
+    ctx.font='bold 27px system-ui'
+    ctx.fillText(icon+' '+name,30,y+34,355)
+    ctx.fillStyle='#ffdd95'
+    ctx.fillText(status,392,y+34,296)
+    ctx.font='24px system-ui'
+    ctx.fillText(desc,30,y+69,652)
+  }
+  ctx.fillStyle='#fff'
+  ctx.fillText(gear.result || 'Right grip changes page · Trigger selects',25,466,670)
+  ctx.fillText('Left trigger/grip scroll · X crafts · Y closes',25,501,670)
+}
+
 function paintGear (ctx, gear) {
+  if (gear.reading) return paintJournal(ctx,gear)
   const selected = choices[gear.cursor]
   ctx.fillStyle = '#142332'
   ctx.fillRect(0, 0, 720, 520)
@@ -75,7 +104,7 @@ function paintGear (ctx, gear) {
     ctx.fillText(need || status==='Craft' ? 'Cost · '+ingredients(gear.cost(r)) : r.effect, 34, y + 52, 645)
   })
   ctx.fillStyle = '#fff'
-  ctx.fillText('Left trigger/grip choose  ·  Right trigger selects  ·  Y closes', 28, 490)
+  ctx.fillText('Left trigger/grip choose · Right trigger crafts · X quests · Y closes', 28, 490)
 }
 
 // Top edges in the headset texture. Leave unused rows transparent.
@@ -104,12 +133,12 @@ export function makeCombatView (gl, game, seed) {
     const reward = !dead && gear.rewardUntil > game.now && gear.reward
     const gems = !dead && gear.gemUntil > game.now
     const digging = game.mining?.tool
-    const notice = digging ? (game.mining.harvest ? 'Mining · '+digging : 'Pickaxe needed for drops') : gear.until > game.now && !dead && !hurt && !reward ? gear.message : ''
+    const notice = digging ? (game.mining.harvest ? 'Mining · '+digging : 'Pickaxe needed for drops') : gear.until > game.now && !dead && !hurt && !reward ? gear.message : !dead && !reward && gear.survival ? game.quest?.title || '' : ''
     const air = stats.airUntil != null && !dead ? Math.ceil(stats.air*10) : -1
     const fixed = !!hud && !dead && !gear.open
     const [x,y,z] = avatar.feet
     const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z)
-    const key = [bx,by,bz,fixed, gear.version, reward?.id, gems, gear.healed, gear.equipped.size, air, dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, stats.wood, stats.stone, gear.selected].join()
+    const key = [bx,by,bz,fixed, gear.version, reward?.id, gems, gear.healed, gear.equipped.size, air, dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, gear.reading,gear.line,gear.page,gear.result, stats.wood, stats.stone, gear.selected].join()
     if (key !== last) {
       last = key
       const badges = !dead && gear.equipped.size > 0 && !reward
@@ -164,7 +193,7 @@ export function makeCombatView (gl, game, seed) {
         ctx.fillRect(0,row,420,106)
         ctx.fillStyle = '#362038'
         ctx.font = 'bold 36px system-ui'
-        ctx.fillText(reward.icon+' '+reward.name+(reward.uses ? ' in pack!' : ' equipped!'),210,row+30,396)
+        ctx.fillText(reward.icon+' '+reward.name+(reward.quest ? '' : reward.uses ? ' in pack!' : ' equipped!'),210,row+30,396)
         ctx.font = 'bold 29px system-ui'
         ctx.fillText(reward.effect,210,row+76,398)
         row += 106

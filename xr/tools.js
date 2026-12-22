@@ -1,3 +1,4 @@
+import { pages } from '../libs/quest-book.js'
 import { choices, handTools } from '../libs/gear.js'
 import { materials } from '../libs/materials.js'
 
@@ -46,11 +47,22 @@ export function makeTools (gear, selected) {
     const picking = !!left?.[4]?.pressed
     const copy = picking && !pickHeld
     pickHeld = picking
-    if (toggle) gear.open = !gear.open
+    if (toggle) { gear.open = !gear.open; gear.reading=false }
     if (toggle || gear.open) {
       resetStart = undefined
       blocked = mine
-      if (!toggle) {
+      if (!toggle && copy && gear.quest) {
+        gear.reading=!gear.reading
+        gear.page=gear.line=0
+        gear.result=''
+      } else if (!toggle && gear.reading) {
+        if (!place && !step && !confirm) return null
+        if (place) { gear.page=(gear.page+1)%pages.length; gear.line=0 }
+        if (place || step) gear.result=''
+        const rows=gear.quest.rows(gear.page)
+        gear.line=(gear.line+rows.length+step)%rows.length
+        if (confirm) gear.result=rows[gear.line][4]?.() || rows[gear.line][2]
+      } else if (!toggle) {
         gear.cursor = (gear.cursor + step + choices.length) % choices.length
         if (confirm) gear.craft(gear.cursor, now)
       }
@@ -79,6 +91,7 @@ export function makeTools (gear, selected) {
       mine: mine && !blocked && !use, pick: copy ? pick : undefined,
       plant: place && slot === 0, ignite: place && slot === 1,
       material: slot>=2 && slot<materials.length+2 ? slot-2 : undefined,
+      sneak:movement.sneak, hook:place && gear.held==='pick',
       bucket: gear.selected==='Bucket', filled, build: place && slot >= 2 && !gear.held,
       swap (name) {
         select(items.indexOf(name))

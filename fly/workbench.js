@@ -1,4 +1,5 @@
 import { choices, hint, ingredients } from '../libs/gear.js'
+import { journal } from './journal.js'
 import { toolArt } from './tool-art.js'
 
 export function workbench (scene, release, capture, slot, equip) {
@@ -67,8 +68,20 @@ export function workbench (scene, release, capture, slot, equip) {
         status==='Equipped' ? 'Always active' : status==='Not needed' ? 'Survival only' : 'Cost · '+cost
     })
   }
+  const quests=dialog.querySelector('#quests')
+  const book=journal(dialog,gear,()=>{
+    dialog.classList.remove('reading')
+    paint()
+    buttons[gear.cursor].focus()
+  })
+  function read () {
+    if (!dialog.open) toggle()
+    if (dialog.open) book.show()
+  }
+  quests.onclick=read
   function toggle () {
     if (dialog.open) {
+      dialog.classList.remove('reading')
       dialog.close()
       capture()
     } else if (!gear.stats.respawn) {
@@ -79,11 +92,14 @@ export function workbench (scene, release, capture, slot, equip) {
     }
   }
   document.getElementById('craft').onclick = toggle
-  dialog.querySelector('header button').onclick = toggle
+  dialog.querySelector('header button:last-child').onclick = toggle
   dialog.oncancel = e => { e.preventDefault(); toggle() }
 
   // The mode switch sits above the recipe grid. Follow its actual column count.
   function navigate (step) {
+    if (book.open) return book.navigate(step)
+    if (document.activeElement===quests) return buttons[step<0 ? mode : 0].focus()
+    if (gear.cursor===mode && step<0) return quests.focus()
     const columns = getComputedStyle(list).gridTemplateColumns.split(' ').length
     const i = gear.cursor
     const next = Math.abs(step)===1 ? (i+step+buttons.length)%buttons.length :
@@ -105,8 +121,8 @@ export function workbench (scene, release, capture, slot, equip) {
     if (!dialog.open) return false
     if (pad.cancel) toggle()
     else if (pad.navigate) navigate(pad.navigate)
-    else if (pad.confirm) buttons[gear.cursor].click()
+    else if (pad.confirm) (dialog.contains(document.activeElement) && document.activeElement.tagName==="BUTTON" ? document.activeElement : buttons[gear.cursor]).click()
     return true
   }
-  return { dialog, toggle, handle }
+  return { dialog, toggle, handle, read }
 }

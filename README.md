@@ -11,6 +11,21 @@ Solo play uses local saves. Sign-in, sharing and multiplayer need a connection.
 Play checks for immersive VR, requests it from the Play gesture and falls
 back to screen controls if unavailable. Direct game links still work.
 
+## The Shattered Sky
+
+In Survival, open Quests from Craft or press J. In XR press Y then X.
+The story starts in the village at X 13, Z 15. Shelter, exploration and
+five guardian battles lead to a final encounter after three observatories
+are lit. Victory unlocks Survival flight in that world. Gear can be
+toggled in the journal after purchase.
+
+The host saves story milestones, lit towers and guardian health per world.
+Guests report milestones and attacks. Each player simulates incoming
+guardian attacks locally. Spectators see the shared guardian and health.
+Local profiles keep badges across seeds on the device. Remote character
+checkpoints include badges and equipment for that hosted world.
+Run `node tests/campaign.mjs` for a scripted progression check.
+
 View in a browser with touch or keyboard+mouse or gamepad controls at `/fly/`.
 
 The screen camera orbits independently with the mouse, right stick or

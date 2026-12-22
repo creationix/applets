@@ -97,7 +97,31 @@ export function makePlayer (solid, x, y, z, initialVelocity = 0) {
   }
 
   // dx/dz include physical room movement. A numeric flight delta disables gravity.
-  function move (seconds, dx, dz, jump, flight = null, height = 1.62, sneak = false, current, swimming = false, autoJump = false) {
+  function move (seconds, dx, dz, jump, flight = null, height = 1.62, sneak = false, current, swimming = false, autoJump = false, gear, glide=false) {
+    if (gear?.quest?.warp) {
+      const dest=gear.quest.warp
+      gear.quest.warp=null
+      feet[0]=dest[0]+.5
+      feet[1]=dest[1]
+      feet[2]=dest[2]+.5
+      velocity=0
+      gear.pull=null
+      for (let j=0;j<3;j++) eye[j]=feet[j]+(j===1 ? height : 0)
+      return
+    }
+    if (gear?.pull) {
+      const p=gear.pull
+      const a=p[0]-feet[0], b=p[1]-feet[1], c=p[2]-feet[2]
+      const gap=Math.hypot(a,b,c)
+      p[3]-=seconds
+      if (gap<.9 || p[3]<=0 || flight!==null) gear.pull=null
+      else {
+        const step=Math.min(gap,seconds*12)/gap
+        dx+=a*step
+        dz+=c*step
+        velocity=Math.min(10,12*b/gap)
+      }
+    }
     const hop = autoJump && !swimming && (dx || dz)
     if (current) {
       dx += current[0] * seconds
@@ -132,7 +156,7 @@ export function makePlayer (solid, x, y, z, initialVelocity = 0) {
     for (let i = 0; i < steps; i++) {
       // Accept a tap just before landing or within 70 ms of leaving a ledge.
       if (buffered > 0 && (grace > 0 || (velocity <= 0 && sweep(1, -0.0001) === 0))) {
-        velocity = jumpSpeed
+        velocity = gear?.has?.('spring') ? 12 : jumpSpeed
         grace = buffered = 0
       }
       grace = Math.max(0, grace - dt)
@@ -150,6 +174,7 @@ export function makePlayer (solid, x, y, z, initialVelocity = 0) {
         if (swimming && jump) velocity = Math.max(velocity - gravity*dt, 4.8)
         else if (swimming) velocity = Math.max(-2.4, velocity - gravity * dt)
         else velocity -= gravity * dt
+        if (glide && gear?.has?.('glider')) velocity=Math.max(-4,velocity)
       }
       const requested = (flight === null ? (previous + velocity) * 0.5 * dt : flight / steps) +
         (current?.[1] || 0) * dt

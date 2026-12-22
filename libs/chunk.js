@@ -54,6 +54,7 @@ const frag = `#version 300 es
   uniform vec3 tint;
   uniform vec3 haze;
   uniform float horizon;
+  uniform float lamp;
   uniform vec3 sun;
 #ifdef SHADOWS
   uniform highp sampler2DShadow sunDepth;
@@ -107,7 +108,7 @@ const frag = `#version 300 es
     illumination += vec3(.19,.15,.10)*light*smoothstep(.0,.4,sun.y)*(1.-shade);
     vec3 color = illumination * ao * textureColor.rgb;
     float fog = smoothstep(horizon*.53, horizon, length(position.xz));
-    float nearby = 1. - smoothstep(1., 7., length(position));
+    float nearby = 1. - smoothstep(1., 7.+lamp*9., length(position));
     color *= mix(tint,vec3(1.,.89,.73),nearby * (1.-tint.g)*.67);
     if (elevation < 8.) {
       float depth = 1.-smoothstep(3.,8.,elevation);
@@ -237,13 +238,14 @@ export default async function makeWorld (gl, seed) {
     reset = false
   }
 
-  function draw (viewProjection, positions, { tint, fog, sun }) {
+  function draw (viewProjection, positions, { tint, fog, sun, lamp }) {
     const { eyePos } = positions
     for (let i = 0; i < 3; i++) {
       light1Pos[i] = positions.light1Pos[i] - eyePos[i]
       light2Pos[i] = positions.light2Pos[i] - eyePos[i]
     }
     gl.useProgram(program)
+    gl.uniform1f(uniforms.lamp.location,lamp ? 1 : 0)
     gl.uniform1f(uniforms.horizon.location,api.horizon)
     gl.uniform1f(uniforms.cameraY.location, eyePos[1])
     setUniforms(gl, uniforms, { viewProjection, blocks, light1Pos, light2Pos, tint, haze: fog })

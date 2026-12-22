@@ -55,8 +55,9 @@ export function makeGear (stats, sound) {
   const durability = {}
   const inventory = new Map()
   let write
+  const record = {badges:[],kit:[],off:[],placed:0,built:0}
   function snapshot () {
-    return {survival:gear.survival, items:[...inventory], gems:stats.gems, equipped:[...equipped], durability:{...durability}}
+    return {record:{...record,badges:[...record.badges],kit:[...record.kit],off:[...record.off]},survival:gear.survival, items:[...inventory], gems:stats.gems, equipped:[...equipped], durability:{...durability}}
   }
   function save () {
     gear.version++
@@ -64,6 +65,7 @@ export function makeGear (stats, sound) {
   }
   function bind (data, persist) {
     if (data) {
+      if (data.record) Object.assign(record,data.record)
       gear.survival = data.survival !== false
       for (const [name,count] of data.items) {
         if ((name==='TNT' || name==='Bucket' || resources.has(name)) && Number.isSafeInteger(count) && count>0) inventory.set(name,count)
@@ -92,6 +94,7 @@ export function makeGear (stats, sound) {
   function collect (name,now,amount=1) {
     inventory.set(name,count(name)+amount)
     if (gear.survival) recount()
+    gear.quest?.event('collect')
     notice('+'+amount+' '+name+'  ·  '+count(name)+' total',now)
     save()
     sound('pickup')
@@ -138,7 +141,10 @@ export function makeGear (stats, sound) {
     }
     save()
   }
-  const gear = { hold, wear, durability, equipped, stats, message: '', until: 0, ready: 0, open: false, cursor: 0,
+  const gear = { record,save,spend,tier:0,
+    has:id=>record.kit.includes(id) && !record.off.includes(id),
+    get flight () { return !gear.survival || gear.tier===5 },
+    hold, wear, durability, equipped, stats, message: '', until: 0, ready: 0, open: false, cursor: 0,
     exchange, notice, cost, survival:true, version:0, bind, snapshot, count, collect, take, toggleMode, reset, mine, craft, loot, status, block, gem }
   function reset () {
     equipped.clear()
@@ -146,6 +152,8 @@ export function makeGear (stats, sound) {
     for (const tool of handTools) delete durability[tool.id]
     gear.survival = true
     inventory.clear()
+    Object.assign(record,{kit:[],off:[],built:0})
+    gear.quest?.reset()
     stats.gems = 0
     recount()
     save()
@@ -162,6 +170,7 @@ export function makeGear (stats, sound) {
   function mine (kind, now, point) {
     if (kind === blocks.treasure.index) {
       const marked = stats.trail?.chest
+      gear.quest?.event('chest')
       return loot(now,marked && marked.every((v,i)=>v===point?.[i]))
     }
     const key = baseResource(kind)
@@ -198,7 +207,15 @@ export function makeGear (stats, sound) {
       return true
     }
     if (!recipe || stats.respawn || status(recipe)!=='Craft') return false
-    for (const [key,n] of Object.entries(cost(recipe))) {
+    if (!spend(cost(recipe))) return false
+    if (recipe.id==='pick') gear.quest?.event('pick')
+    if (partNames.has(recipe.name) || recipe.id==='tnt' || recipe.id==='bucket') collect(recipe.name,now)
+    else equip(recipe, now)
+    return true
+  }
+  function spend (price) {
+    if (Object.entries(price).some(([k,n])=>!(stats[k]>=n))) return false
+    for (const [key,n] of Object.entries(price)) {
       stats[key] -= n
       if (!gear.survival || key==='gems') continue
       let left = n
@@ -210,8 +227,6 @@ export function makeGear (stats, sound) {
         if (!left) break
       }
     }
-    if (partNames.has(recipe.name) || recipe.id==='tnt' || recipe.id==='bucket') collect(recipe.name,now)
-    else equip(recipe, now)
     return true
   }
   function gem (now, healed) {

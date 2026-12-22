@@ -1,3 +1,4 @@
+import { skyView } from './sky-view.js'
 import { comet } from './comet.js'
 import { attacks } from './combat.js'
 import { nameplates } from './nameplates.js'
@@ -45,7 +46,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
   const vao = gl.createVertexArray()
   const buffer = gl.createBuffer()
-  const data = new Float32Array(((mobLimit + hostileLimit) * 54 + 32 * 7 + 32 * (64 + 72) + 128) * 13)
+  const data = new Float32Array(((mobLimit + hostileLimit) * 54 + 32 * 7 + 32 * (64 + 72) + 352) * 13)
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
@@ -272,6 +273,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
     function player (id, body, first) {
       if (!body) return
       if (id === 'self' && game.look) body.look = game.look
+      if (game.quest?.chapter()===5) body.look={...body.look,hat:1,trim:2}
       if (id==='self' && game.gear) {
         const strike = strikePose(game,body.eye,body.yaw)
         if (strike) Object.assign(body,strike)
@@ -477,6 +479,16 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       box(0,-.13,0,.24,.095,.24,0x119fcd)
       box(0,-.22,0,.11,.09,.11,0x2369a9)
       box(.08,.02,.19,.07,.08,.018,0xffffff)
+    }
+    if (!casting && game.quest) {
+      skyView(game.quest,game.now,(p,yaw=0)=>{
+        x=p[0]+.5-eyePos[0]
+        y=p[1]-eyePos[1]
+        z=p[2]+.5-eyePos[2]
+        c=Math.cos(yaw)
+        s=Math.sin(yaw)
+        return x*x+y*y+z*z<48*48
+      },box,wave=>person({type:'villager',petUntil:Infinity},wave))
     }
     if (!casting) {
       if (!names && game.coop?.players.size) names = nameplates(gl)

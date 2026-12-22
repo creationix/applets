@@ -112,6 +112,7 @@ export function makeBlast (world, sound = () => {}) {
     const edit = [...center,radius]
     if (impact) edit.push('impact')
     if (guest!==undefined) edit.push(guest)
+    if (!impact) game.quest?.event('boom')
     world.edits.push(edit)
     fire.blast(center,radius,now)
     detonate(p,now,radius,!impact || guest!==undefined)
@@ -254,7 +255,8 @@ export function makeBlast (world, sound = () => {}) {
       const { p } = landing
       const blocks = Math.round(landing.fall)
       if (world.loaded(p[0],p[2])) {
-        mobs.hurtPlayer(now, blocks >= 25 ? 3 : blocks >= 13 ? 2 : blocks >= 5 ? 1 : .5)
+        if (blocks>=6) game.quest?.event('impact',{x:p[0],z:p[2],radius:craterRadius(blocks)})
+        if (!gear.has('comet')) mobs.hurtPlayer(now, blocks >= 25 ? 3 : blocks >= 13 ? 2 : blocks >= 5 ? 1 : .5)
         // Shockwaves start above the protected bottom layer. Even if a
         // shield absorbs the damage, a hard landing still blasts the ground.
         // A radius-one sphere centered at the feet clips just the top
@@ -311,7 +313,8 @@ export function makeBlast (world, sound = () => {}) {
     }
     detonations.length = 0
     if (feet && eye && !mobs.stats.respawn &&
-        liquids.contact(mobs.stats, feet, .28, eye[1]-feet[1]+.16, now, fire)) mobs.hurtPlayer(now)
+        liquids.contact(mobs.stats, feet, .28, eye[1]-feet[1]+.16, now, fire) && !gear.has('fire')) mobs.hurtPlayer(now)
+    if (gear.has('fire')) mobs.stats.burning=0
     if (feet && eye) {
       const stats = mobs.stats
       stats.swimming = !stats.respawn && liquids.underwater(feet, .15)
@@ -372,6 +375,19 @@ export function makeBlast (world, sound = () => {}) {
     }
     const limit = gear.survival ? reach(origin,direction,eye) : 24
     const hit = aim(origin, direction, solid, limit)
+    if ((input.build || input.hook) && gear.held==='pick' && gear.has('hook')) {
+      const ledge=aim(origin,direction,solid,14)
+      if (ledge) {
+        const [x,y,z]=ledge.near
+        gear.pull=[x+.5,y+1,z+.5,1.4]
+        sound('equip')
+      }
+      return
+    }
+    if (game.quest?.fight.attack(input,direction,hit)) {
+      game.mining=game.target=null
+      return
+    }
     // Touch mining tracks a voxel, not a pixel. A slip never starts a second dig.
     const finger = input.finger
     if (finger && mine) {
@@ -452,6 +468,7 @@ export function makeBlast (world, sound = () => {}) {
       if (input.build) {
         if (!gear.take(name,now)) return
         command('place', near, kind, rotation)
+        game.quest?.event('place',near)
         sound('place',materialSound(kind))
       } else game.preview = { p: near, kind, rotation }
       return
@@ -475,7 +492,7 @@ export function makeBlast (world, sound = () => {}) {
       const kind = charge || source ? undefined : world.kindAt?.(...p)
       const airborne = feet && feet[1]%1!==0 && !mobs.stats.swimming
       const plan = miningPlan(kind,gear,eye && liquids.underwater(eye),airborne)
-      game.mining = { p,near,finger,held:gear.held,start:now,nextTap:now+350,kind,source,charge:!!charge,survival:gear.survival,...plan }
+      game.mining = { p,near,finger,hammer:input.sneak && gear.has('hammer') && gear.held==='pick',held:gear.held,start:now,nextTap:now+350,kind,source,charge:!!charge,survival:gear.survival,...plan }
       sound('tap',materialSound(kind))
     }
   }
@@ -490,6 +507,24 @@ export function makeBlast (world, sound = () => {}) {
       sound('pour')
       return
     }
+    if (job.hammer && !charge && job.harvest) {
+      let left=job.survival ? gear.durability.pick-1 : 8
+      const axis=p.findIndex((v,i)=>v!==job.near[i])
+      for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++) {
+        if (!a && !b || !left) continue
+        const q=p.slice()
+        q[(axis+1)%3]+=a
+        q[(axis+2)%3]+=b
+        const kind=world.kindAt(...q)
+        if (!editable(q[1]) || !world.solid(...q) || materialSound(kind)!=='stone' || pendingMines.has(q.join())) continue
+        left--
+        sendMine({...job,p:q,kind},now)
+      }
+    }
+    sendMine(job,now)
+  }
+  function sendMine (job,now) {
+    const {p,charge}=job
     if (!charge && game.coop && !game.coop.hosting) {
       job.sent = now
       pendingMines.set(p.join(),job)

@@ -28,6 +28,7 @@ const frag = `#version 300 es
   out vec4 fragColor;
   uniform samplerCube cubemap;
   uniform vec3 sun;
+  uniform float aurora;
   uniform vec3 fog;
 
   void main (void) {
@@ -52,6 +53,12 @@ const frag = `#version 300 es
     sky += glow*.33*pow(alignment,55.);
     sky = mix(sky, sun.y >= 0. ? vec3(1.,.99,.78) : vec3(.85,.95,1.),
       smoothstep(.9977,.9981,alignment)*smoothstep(-.04,.03,d.y));
+    if (aurora>0. && d.y>.05) {
+      float a=atan(d.z,d.x);
+      float band=d.y-.42-.12*sin(4.*a+aurora)-.06*sin(9.*a-aurora);
+      sky+=mix(vec3(.05,.7,.42),vec3(.56,.18,.9),.5+.5*sin(3.*a))*
+        exp(-abs(band)*9.)*(.75+.22*sin(90.*a+aurora))*(1.-daylight*.54);
+    }
     fragColor = vec4(sky,1.);
   }
 `
@@ -104,9 +111,10 @@ export default async function makeSky (gl, url) {
    * Draw the skybox
    * @param {Float32Array} viewProjection
    */
-  function drawSky (viewProjection, { sun, fog }) {
+  function drawSky (viewProjection, { sun, fog, restored }) {
     gl.useProgram(programInfo.program)
     setUniforms(gl, programInfo.uniforms, { viewProjection, cubemap, sun, fog })
+    gl.uniform1f(programInfo.uniforms.aurora.location,restored ? 1+performance.now()*.0004 : 0)
     setBuffersAndAttributes(gl, bufferInfo)
     gl.drawElements(gl.TRIANGLES, bufferInfo.numElements, gl.UNSIGNED_BYTE, 0)
   }

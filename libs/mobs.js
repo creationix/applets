@@ -58,7 +58,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
 
   function hurtPlayer (now, damage = 1) {
     if (stats.respawn || now < stats.immune || gear.block(now)) return
-    stats.hearts = Math.max(0, stats.hearts - damage * (gear.survival ? 1 : .25))
+    stats.hearts = Math.max(0, stats.hearts - damage * (gear.survival ? gear.tier>=2 ? .75 : 1 : .25))
     stats.hit = now + 450
     stats.immune = now + 1450
     if (!stats.hearts) {
@@ -437,10 +437,11 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       }
       const villager = nearest.type === 'villager'
       if (!villager && nearest.grounded) nearest.vy = 3.9
+      if (villager) gear.quest?.event('villager')
       const healer = villager ? 'village' : nearest.home
       const ready = healReady.get(healer) || 0
       if (stats.hearts >= maxHearts) {
-        if (villager) gear.notice('Villager · Stay safe after dark!',now)
+        if (villager) gear.notice('Village market · Open Quests to trade',now)
       } else if (now < ready) {
         if (nearest.type!=='fox') gear.notice('Healing ready in '+Math.ceil((ready-now)/1000)+'s',now)
       } else {

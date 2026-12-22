@@ -282,6 +282,7 @@ export async function connect (code, seed, observer, shared = true) {
     if (id===host && synced && (data.count>offset || data.start>offset)) sync()
     if (data.feet) {
       if (!receivePose(id,data)) return
+      if (id===host && data.story) game.quest?.receive(data.story,!!observer)
       if (id === host && Number.isFinite(data.hour)) hostHour = data.hour
       if (observer && id===host && Array.isArray(data.animals)) {
         game.mobs.animals = data.animals.slice(0,24).filter(m=>validPoint(m?.p))
@@ -300,7 +301,9 @@ export async function connect (code, seed, observer, shared = true) {
         for (const key of players.keys()) if (!present.has(key)) players.delete(key)
       }
     } else if (hosting) {
-      if (Number.isInteger(data.sync) && data.sync >= 0 && data.sync <= log.length) {
+      if (data.quest && players.get(id)?.survival) {
+        game.quest?.accept(data.quest,data.value,players.get(id).feet,id)
+      } else if (Number.isInteger(data.sync) && data.sync >= 0 && data.sync <= log.length) {
         snapshot(room,id,data.sync)
       } else if (data.op && (data.op==='impact' ? impactCell : cell)(data.p)) {
         if (data.op === 'impact' && !validImpact(data.a)) return
@@ -337,6 +340,7 @@ export async function connect (code, seed, observer, shared = true) {
     if (hosting && room.members.size===1 && !watched) return
     next = now + 100
     const pose = { count:hosting ? log.length : undefined, strike:strikePose(game,eye,yaw), hour, viewYaw, viewPitch, look:game.look, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now }
+    if (hosting) pose.story=game.quest?.state
     if (game.comet) pose.comet = game.comet
     pose.magnet = game.gear.equipped.has('magnet')
     pose.respawning = !!game.mobs.stats.respawn
@@ -376,6 +380,7 @@ export async function connect (code, seed, observer, shared = true) {
     game = blast
     world.remote = !hosting
     game.coop = { hosting, players, command, seat,
+      quest (quest,value) { if (!observer && online && synced) room.send(host,{quest,value}) },
       award (id,kind,count) { room.send(id,{award:{kind,count}}) },
       get waiting () { return !hosting && !synced }
     }

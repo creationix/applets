@@ -32,7 +32,7 @@ export function miningPlan (kind,gear,submerged=false,airborne=false) {
   const { hardness,tool,needsPick } = profile
   const equipped = gear.held === tool
   const harvest = !needsPick || equipped
-  const multiplier = equipped ? (tool==='shears' ? 5 : 2) : 1
+  const multiplier = equipped ? (gear.tier>=1 ? 1.35 : 1)*(tool==='shears' ? 5 : 2) : 1
   const penalty = (submerged ? 5 : 1) * (airborne ? 5 : 1)
   // Round to 20 Hz game ticks. A hand can destroy rock but cannot harvest it.
   const ticks = Math.ceil(hardness*(harvest ? 30 : 100)*penalty/multiplier)

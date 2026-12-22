@@ -355,6 +355,29 @@
       #workbench b { grid-column:2 }
       #workbench output { font-size:13px }
     }
+    #workbench #quests { color:#ffde8c; margin-left:auto; margin-right:.5em }
+    #workbench #journal { display:none }
+    #workbench.reading > :not(#journal) { display:none }
+    #workbench.reading[open] { display:block; width:min(94vw,950px) }
+    #workbench.reading #journal { height:min(80dvh,670px); display:grid; grid-template-rows:auto auto auto minmax(0,1fr) auto; gap:.6em }
+    #journal header button:first-of-type { margin-left:auto; margin-right:.5em }
+    #journal aside { background:linear-gradient(100deg,#264760,#274948); padding:.8em; border-radius:9px; display:flex; flex-wrap:wrap; gap:.55em; align-items:center }
+    #journal aside strong { color:#ffdc80 }
+    #journal nav { display:grid; grid-template-columns:repeat(4,1fr); gap:.4em }
+    #workbench #journal nav button { text-align:center }
+    #workbench #journal [aria-pressed=true] { background:#a6f1cd; color:#142431 }
+    #journal > div { display:grid; grid-auto-rows:max-content; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:.65em; overflow:auto; padding:5px; align-content:start }
+    #workbench #journal div button { height:auto; display:grid; grid-template-columns:auto 1fr; align-items:center; gap:.3em .7em; background:linear-gradient(130deg,#2a4357,#213443); border-color:#395569 }
+    #workbench #journal div button.earned { background:#1e4842; border-color:#4f9c83 }
+    #workbench #journal .earned em { color:#a6f1cd }
+    #workbench button:focus-visible,.pad-nav #workbench button:focus { outline:3px solid #ffcb68; outline-offset:1px }
+    #journal footer { color:#ffdd8a; font-weight:600; min-height:1.2em }
+    @media(max-height:510px),(max-width:480px) {
+      #workbench.reading #journal { height:87dvh; font-size:14px; gap:5px }
+      #workbench #journal h2 { font-size:1.05em }
+      #workbench #journal button { padding:.3em .5em; min-height:36px }
+      #journal aside { padding:.45em }
+    }
     #pause {
       border: 2px solid #9ab3be;
       border-radius: 16px;
@@ -501,7 +524,7 @@
   <button type="button" id="pack" aria-keyshortcuts="E" aria-controls="palette">Pack</button>
   <button type="button" id="craft" aria-keyshortcuts="C">Craft · C</button>
   <dialog id="workbench" aria-labelledby="work-title">
-    <header><h2 id="work-title">Craft &amp; mode</h2><button type="button">Close</button></header>
+    <header><h2 id="work-title">Craft &amp; mode</h2><button type="button" id="quests">✦ Quests · J</button><button type="button">Close</button></header>
     <output></output>
     <small id="peer-modes" hidden></small>
     <section></section>

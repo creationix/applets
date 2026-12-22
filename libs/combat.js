@@ -106,6 +106,6 @@ export function strike (m,now,gear,stats,damage,sound,origin) {
   }
   // A rushed swing spends the opening, even if it isn't a counter.
   m.exposed = 0
-  damage(m,(gear.held==='sword' ? 2 : 1)*(counter ? 3 : 1),now,true)
+  damage(m,(gear.held==='sword' ? gear.tier===5 ? 4 : 2 : 1)*(counter ? 3 : 1),now,true)
   gear.wear(now)
 }

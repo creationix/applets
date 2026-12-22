@@ -9,7 +9,7 @@ export function makeMovement (solid, blast, resume) {
   let stickHeld = false
 
   let held = false
-  let turning = false, flying = !!resume?.flying && !blast.gear.survival, lastTap = -Infinity
+  let turning = false, flying = !!resume?.flying && (!blast.gear.survival || blast.gear.flight), lastTap = -Infinity
   movement.yaw = resume?.xr?.yaw ?? 0
   let cos = Math.cos(movement.yaw), sin = Math.sin(movement.yaw)
   movement.snapshot = () => ({
@@ -52,7 +52,7 @@ export function makeMovement (solid, blast, resume) {
       cos = Math.cos(movement.yaw)
       sin = Math.sin(movement.yaw)
     }
-    if (blast.gear.survival) {
+    if (blast.gear.survival && !blast.gear.flight) {
       flying = false
       lastTap = -Infinity
     } else if (jump && !held) {
@@ -74,9 +74,10 @@ export function makeMovement (solid, blast, resume) {
     lastZ = m[14]
     lastTime = time
     held = jump
+    movement.sneak=sneak
     const flight = flying ? (Number(jump) - Number(sneak)) * dt * pace : null
     movement.landing = player.move(dt, cos * dx + sin * dz, -sin * dx + cos * dz, jump, flight,
-      m[13] - (sneak && !flying ? 0.25 : 0), sneak && !flying, blast?.mobs?.stats.current, blast?.mobs?.stats.swimming)
+      m[13] - (sneak && !flying ? 0.25 : 0), sneak && !flying, blast?.mobs?.stats.current, blast?.mobs?.stats.swimming,false,blast.gear,jump)
     if (blast) blast.comet = player.comet
     // Translation at the center of the head.
     for (let i = 0; i < 3; i++) offset[i] = player.eye[i] - m[i + 12]

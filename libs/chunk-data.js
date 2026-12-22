@@ -1,3 +1,4 @@
+import { skyMap } from './sky-map.js'
 import { geology } from './geology.js'
 import { stairRotation } from './orientation.js'
 import { cavePlanner, carve } from './caves.js'
@@ -35,6 +36,7 @@ export default function terrain (seed) {
   }
   const { sites,landmark,lane,height } = settlements(random,ridge,woodland,grand,pondsNear)
   generate.sites = sites
+  generate.sky = skyMap(random,height,woodland,landmark,sites,pondsNear)
 
   // Reserve ponds before choosing dry building sites.
   // Pad the banks so a spring cannot immediately flood the valley below.
@@ -252,6 +254,7 @@ export default function terrain (seed) {
       data[at] = tile.treasure
       break
     }
+    generate.sky.arenas(left,back,put,tile,water,lava,index)
     return data
   }
 }

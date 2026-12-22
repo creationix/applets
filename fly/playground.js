@@ -324,6 +324,7 @@ export function controls (canvas, scene, drag) {
       return
     }
     if (pause.open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.code==='KeyJ') return bench.read()
     if (e.code === 'KeyC') {
       bench.toggle()
       return

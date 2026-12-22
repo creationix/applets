@@ -1,3 +1,5 @@
+import { adventure } from './quest.js'
+import terrain from './chunk-data.js'
 import { worldSeed } from './world-seed.js'
 import { identity } from './profile.js'
 import { showJoinError } from './room-code.js'
@@ -43,6 +45,8 @@ export default async function makeScene (gl, observer) {
   const world = await makeWorld(gl, seed)
   const audio = !observer ? effects() : null
   const blast = makeBlast(world, audio?.play)
+  const gen=terrain(seed)
+  const quest=blast.quest=adventure(blast,world,{...gen.sky,site:gen.site,cave:gen.cave},audio?.play || (()=>{}))
   let state, warned = false
   let notice
   function syncNotice (message) {
@@ -86,11 +90,16 @@ export default async function makeScene (gl, observer) {
     }
     const playerKey = 'craft.player.1.'+suffix
     let storage
+    const campaign='craft.sky.'+JSON.stringify([seed,!!coop])
+    const medals='craft.medals.'+JSON.stringify(identityKey)
     if (!remote) {
       const prefix = !coop || coop.hosting ? buildPrefix(seed,!!coop) : null
       try {
-        storage = await saveStore(prefix,[key,playerKey],syncNotice)
-        if (prefix) world.save = buildSave(storage,seed,!!coop,world,blast.liquids)
+        storage = await saveStore(prefix,[key,playerKey,medals,campaign],syncNotice)
+        if (prefix) {
+          world.save = buildSave(storage,seed,!!coop,world,blast.liquids)
+          quest.bind(JSON.parse(storage.getItem(campaign)),data=>storage.setItem(campaign,JSON.stringify(data)))
+        }
       } catch (error) {
         console.error('Could not open Craft save',error)
         saveFailed()
@@ -102,10 +111,14 @@ export default async function makeScene (gl, observer) {
     } catch { saveFailed() }
     try {
       if (remote) blast.gear.bind(remote.saved?.pack)
-      else blast.gear.bind(JSON.parse(storage.getItem(key)), data => {
-        try { storage.setItem(key,JSON.stringify(data)) }
-        catch { saveFailed() }
-      })
+      else {
+        blast.gear.bind(JSON.parse(storage.getItem(key)),data=>{
+          storage.setItem(key,JSON.stringify(data))
+          storage.setItem(medals,JSON.stringify(data.record.badges))
+        })
+        const badges = JSON.parse(storage.getItem(medals))
+        if (badges) blast.gear.record.badges=badges
+      }
     } catch { saveFailed() }
   }
   coop?.attach(world, blast)
@@ -136,6 +149,8 @@ export default async function makeScene (gl, observer) {
     update (eye, feet, action, now = performance.now(), yaw = 0, hands, landing, framebuffer = null, viewYaw, viewPitch) {
       day.update(now, coop?.hostHour)
       if (observer) {
+        quest.observe(now)
+        day.restored=quest.chapter()===5
         blast.now = now
         while (blast.fragments.length && now-blast.fragments[0].born>1400) blast.fragments.shift()
         while (blast.debris.length && now-blast.debris[0].born>1100) blast.debris.shift()
@@ -159,6 +174,7 @@ export default async function makeScene (gl, observer) {
       }
       const ready = state && world.loaded(feet[0],feet[2])
       if (ready) state.start(now)
+      if (world.loaded(feet[0],feet[2]) && !blast.coop?.waiting) quest.tick(now,feet,viewYaw??yaw-Math.PI)
       blast.update(now, action, feet, eye, landing)
       if (ready) state.tick(now,day.hour)
       try { world.save?.flush() } catch { world.save = world.sourceChanged = null; saveFailed() }
@@ -182,6 +198,8 @@ export default async function makeScene (gl, observer) {
     },
     solid: world.solid,
     draw (viewProjection, positions) {
+      day.restored=quest.chapter()===5
+      day.lamp=blast.gear.tier>=3
       world.draw(viewProjection, positions, day)
       sky.draw(viewProjection, day)
       mobs.draw(viewProjection, positions, day)

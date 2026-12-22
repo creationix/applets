@@ -96,7 +96,8 @@ makeScene(gl).then(scene => {
     camera.blur()
   }
   const survival = () => !!scene.blast.gear.survival
-  let flying = !survival() && (resume?.flying ?? true)
+  const canFly = () => scene.blast.gear.flight
+  let flying = canFly() && (resume?.flying ?? !survival())
   let groundedMode = survival()
   function jump () {
     if (!flying) player.queueJump()
@@ -164,7 +165,7 @@ makeScene(gl).then(scene => {
     if (evt.repeat) return
     move[evt.code] = 1
     if (evt.code === 'Space') {
-      if (!survival() && evt.timeStamp - lastSpace <= 300) {
+      if (canFly() && evt.timeStamp - lastSpace <= 300) {
         flying = !flying
         lastSpace = -Infinity
       } else {
@@ -249,7 +250,7 @@ makeScene(gl).then(scene => {
       flying = !groundedMode
       lastSpace = -Infinity
     }
-    if (!survival() && pad.toggle) flying = !flying
+    if (canFly() && pad.toggle) flying = !flying
     if (pad.camera) switchView()
     if (pad.jump) jump()
     gamepad.display(flying)
@@ -271,7 +272,7 @@ makeScene(gl).then(scene => {
     const stats = scene.blast.mobs.stats
     const swimUp = !!stats?.swimming && !!(move.Space || pad.lift > 0)
     const landing = player.move(delta / 1000, T[0] * dist, T[2] * dist, swimUp, flying ? T[1] * dist : null,
-      sneak ? 1.32 : 1.62, sneak, stats?.current, stats?.swimming, autoJump)
+      sneak ? 1.32 : 1.62, sneak, stats?.current, stats?.swimming, autoJump, scene.blast.gear, !!(move.Space || pad.lift>0))
 
     quat.identity(Q)
     quat.rotateY(Q, Q, ry)
@@ -285,6 +286,7 @@ makeScene(gl).then(scene => {
     mat4.multiply(V, P, mat4.invert(V, V))
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     const action = playground(pad, player.eye, Q, width / height, now)
+    if (action) action.sneak=sneak
     if (action && position !== player.eye) action.camera = position
     const yaw = face(playTime, delta, ry + Math.PI, third, T, action)
     scene.blast.comet = player.comet
