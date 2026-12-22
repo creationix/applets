@@ -111,7 +111,7 @@ export function makeLiquidView (gl, game, world) {
       for (const slot of c.pond) {
         if (n+7>data.length) break
         const x=c.x*16+(slot&15), y=slotY(slot), z=c.z*16+((slot>>4)&15)
-        if (c.pond.includes(slot+256) || c.kinds[slot] || flow.drained.has([x,y,z].join())) continue
+        if (c.pond.includes(slot+256) || c.kinds[slot] || flow.missing(x,y,z)) continue
         quad({x,y,z,type:'water'},4,0,.9)
       }
     }

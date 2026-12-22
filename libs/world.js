@@ -20,20 +20,30 @@ export function createWorld (seed, mesh, changes = new Map()) {
     if (!history.has(id)) history.set(id,[])
     history.get(id).push(op)
   }
+  const columns = new Map()
+  // Guests don't roll salvage. Remember distant blasts in edit order
+  // instead of generating every affected column just to destroy it.
+  function deferBlast (edit) {
+    const [x,,z,r,kind]=edit
+    const extent=kind==='impact' ? r+1 : r
+    let live=false
+    for (let i=(x-extent)>>4;i<=(x+extent)>>4;i++) {
+      for (let j=(z-extent)>>4;j<=(z+extent)>>4;j++) {
+        const id=key(i,j)
+        if (columns.has(id)) live=true
+        else append(id,edit)
+      }
+    }
+    return live
+  }
   if (Array.isArray(changes)) {
     for (const {impact,columns} of changes) {
-      if (impact) {
-        const [x,,z,r]=impact
-        for (let i=(x-r-1)>>4;i<=(x+r+1)>>4;i++) {
-          for (let j=(z-r-1)>>4;j<=(z+r+1)>>4;j++) append(key(i,j),impact)
-        }
-      }
+      if (impact) deferBlast(impact)
       for (const [id,slots] of columns) append(id,slots)
     }
   } else {
     for (const [id,slots] of history) if (slots instanceof Map) history.set(id,[slots])
   }
-  const columns = new Map()
   const dirty = new Set()
   let cx, cz, queue, radius
 
@@ -138,9 +148,16 @@ export function createWorld (seed, mesh, changes = new Map()) {
     // erasing them, including distant columns and overlapping blasts.
     const piles = salvage && radius>0 ? new Map() : null
     const impact=kind==='impact' ? [x,y,z,radius,kind] : null
-    let owner
+    const defer=radius>0 && !salvage
+    if (defer && !deferBlast(impact || [x,y,z,radius])) return
+    let owner,ox,oz
     crater(x,y,z,radius,!!impact,(a,b,c,rim) => {
-      if (!owner || owner.x!==(a>>4) || owner.z!==(c>>4)) owner=column(a>>4,c>>4)
+      if (ox!==(a>>4) || oz!==(c>>4)) {
+        ox=a>>4
+        oz=c>>4
+        owner=defer ? columns.get(key(ox,oz)) : column(ox,oz)
+      }
+      if (!owner) return
       const slot = index(a,b,c)
       const block = owner.data[slot]
       if (!block) return
@@ -202,10 +219,19 @@ export function createWorld (seed, mesh, changes = new Map()) {
     sample.length=seen=0
     const job = queue[queue.length - 1]
     let c
-    if (dirty.size && (!job || job.d > 4)) {
-      c = dirty.values().next().value
-      dirty.delete(c)
-    } else if (job) {
+    // Crater rows start at the far rim. Rebuild the ground at the camera
+    // first, then work outwards alongside newly streamed columns.
+    let nearest=Infinity
+    for (const candidate of dirty) {
+      const d=(candidate.x-x)**2+(candidate.z-z)**2
+      if (d<nearest) {
+        c=candidate
+        nearest=d
+        if (!d) break
+      }
+    }
+    if (c && (!job || job.d>4 || nearest<=job.d)) dirty.delete(c)
+    else if (job) {
       queue.pop()
       c = column(job.x, job.z)
     } else return null

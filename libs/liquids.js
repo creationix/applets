@@ -15,6 +15,41 @@ export function makeLiquids (world) {
   // Keep only player-placed sources outside the streamed area.
   const sleeping = new Map()
   const drained = new Set()
+  // A blast can hit a pond outside the host's loaded area. Index the
+  // original spheres by column, so even unseen natural sources stay gone.
+  const craters = new Map()
+  const inside = (x,y,z,[a,b,c,r]) => (x-a)**2+(y-b)**2+(z-c)**2<=r*r
+  function missing (x,y,z) {
+    return drained.has(key(x,y,z)) || craters.get((x>>4)+','+(z>>4))?.some(e=>inside(x,y,z,e))
+  }
+  function blast ([x,y,z],r) {
+    const sphere=[x,y,z,r]
+    for (let i=(x-r)>>4;i<=(x+r)>>4;i++) {
+      for (let j=(z-r)>>4;j<=(z+r)>>4;j++) {
+        const id=i+','+j
+        if (!craters.has(id)) craters.set(id,[])
+        craters.get(id).push(sphere)
+        const sources=sleeping.get(id)
+        if (!sources) continue
+        const keep=sources.filter(c=>{
+          if (!inside(c.x,c.y,c.z,sphere)) return true
+          world.sourceChanged?.(c.x,c.y,c.z,'dry')
+          return false
+        })
+        if (keep.length) sleeping.set(id,keep)
+        else sleeping.delete(id)
+      }
+    }
+    // Recheck surviving edges, not every empty voxel of the crater.
+    for (const [id,c] of cells) {
+      const d=(x-c.x)**2+(y-c.y)**2+(z-c.z)**2
+      if (d<=r*r) {
+        if (c.source && !c.natural) world.sourceChanged?.(c.x,c.y,c.z,'dry')
+        cells.delete(id)
+      } else if (!world.remote && d<=(r+1)**2) wake(c)
+    }
+    version++
+  }
   const water = { queue: new Map(), range: 7, delay: 100, next: 0 }
   const lava = { queue: new Map(), range: 3, delay: 360, next: 0 }
   let version = 0
@@ -158,7 +193,7 @@ export function makeLiquids (world) {
     if (!slots) return
     for (const slot of slots) {
       const x = cx*16+(slot&15), z = cz*16+((slot>>4)&15), y = slotY(slot)
-      if (!world.solid(x,y,z) && !drained.has(key(x,y,z)) && !get(x,y,z) && cells.size < liquidLimit) {
+      if (!world.solid(x,y,z) && !missing(x,y,z) && !get(x,y,z) && cells.size < liquidLimit) {
         cells.set(key(x,y,z), {x,y,z,type,level,source:true,natural:true})
         version++
       }
@@ -254,6 +289,7 @@ export function makeLiquids (world) {
     version++
   }
   function reset () {
+    craters.clear()
     drained.clear()
     cells.clear()
     sleeping.clear()
@@ -262,7 +298,7 @@ export function makeLiquids (world) {
     water.next = lava.next = 0
     version++
   }
-  return { restore, cells, underwater, drained, replace, get, height, contact, source, pour, remove, columnReady, columnGone, update, reset,
+  return { restore, cells, blast, missing, underwater, drained, replace, get, height, contact, source, pour, remove, columnReady, columnGone, update, reset,
     get version () { return version },
     wet: (x, y, z) => touches(x, y, z, 'water'),
     hot: (x, y, z) => touches(x, y, z, 'lava') || get(x, y, z)?.type === 'lava' }

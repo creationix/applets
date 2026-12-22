@@ -36,9 +36,12 @@ assert.equal(load('other').world.saved.size,0)
 assert.equal(load('craft',true).world.saved.size,0)
 const b = load()
 assert.deepEqual(a.save.snapshot(),b.world.saved,'Hosting mid-game includes edits made since loading')
-assert.equal(b.world.saved.get('-1,-1').get(index(-1,8,-1)), ((blocks.barrel.index+1)<<5)|12)
-assert.equal(b.world.saved.get('-1,-1').get(index(-1,-28,-1)), ((blocks.gabbro.index+1)<<5)|24)
-assert.equal(b.world.saved.get('0,0').get(index(0,8,0)),0)
+assert.equal(b.world.saved[1].columns.get('-1,-1').get(index(-1,8,-1)), ((blocks.barrel.index+1)<<5)|12)
+assert.equal(b.world.saved[1].columns.get('-1,-1').get(index(-1,-28,-1)), ((blocks.gabbro.index+1)<<5)|24)
+assert.deepEqual(b.world.saved[1].impact,[0,8,0,2])
+const tunnel=createWorld('craft',()=>null,b.world.saved)([0,9,0],[],0)
+assert.equal(tunnel.kinds[index(0,8,0)],0)
+assert.equal(tunnel.kinds[index(0,5,0)],blocks.stone.index+1)
 b.liquids.columnReady(-1,-1)
 assert.ok(b.liquids.source(-2,10,-3))
 b.liquids.remove(-2,10,-3)
@@ -109,6 +112,38 @@ loaded([200,8,200],[],0)
 assert.deepEqual(loaded([-1,8,-1],[],0).kinds,actual.kinds)
 reload.save.reset()
 assert.equal(load('huge').world.saved.size,0)
+
+// A dormant placed source, an active source and an unseen pond are
+// all inside the same blast. Later bucket placements survive the replay.
+for (const e of [[-1,8,0,4],[-1,8,0,4,'impact']]) {
+  const seed=e[4] || 'tnt'
+  const {world,liquids,save}=load(seed)
+  const pond=[index(2,8,0),index(4,8,0)]
+  const lava=[index(0,7,0)]
+  liquids.pour(1,8,0,'lava')
+  liquids.columnGone(0,0)
+  liquids.pour(-3,8,0,'water')
+  liquids.blast(e,e[3])
+  world.edits.push(e)
+  save.flush()
+  liquids.columnReady(0,0,pond,lava)
+  assert.equal(liquids.cells.size,1)
+  assert.ok(liquids.source(4,8,0))
+  liquids.pour(2,8,0,'lava')
+  save.flush()
+  const copy=load(seed).liquids
+  copy.columnReady(-1,0)
+  copy.columnReady(0,0,pond,lava)
+  assert.equal(copy.cells.size,2)
+  assert.equal(copy.get(2,8,0).type,'lava')
+  assert.equal(copy.get(4,8,0).type,'water')
+  copy.columnGone(0,0)
+  copy.columnReady(0,0,pond,lava)
+  assert.equal(copy.cells.size,2)
+  copy.reset()
+  copy.columnReady(0,0,pond,lava)
+  assert.equal(copy.cells.size,3)
+}
 
 // A new host or solo session must respect spent starter crates before
 // the first frame, even if the previous session ended during a fuse.

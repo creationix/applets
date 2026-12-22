@@ -39,9 +39,9 @@ export function crater (x,y,z,r,impact,visit) {
 
 // A saved impact is applied only when its column is generated. This never
 // causes live effects, item drops or the creation of neighboring columns.
-export function restoreImpact (data,cx,cz,[x,y,z,r]) {
+export function restoreImpact (data,cx,cz,[x,y,z,r,kind]) {
   const start=cx*16
-  craterRows(x,y,z,r,true,(lo,hi,b,c,left,right)=>{
+  craterRows(x,y,z,r,kind==='impact',(lo,hi,b,c,left,right)=>{
     lo=Math.max(start,lo)
     hi=Math.min(start+15,hi)
     if (lo>hi) return

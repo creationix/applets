@@ -77,7 +77,7 @@ export async function connect (code, seed, observer, shared = true) {
   let ended, retry
   let online = true, synced = hosting, closed = false, next = 0, version = -1
   let unlist, closeView, world, game, local, lastState, hostHour, offset = 0
-  let townVersion=-1
+  let townVersion=-1, sentHeight=0
   const tickets=new Map()
   const players = new Map(), log = []
   const roster = document.querySelector('#peer-modes')
@@ -178,10 +178,13 @@ export async function connect (code, seed, observer, shared = true) {
     for (let i=start;i<log.length;i+=512) feed.send(id,{start:i,edits:log.slice(i,i+512)})
     feed.send(id,{...state(true),ready:true,count:log.length})
   }
-  function record (edits) {
-    if (!hosting || !edits.length) return
+  function record (edits,from=0) {
+    if (!hosting || from>=edits.length) return
     const start = log.length
-    for (const e of edits) log.push(e.length === 6 && e[5] === undefined ? [...e.slice(0,5),24] : e)
+    for (let i=from;i<edits.length;i++) {
+      const e=edits[i]
+      log.push(e.length === 6 && e[5] === undefined ? [...e.slice(0,5),24] : e)
+    }
     if (online) {
       for (let i = start; i < log.length; i += 512) {
         const message = { start:i, edits:log.slice(i,i+512) }
@@ -232,7 +235,11 @@ export async function connect (code, seed, observer, shared = true) {
   function command (op, p, a, b) {
     if (observer) return
     if (!hosting) {
-      if (online && synced) room.send(host, { op, p, a, b })
+      if (!online || !synced) return
+      room.send(host, { op, p, a, b })
+      // The local fall already dealt damage. Play feedback on contact,
+      // but wait for the host's ordered edit to cut the actual terrain.
+      if (op==='impact') game.detonate(p,game.now,a,false)
       return
     }
     if (!(op==='impact' && a===1 ? impactCell : cell)(p)) return
@@ -353,9 +360,10 @@ export async function connect (code, seed, observer, shared = true) {
         for (const e of data.edits) {
           world.edits.push(e)
           if (!observer && e.length===4 && e[3]===0) game.confirmMine(e)
-          if (synced && e[3]) {
-            if (observer) game.burst(e.slice(0,3),game.now,true)
-            else game.detonate(e.slice(0,3),game.now,e[3],e[5]!==room.id)
+          if (e[3]) {
+            game.liquids.blast(e,e[3])
+            if (synced && observer) game.burst(e.slice(0,3),game.now,true)
+            else if (synced && e[5]!==room.id) game.detonate(e.slice(0,3),game.now,e[3])
           }
         }
         offset += data.edits.length
@@ -373,10 +381,13 @@ export async function connect (code, seed, observer, shared = true) {
     if (observer) return
     local = { eye, feet }
     const now = performance.now()
-    if (!online || now < next || !synced) return
+    // During a high-speed dive a guest can cross the 27-block interaction
+    // range in one pose interval. Send the landing pose before its impact.
+    if (!online || !synced || (now<next && (hosting || Math.abs(eye[1]-sentHeight)<12))) return
     const watched = hosting && watching()
     if (hosting && room.members.size===1 && !watched) return
     next = now + 100
+    sentHeight=eye[1]
     const pose = { count:hosting ? log.length : undefined, strike:strikePose(game,eye,yaw), hour, viewYaw, viewPitch, look:game.look, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now }
     if (hosting) pose.story=game.quest?.state
     if (game.comet) pose.comet = game.comet

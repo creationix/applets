@@ -1,6 +1,6 @@
 import { index, layers, slotY, editable } from './height.js'
 import { blockNames } from './blocks.js'
-import { crater } from './crater.js'
+import { blastRadius } from './crater.js'
 
 export const buildPrefix = (seed,shared) => 'craft.build.1.' + JSON.stringify([seed,shared]) + '/'
 
@@ -24,8 +24,8 @@ export function appendBuild (log,saved) {
 // Only rewrite columns touched this frame.
 export function buildSave (storage, seed, shared, world, liquids) {
   const prefix = buildPrefix(seed,shared)
-  // An impact is one immutable record. A slot only needs its latest
-  // explicit edit and the number of impacts preceding that edit. Since
+  // Each blast is one record that also clears natural liquid sources.
+  // A slot needs only its latest edit and the blast count at that point. Since
   // softening never reads a neighbor, older writes to that slot can go.
   const impacts = []
   const impactPrefix=prefix+'impact/'
@@ -33,7 +33,8 @@ export function buildSave (storage, seed, shared, world, liquids) {
     if (!name.startsWith(impactPrefix)) continue
     const n=Number(name.slice(impactPrefix.length))
     const e=JSON.parse(storage.getItem(name))
-    if (!Number.isSafeInteger(n) || n<0 || !Array.isArray(e) || e[4]!=='impact' ||
+    if (!Number.isSafeInteger(n) || n<0 || !Array.isArray(e) ||
+        !(e.length===5 && e[4]==='impact' || e.length===4 && e[3]<=blastRadius) ||
         !e.slice(0,4).every(Number.isSafeInteger) || e[3]<=0) throw Error('Invalid impact')
     impacts[n]=e
   }
@@ -47,6 +48,9 @@ export function buildSave (storage, seed, shared, world, liquids) {
     const stages=[{columns:new Map()}]
     for (const impact of impacts) {
       if (!impact) throw Error('Missing impact')
+      // Restore natural exclusions first. A later bucket placement in
+      // the same cell is restored independently from its saved source.
+      if (restore) liquids.blast(impact,impact[3])
       stages.push({impact,columns:new Map()})
     }
     for (const name of storage.keys()) {
@@ -86,19 +90,17 @@ export function buildSave (storage, seed, shared, world, liquids) {
     sources.length = 0
     for (; pending<world.edits.length; pending++) {
       const [x,y,z,r,kind,rotation=24] = world.edits[pending]
-      if (kind==='impact') {
-        const impact=[x,y,z,r,kind]
+      if (r>0) {
+        const impact=kind==='impact' ? [x,y,z,r,kind] : [x,y,z,r]
         storage.setItem(impactPrefix+impacts.length,JSON.stringify(impact))
         impacts.push(impact)
         continue
       }
-      crater(x,y,z,r,false,(a,b,c) => {
-        const data = patch(key(a,c))
-        const entry = data[index(a,b,c)] ??= []
-        entry[0] = typeof kind === 'number' ? blockNames[kind] : ''
-        entry[1] = rotation
-        if (impacts.length) entry[3]=impacts.length
-      })
+      const data = patch(key(x,z))
+      const entry = data[index(x,y,z)] ??= []
+      entry[0] = typeof kind === 'number' ? blockNames[kind] : ''
+      entry[1] = rotation
+      if (impacts.length) entry[3]=impacts.length
     }
     for (const [id,data] of dirty) storage.setItem(prefix+id,JSON.stringify(data))
     dirty.clear()

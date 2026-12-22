@@ -114,6 +114,8 @@ export function makeBlast (world, sound = () => {}) {
     if (guest!==undefined) edit.push(guest)
     if (!impact) game.quest?.event('boom')
     world.edits.push(edit)
+    if (guest!==undefined) world.publish?.()
+    liquids.blast(center,radius)
     game.town?.disaster(center,radius,'blast',impact ? (guest===undefined ? game.look?.name : game.coop?.players.get(guest)?.look?.name) : null)
     fire.blast(center,radius,now)
     detonate(p,now,radius,!impact || guest!==undefined)

@@ -42,6 +42,7 @@ const eye=[-1,8,-1]
 while (next(eye,[],2).more) {}
 const piles=[]
 let row=next(eye,[[-1,8,-1,39,'impact']],2,piles)
+assert.deepEqual([row.x,row.z],[-1,-1],'the jumper gets the crater floor before the rim')
 const removed=new Map()
 let fragments=0
 while (row) {
@@ -60,4 +61,16 @@ do {
   assert.deepEqual(row.kinds,removed.get(row.x+','+row.z))
   assert.ok(!row.fragments)
 } while (row.more)
+// A remote guest can defer a blast across unloaded columns without
+// losing the rim or applying it again to a later placement.
+const distant=new Map()
+const guest=createWorld('dive',()=>null,distant)
+const far=[-1,8,-1,39,'impact']
+guest([500,8,500],[far],0)
+assert.deepEqual(distant.get('-1,-1'),[far])
+const barrel=[-1,8,-1,0,blocks.barrel.index,24]
+const revisit=guest(eye,[barrel],0)
+assert.equal(revisit.kinds[index(-1,8,-1)],blocks.barrel.index+1)
+assert.equal(revisit.kinds[index(-1,0,-1)],0)
+assert.ok(!revisit.fragments)
 console.log('Fire masks, ice, shared fragment budget, salvage and live crater eviction passed')

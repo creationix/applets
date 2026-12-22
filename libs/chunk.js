@@ -140,6 +140,14 @@ export default async function makeWorld (gl, seed) {
   let cx, cz, pending, busy = false, more = true
   let reset = false
   const edits = []
+  // Replication cannot wait for a free mesh worker. Remember the sent
+  // prefix while the same edits wait in order for the next mesh request.
+  let published = 0
+  function publish () {
+    if (!api.record || published===edits.length) return
+    api.record(edits,published)
+    published=edits.length
+  }
 
   worker.onmessage = ({ data }) => {
     pending = data.result
@@ -164,7 +172,7 @@ export default async function makeWorld (gl, seed) {
   // One request in flight and at most one column uploaded per frame, even in VR.
   function update (eye, scatter, columnReady, columnGone) {
     const nextRadius = range(performance.now())
-    if (busy) return
+    if (busy) return publish()
     if (reset) {
       for (const column of columns.values()) release(column)
       columns.clear()
@@ -230,11 +238,11 @@ export default async function makeWorld (gl, seed) {
     }
     if (!more && !edits.length) return
     busy = true
-    api.record?.(edits)
+    publish()
     worker.postMessage({ radius, seed, eye, edits, reset, saved: api.saved, salvage: !api.remote && !!edits.length })
     api.saved = undefined
     api.save?.sent()
-    edits.length = 0
+    edits.length = published = 0
     reset = false
   }
 
@@ -339,8 +347,8 @@ export default async function makeWorld (gl, seed) {
   function rebuild () {
     api.saved = undefined
     reset = true
-    edits.length = 0
+    edits.length = published = 0
   }
-  const api = { seed, cast:shadows && cast, get horizon () { return radius*16-12 }, waterVersion:0, draw, update, dispose, solid, columns, edits, rebuild, loaded, blocks, flammable, clearFuel, place, melt, kindAt }
+  const api = { seed, cast:shadows && cast, get horizon () { return radius*16-12 }, waterVersion:0, draw, update, dispose, solid, columns, edits, publish, rebuild, loaded, blocks, flammable, clearFuel, place, melt, kindAt }
   return api
 }
