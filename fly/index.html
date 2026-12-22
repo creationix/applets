@@ -68,7 +68,7 @@
       gap: 8px 17px;
     }
 
-    #gamepad span {
+    #gamepad span:not([hidden]) {
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -107,7 +107,6 @@
       }
     }
 
-    .survival #gamepad .double-jump { display:none }
     #tools, #gamepad .blast-action { display: none; }
     .playground #gamepad .blast-action { display: inline-flex; }
     .playground #gamepad { top: max(56px, env(safe-area-inset-top)); bottom: auto; }

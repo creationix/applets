@@ -112,7 +112,7 @@ export function touchControls (canvas, playground, scene) {
     held.set(el,e.pointerId)
     el.classList.add('held')
     if (el===jump) {
-      toggle=e.timeStamp-lastJump<=300 && !scene.blast?.gear.survival
+      toggle=e.timeStamp-lastJump<=300 && scene.blast.gear.flight
       lastJump=toggle ? -Infinity : e.timeStamp
       jumped=!toggle
     }

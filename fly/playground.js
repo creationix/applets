@@ -263,8 +263,8 @@ export function controls (canvas, scene, drag) {
     pause.querySelector('p').textContent = confirming
       ? 'Your buildings and all other changes will be erased.'
       : document.body.classList.contains('touch') ? 'Left stick to sneak, walk or sprint · Tap Sneak to lock · Drag right to look · Tap a block to use · Hold to mine' +
-          (gear.survival ? '' : ' · Double-tap Jump or Rise to toggle flight')
-        : gear.survival ? 'Space to jump · Mine and collect blocks · C to craft or change mode'
+          (gear.flight ? ' · Double-tap Jump or Rise to toggle flight' : '')
+        : !gear.flight ? 'Space to jump · Mine and collect blocks · C to craft or change mode'
         : 'WASD to move · Ctrl to sprint · Shift to sneak or descend · Double-tap Space to toggle flight'
     resume.textContent = confirming ? 'Cancel' : 'Back to game'
     restart.textContent = confirming ? 'Erase and rebuild' : 'Rebuild world'
@@ -493,6 +493,9 @@ export function controls (canvas, scene, drag) {
       refreshSlots()
       shownVersion = gear.version
       document.body.classList.toggle('survival',gear.survival)
+      const flightHint = document.querySelector('#gamepad .double-jump')
+      flightHint.hidden = !gear.flight
+      flightHint.textContent = gear.freeFlight ? 'Double-tap jump to toggle flight' : 'Double-tap jump · 1 gem per takeoff'
       function badge (button,item) {
         if (gear.survival && item) button.dataset.count = item.id ? gear.durability[item.id] : gear.count(item.name)
         else delete button.dataset.count

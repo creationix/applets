@@ -1,5 +1,7 @@
 import { chapters, tasks, traders, upgrades, badges, guardians } from './quest-book.js'
 import { ingredients, handTools } from './gear.js'
+import { targetHeight } from './landmarks.js'
+import { blocks } from './blocks.js'
 import { encounter } from './guardian.js'
 
 const market = [13,9,15], portal = [11,9,18]
@@ -94,7 +96,11 @@ export function adventure (game,world,map,sound) {
     if (name==='impact') {
       if (p.radius>=25) badge('crater')
       const site=map.site?.(p.x,p.z)
-      if (site?.type===5 && Math.hypot(site.x-p.x,site.z-p.z)<2) badge('target')
+      if (site?.type===5 && p.y===site.y+targetHeight && Math.hypot(site.x-p.x,site.z-p.z)<1.5 &&
+          world.kindAt(p.x,p.y,p.z)===blocks.gold.index) {
+        badge('target')
+        if (gear.survival && p.radius>=3) badge('strike')
+      }
     }
     if (name==='place') {
       if (++gear.record.placed===1000) badge('build')
@@ -122,8 +128,8 @@ export function adventure (game,world,map,sound) {
     return blocked(0,1,0) && blocked(1,0,0)+blocked(-1,0,0)+blocked(0,0,1)+blocked(0,0,-1)>=3
   }
   function marketOpen () { return feet && (distance(feet,market)<6 || now<merchantUntil) }
-  function trade (item,upgrade) {
-    const [,,effect,cost,id]=item
+  function trade (item,upgrade,effect) {
+    const [,,,cost,id]=item
     if (!gear.survival) return 'Trades are for Survival'
     if (upgrade && gear.record.kit.includes(id)) {
       gear.record.off=gear.record.off.includes(id) ? gear.record.off.filter(k=>k!==id) : [...gear.record.off,id]
@@ -147,9 +153,10 @@ export function adventure (game,world,map,sound) {
   }
   function rows (tab) {
     if (tab===1 || tab===2) return (tab===1 ? traders : upgrades).map(item=>{
-      const [icon,name,effect,cost,id]=item
+      const [icon,name,description,cost,id]=item
+      const effect=id==='comet' && gear.freeFlight ? 'Safe landings · Flight is free' : description
       const owned=gear.record.kit.includes(id)
-      return [icon,name,effect,owned ? gear.has(id)?'Equipped':'Equip' : ingredients(cost),()=>trade(item,tab===2)]
+      return [icon,name,effect,owned ? gear.has(id)?'Equipped':'Equip' : ingredients(cost),()=>trade(item,tab===2,effect)]
     })
     if (tab===3) return Object.entries(badges).map(([id,row])=>[...row,gear.record.badges.includes(id)?'★ Earned':'Locked'])
     const list=tasks.map(([icon,name,hint],i)=>[icon,name,hint,done(state.tasks,i)?'✓ Done':
@@ -219,7 +226,7 @@ export function adventure (game,world,map,sound) {
       target=p[1]<-10 ? map.home(5) : portal
       title='Star Eater'
       if (gear.survival && distance(p,portal)<1.6) api.warp=[11,-23,24]
-    } else title='Sky restored · Flight unlocked'
+    } else title='Sky restored · Free flight'
     const boss=stage>=3 && stage<5 && (state.wins<5 || stage===4)
     fight.tick(boss ? map.home(state.wins) : null,state,feet,now)
     if (fight.active) title=fight.hint

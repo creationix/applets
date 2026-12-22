@@ -255,7 +255,7 @@ export function makeBlast (world, sound = () => {}) {
       const { p } = landing
       const blocks = Math.round(landing.fall)
       if (world.loaded(p[0],p[2])) {
-        if (blocks>=6) game.quest?.event('impact',{x:p[0],z:p[2],radius:craterRadius(blocks)})
+        if (blocks>=6) game.quest?.event('impact',{x:p[0],y:p[1],z:p[2],radius:craterRadius(blocks)})
         if (!gear.has('comet')) mobs.hurtPlayer(now, blocks >= 25 ? 3 : blocks >= 13 ? 2 : blocks >= 5 ? 1 : .5)
         // Shockwaves start above the protected bottom layer. Even if a
         // shield absorbs the damage, a hard landing still blasts the ground.

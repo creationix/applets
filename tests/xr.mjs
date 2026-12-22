@@ -10,7 +10,9 @@ const sources = ['left', 'right'].map(handedness => ({
 }))
 const [left, right] = sources.map(s => s.gamepad.buttons)
 const press = { pressed: true }
-const move = makeMovement((x,y) => y < 9, {gear:{survival:false}})
+const creative=makeGear({},()=>{})
+creative.toggleMode(0)
+const move = makeMovement((x,y) => y < 9, {gear:creative})
 const turn = sources[1].gamepad.axes
 const near = (a,b) => assert.ok(Math.abs(a-b) < 0.00001, a + ' != ' + b)
 turn[2] = 1
@@ -51,6 +53,18 @@ const z = move.feet[2]
 move(460,pose,sources)
 near(z-move.feet[2],1.2*Math.cos(move.yaw))
 sources[0].gamepad.axes[3] = 0
+
+const boots=makeGear({},()=>{})
+boots.gem(0,0)
+boots.record.kit.push('comet')
+const fly=makeMovement((x,y)=>y<9,{gear:boots,now:0})
+for (const t of [0,100,200,300,400,500,600]) {
+  right[4]=t%200===0 ? press : null
+  fly(t,pose,sources)
+  assert.equal(fly.snapshot().flying,t>=200 && t<600)
+  assert.equal(boots.stats.gems,t<200 ? 1 : 0)
+}
+right[4]=null
 
 const gear = makeGear({}, () => {})
 gear.toggleMode(0)

@@ -4,7 +4,7 @@ export const chapters = [
   ['🏠','A place to call home','Kit needs a roof before the night patrol arrives.','Iron mail · lighter hits'],
   ['💎','Into the depths','Sol needs a crystal lens. The rivers on Pip’s dial run between stars.','Crystal lamp · brighter caves'],
   ['🔭','The lost observatories','Gather five guardian shards and relight three mountain domes.','The village portal opens'],
-  ['☄','The final descent','Return to the village gate and face the Star Eater.','Sky crown · Survival flight']
+  ['☄','The final descent','Return to the village gate and face the Star Eater.','Sky crown · Free flight']
 ]
 export const tasks = [
   ['🪵','Gather 5 wood','Mine logs or planks and pick up the drops.'],
@@ -30,6 +30,7 @@ export const badges = {
   deep:['🕳','Rock bottom','Reach Y −31'], high:['☁','Cloud nine','Reach Y 500'],
   cave:['💎','Spelunker','Explore a mega cavern'], comet:['☄','Shooting star','Fall 100 blocks'],
   crater:['💥','Extinction event','Blast a crater 50 blocks wide'], target:['🎯','Bullseye','Land on the target tower'],
+  strike:['☄','Comet strike','In Survival, fall 32+ blocks onto the target tower’s gold center'],
   tnt:['🧨','Chain reaction','Detonate 100 charges in a burst'], build:['🏰','Architect','Place 1,000 blocks'],
   sky:['🗼','Skyscraper','Build at Y 63'], family:['🏕','Family reunion','Play with four people'],
   team:['⚔','Teamwork','Defeat a guardian in co-op'], guardian:['🛡','Shard keeper','Defeat a guardian'],
@@ -45,7 +46,7 @@ export const traders = [
 ]
 export const upgrades = [
   ['👢','Spring boots','Jump higher',{copper:2,stone:8},'spring'],
-  ['☄','Comet boots','Block landing damage',{crystal:3,gems:3},'comet'],
+  ['☄','Comet boots','Safe landings · Double-tap Jump to fly for 1 gem',{crystal:3,gems:3},'comet'],
   ['🔥','Fire armor','Resist flames and lava',{coil:2,gems:3},'fire'],
   ['🪂','Glider','Hold Jump to glide',{fiber:10,copper:3},'glider'],
   ['⚒','Mining hammer','Sneak with a pick to mine a 3×3 face',{stone:16,coil:1},'hammer'],

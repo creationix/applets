@@ -9,7 +9,7 @@ export function makeMovement (solid, blast, resume) {
   let stickHeld = false
 
   let held = false
-  let turning = false, flying = !!resume?.flying && (!blast.gear.survival || blast.gear.flight), lastTap = -Infinity
+  let turning = false, flying = !!resume?.flying && blast.gear.flight, lastTap = -Infinity
   movement.yaw = resume?.xr?.yaw ?? 0
   let cos = Math.cos(movement.yaw), sin = Math.sin(movement.yaw)
   movement.snapshot = () => ({
@@ -52,12 +52,12 @@ export function makeMovement (solid, blast, resume) {
       cos = Math.cos(movement.yaw)
       sin = Math.sin(movement.yaw)
     }
-    if (blast.gear.survival && !blast.gear.flight) {
+    if (!blast.gear.flight) {
       flying = false
       lastTap = -Infinity
-    } else if (jump && !held) {
+    } else if (!blast.gear.open && jump && !held) {
       if (time - lastTap < 300) {
-        flying = !flying
+        flying = blast.gear.toggleFlight(flying,blast.now)
         lastTap = -Infinity
       } else lastTap = time
     }

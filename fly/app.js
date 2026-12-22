@@ -97,6 +97,9 @@ makeScene(gl).then(scene => {
   }
   const survival = () => !!scene.blast.gear.survival
   const canFly = () => scene.blast.gear.flight
+  function toggleFlight () {
+    flying = scene.blast.gear.toggleFlight(flying,scene.blast.now)
+  }
   let flying = canFly() && (resume?.flying ?? !survival())
   let groundedMode = survival()
   function jump () {
@@ -166,7 +169,7 @@ makeScene(gl).then(scene => {
     move[evt.code] = 1
     if (evt.code === 'Space') {
       if (canFly() && evt.timeStamp - lastSpace <= 300) {
-        flying = !flying
+        toggleFlight()
         lastSpace = -Infinity
       } else {
         lastSpace = evt.timeStamp
@@ -250,7 +253,8 @@ makeScene(gl).then(scene => {
       flying = !groundedMode
       lastSpace = -Infinity
     }
-    if (canFly() && pad.toggle) flying = !flying
+    if (!canFly()) flying = false
+    else if (pad.toggle) toggleFlight()
     if (pad.camera) switchView()
     if (pad.jump) jump()
     gamepad.display(flying)

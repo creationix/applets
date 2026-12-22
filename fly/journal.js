@@ -56,7 +56,7 @@ export function journal (dialog,gear,back) {
     const chosen=list.children[selected??Math.max(0,current)]
     chosen?.focus()
     chosen?.scrollIntoView({block:'nearest'})
-    if (tab===0) status.textContent=stage===5 ? 'Double-tap Jump to fly. Your world is yours to keep.' :
+    if (tab===0) status.textContent=stage===5 ? 'Double-tap Jump to fly for free. Your world is yours to keep.' :
       gear.survival ? 'Reward · '+reward : 'Switch to Survival to advance the story.'
   }
   function navigate (step) {

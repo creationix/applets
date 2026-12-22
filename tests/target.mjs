@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import terrain,{index} from '../libs/chunk-data.js'
 import { blocks } from '../libs/blocks.js'
+import { adventure } from '../libs/quest.js'
 import { makeBlast } from '../libs/blast.js'
 import { makePlayer } from '../libs/player.js'
 
@@ -25,19 +26,29 @@ for (const i of [-6,6]) {
   })
   assert.equal(count,i===6 ? 8 : 34)
 }
-function land (height, dx, leave=false) {
-  const world={seed,edits:[],loaded:()=>true,solid}
+function land (height, dx, leave=false, creative=false) {
+  const world={seed,edits:[],loaded:()=>true,solid,kindAt:at}
   const game=makeBlast(world)
+  const quest=game.quest=adventure(game,world,{...generate.sky,site:generate.site},()=>{})
+  const {gear}=game
+  if (creative) gear.toggleMode(0)
+  gear.record.kit.push('comet')
   const player=makePlayer(solid,x+.5+dx,y+1+height,z+.5)
   let landing
   for(let i=0;!landing && i<100;i++) landing=player.move(.05,0,0,false)
   assert.ok(landing)
   game.update(0,null,player.feet,player.eye,landing)
+  assert.equal(gear.stats.hearts,5)
+  assert.equal(gear.record.badges.includes('target'),dx===0)
+  assert.equal(gear.record.badges.includes('strike'),!creative && dx===0 && height>=32)
+  quest.event('impact',{x,y:y-5,z,radius:10})
+  assert.equal(gear.record.badges.includes('strike'),!creative && dx===0 && height>=32)
   for(let now=100;now<=16500;now+=100) game.update(now,null,leave ? [8,9,8] : undefined)
   return world.edits.filter(e=>e[3]===4 && e.length===4)
 }
 assert.equal(land(31,0).length,0)
 assert.equal(land(32,6).length,0)
+assert.equal(land(128,0,false,true).length,34)
 const chain=land(32,0)
 assert.equal(land(32,0,true).length,34)
 assert.equal(chain.length,34)

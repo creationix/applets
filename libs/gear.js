@@ -141,9 +141,24 @@ export function makeGear (stats, sound) {
     }
     save()
   }
-  const gear = { record,save,spend,tier:0,
+  // Pay on takeoff only. A paid flight can hover, resume from a save
+  // and end safely even if that was the player's last gem.
+  function toggleFlight (flying,now) {
+    if (flying || !gear.flight || stats.respawn) return false
+    if (gear.freeFlight) return true
+    if (!spend({gems:1})) {
+      notice('Comet boots need 1 gem to fly',now)
+      return false
+    }
+    save()
+    notice('Flying · −1 gem · Double-tap Jump to dive',now)
+    sound('equip')
+    return true
+  }
+  const gear = { record,save,spend,toggleFlight,tier:0,
     has:id=>record.kit.includes(id) && !record.off.includes(id),
-    get flight () { return !gear.survival || gear.tier===5 },
+    get freeFlight () { return !gear.survival || gear.tier===5 },
+    get flight () { return gear.freeFlight || gear.has('comet') },
     hold, wear, durability, equipped, stats, message: '', until: 0, ready: 0, open: false, cursor: 0,
     exchange, notice, cost, survival:true, version:0, bind, snapshot, count, collect, take, toggleMode, reset, mine, craft, loot, status, block, gem }
   function reset () {

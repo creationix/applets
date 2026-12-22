@@ -16,7 +16,7 @@ back to screen controls if unavailable. Direct game links still work.
 In Survival, open Quests from Craft or press J. In XR press Y then X.
 The story starts in the village at X 13, Z 15. Shelter, exploration and
 five guardian battles lead to a final encounter after three observatories
-are lit. Victory unlocks Survival flight in that world. Gear can be
+are lit. Victory unlocks free Survival flight in that world. Gear can be
 toggled in the journal after purchase.
 
 The host saves story milestones, lit towers and guardian health per world.
@@ -41,7 +41,7 @@ View in a WebXR capable browser (such as Oculus Browser) for an immersive view a
 ## Streaming worlds
 
 Open `/fly/?seed=meadow` or `/xr/?seed=meadow` to visit the same terrain.
-Play starts a random seed on first use. Continue reopens it and New world rolls another seed. The HUD shows the seed beneath the coordinates. In Creative, double-tap Space to toggle flight. Hold Space to climb or Shift to descend.
+Play starts a random seed on first use. Continue reopens it and New world rolls another seed. The HUD shows the seed beneath the coordinates. Double-tap Space to toggle flight when available. Hold Space to climb or Shift to descend.
 
 The world extends horizontally and spans 96 layers from Y=−32 to Y=63.
 A worker meshes the nonempty 16³ chunks with a one-block neighbor border and
@@ -106,14 +106,14 @@ Use WASD to move and Ctrl to sprint. Press F or choose Fullscreen
 from the pause menu to enter game fullscreen. In supported browsers
 Craft then captures W so Ctrl+W can sprint without closing the tab.
 Exit fullscreen to restore the browser shortcut. Press Space to jump or hold Shift to
-sneak along ledges. In Creative, double-tap Space to toggle flight.
+sneak along ledges. Double-tap Space to toggle flight when available.
 In flight, hold Space to rise or Shift to descend. All movement respects solid
 blocks, including glass and foliage. Unloaded columns block movement until
 their meshes arrive.
 
 In XR, use the left thumbstick to walk relative to your view, click it to
 toggle running, flick the right stick to snap turn 30°, press A to jump
-and hold B to sneak. In Creative, double-tap A to switch flight
+and hold B to sneak. When flight is available, double-tap A to switch it
 on or off. Hold A to rise or B to descend in flight. Your gloves follow the controllers and your legs animate from travel. Physical steps
 also collide with the terrain. Gravity acts on the virtual floor, so crouching
 still changes your eye height.
@@ -124,14 +124,14 @@ Press a controller button to let the browser detect it. The on-screen guide
 shows the available actions and lights up as you use them. Use the left stick
 to move and the right stick to look. Click the left stick (L3) to toggle
 running or flight boost. A (Cross) jumps. Hold B (Circle) to sneak and
-stay on ledges. Double-tap A to toggle flight in Creative. While
+stay on ledges. Double-tap A to toggle flight when available. While
 flying, hold A to ascend or B to descend.
 
 ## Destruction Playground
 
 Open `/fly/` or `/xr/`. New games and Rebuild start in **Survival**.
 Open the crafting menu with C, the mode button, gamepad X or XR Y.
-Select the mode row to switch. Survival disables flight. Walk over mined
+Select the mode row to switch. Survival starts without flight. Walk over mined
 blocks to collect them, then choose materials from your pack.
 Craft TNT with a cord, three sand and one crystal. Creative has unlimited building
 supplies, flight and quarter damage. Up to 320 TNT charges can be present
@@ -152,7 +152,12 @@ four and five blocks away lights in place. The bottom layer stays intact.
 Each building block destroyed by TNT or a landing blast has a one-in-three chance to drop.
 Walk over the little stacks in Survival to collect them within 30 seconds.
 The loot magnet works too. In co-op the closest eligible player gets the stack.
-Flight is safe. Release climb to hover or double-tap jump to disable flight.
+After First steps, buy Comet Boots at the village market for three crystals
+and three gems. Double-tap Jump to fly for one gem per takeoff. Flight is
+free in Creative and after restoring the sky. Release climb to hover or
+double-tap Jump again to dive. The boots prevent landing damage without
+reducing the crater. Earn Comet strike by dropping at least 32 blocks
+onto the gold center of a target tower in Survival.
 In Survival, drops up to three blocks are safe. Four blocks cost half a
 heart, five cost one, thirteen cost two and twenty-five cost three. A six-block fall punches a one-block hole.
 Falls crack the surviving rim of the crater. Stone and masonry become
