@@ -7,6 +7,24 @@
   <meta name="app-update" content="manual">
   <link rel="stylesheet" href="/landing/style.css">
   <script type="module" src="/update.js"></script>
+  <style>
+    .controller { display:grid; grid-template-columns:1fr 46% 1fr; align-items:center; gap:1em; padding:1em; background:#192a38; border:1px solid var(--line); border-radius:.8em; font-size:clamp(14px,1.7vw,1.18rem); color:#fffaf0 }
+    .controller svg { width:100%; grid-column:2; grid-row:1 }
+    .controller ul { list-style:none; margin:0; padding:0; display:grid; gap:.65em; font-weight:720; line-height:1.2 }
+    .controller li { display:grid; grid-template-columns:2.15em auto; align-items:center; column-gap:.5em }
+    .controller span { grid-column:2; font-size:.84em; color:#c8d7df; font-weight:500 }
+    .controller kbd { display:grid; place-items:center; min-height:1.8em; font:850 .94em system-ui,sans-serif; background:#304959; color:var(--mint); border-radius:.45em; box-shadow:0 2px #0b151e }
+    .controller kbd[class] { border-radius:50%; width:1.8em; justify-self:center; color:#101923 }
+    .controller .green { background:#94f290 }
+    .controller .blue { background:#7ccfff }
+    .controller .yellow { background:#ffda65 }
+    .controller .red { background:#ff8984 }
+    @media(max-width:760px) {
+      .controller { grid-template-columns:1fr 1fr; padding:.7em; gap:.75em; align-items:start }
+      .controller svg { grid-column:1/-1; max-width:22rem; margin:auto }
+      .controller li { column-gap:.35em }
+    }
+  </style>
   <title>Craft · Gamepad controls</title>
 </head>
 <body class="manual">
@@ -15,7 +33,68 @@
     <section>
       <small>Craft / Controls</small>
       <h1>Gamepad</h1>
-      <p>Press a button to connect. On TV, use the D-pad and A or OK. PlayStation buttons appear after the slash.</p>
+      <figure class="controller" aria-label="Xbox controller layout">
+        <svg viewBox="0 0 520 370" role="img" aria-labelledby="pad-title pad-desc">
+          <title id="pad-title">Xbox button positions</title>
+          <desc id="pad-desc">Left stick above the D-pad. Right stick below the face buttons. Y above, A below, X left and B right. View and Menu sit between the sticks and face buttons. Triggers are behind the bumpers.</desc>
+          <defs>
+            <linearGradient id="shell" x2="0" y2="1">
+              <stop stop-color="#fffef4"/><stop offset=".62" stop-color="#d9e6e6"/><stop offset="1" stop-color="#95abb8"/>
+            </linearGradient>
+            <linearGradient id="cap" x2="0" y2="1">
+              <stop stop-color="#425666"/><stop offset="1" stop-color="#182431"/>
+            </linearGradient>
+            <g id="shoulder" fill="url(#cap)" stroke="#7b96a7" stroke-width="2">
+              <rect x="89" y="4" width="70" height="57" rx="16"/>
+              <path d="M54 96 Q52 42 102 42 H174 Q202 42 202 89Z"/>
+            </g>
+            <g id="stick">
+              <circle r="48" fill="#a3b5bc"/>
+              <circle r="44" fill="#101923"/>
+              <circle r="36" fill="url(#cap)" stroke="#506675" stroke-width="2"/>
+              <circle r="29" fill="#182631" stroke="#849cab" stroke-width="2" stroke-dasharray="2 3"/>
+            </g>
+          </defs>
+          <use href="#shoulder"/><use href="#shoulder" transform="translate(520 0) scale(-1 1)"/>
+          <path fill="url(#shell)" stroke="#7b95a4" stroke-width="3" d="M130 76 Q260 88 390 76 C457 72 475 117 492 192 C525 337 508 359 472 360 C440 361 420 315 389 280 Q378 268 353 268 H167 Q142 268 131 280 C100 315 80 361 48 360 C12 359 -5 337 28 192 C45 117 63 72 130 76Z"/>
+          <use href="#stick" x="112" y="150"/><use href="#stick" x="329" y="222"/>
+          <circle cx="191" cy="222" r="46" fill="#a9bcc2"/>
+          <path d="M176 181 H206 V207 H232 V237 H206 V263 H176 V237 H150 V207 H176Z" fill="url(#cap)" stroke="#101923" stroke-width="3" stroke-linejoin="round"/>
+          <g fill="#213343">
+            <circle cx="260" cy="112" r="22"/><circle cx="214" cy="150" r="17"/><circle cx="306" cy="150" r="17"/>
+            <circle cx="410" cy="112" r="21"/><circle cx="371" cy="151" r="21"/><circle cx="449" cy="151" r="21"/><circle cx="410" cy="190" r="21"/>
+          </g>
+          <path fill="#a6f5be" d="M246 105l14-8 14 8-14 8zm0 3 12 7v13l-12-7zm28 0-12 7v13l12-7z"/>
+          <path stroke="white" stroke-width="2" fill="none" d="M298 145h16m-16 5h16m-16 5h16M211 148h11v9h-11zm-2 5h-3v-10h11v3"/>
+          <g text-anchor="middle" fill="white" font-weight="850" font-size="21">
+            <text x="124" y="31">LT</text><text x="396" y="31">RT</text>
+            <text x="124" y="69">LB</text><text x="396" y="69">RB</text>
+            <text x="112" y="158">LS</text><text x="329" y="230">RS</text>
+            <g font-size="26">
+              <text x="410" y="121" fill="#ffda65">Y</text><text x="371" y="160" fill="#7ccfff">X</text>
+              <text x="449" y="160" fill="#ff8984">B</text><text x="410" y="199" fill="#94f290">A</text>
+            </g>
+          </g>
+        </svg>
+        <ul>
+          <li><kbd>LT</kbd> Use / place</li>
+          <li><kbd>LB</kbd> Previous slot</li>
+          <li><kbd>LS</kbd> Move <span>Click to sprint</span></li>
+          <li><kbd>✚</kbd> Navigate menus</li>
+          <li><kbd>⧉</kbd> View <span>Hold for rebuild prompt</span></li>
+          <li><kbd>☰</kbd> Pause</li>
+        </ul>
+        <ul>
+          <li><kbd>RT</kbd> Mine / attack</li>
+          <li><kbd>RB</kbd> Next slot</li>
+          <li><kbd class="yellow">Y</kbd> Open pack</li>
+          <li><kbd class="blue">X</kbd> Craft / mode</li>
+          <li><kbd class="red">B</kbd> Sneak / back</li>
+          <li><kbd class="green">A</kbd> Jump / select</li>
+          <li><kbd>RS</kbd> Aim <span>Click to switch view</span></li>
+        </ul>
+      </figure>
+      <p>Press a button to connect. The diagram shows the Xbox layout. On TV, use the D-pad and A or OK. PlayStation buttons appear after the slash below.</p>
       <dl class="keys">
         <dt>Left stick · L3</dt><dd>Move. Click to toggle sprint or flight boost.</dd>
         <dt>Right stick · R3</dt><dd>Aim. Click to switch between first person and the follow camera.</dd>
@@ -27,7 +106,7 @@
         <dt>Y / Triangle</dt><dd>Open the pack. Choose a tool or block with the D-pad and press A to equip it.</dd>
         <dt>X / Square</dt><dd>Open Craft &amp; mode. Move up from the first row to switch modes. Press A to craft a tool, then A again to equip it.</dd>
         <dt>D-pad or left stick</dt><dd>Navigate menus. A confirms and B goes back. In this guide, up and down scroll, left and right select links.</dd>
-        <dt>Start / Options</dt><dd>Pause the Playground. Choose How to play for this guide.</dd>
+        <dt>Menu / Options</dt><dd>Pause the Playground. Choose How to play for this guide.</dd>
         <dt>View / Share</dt><dd>Hold 1.2 seconds for the solo rebuild prompt. Rebuilding erases the world.</dd>
         <dt>Watching</dt><dd>LB and RB change players. Orbit with the right stick and click it to recenter.</dd>
         <dt>Quests</dt><dd>Open Craft with X or Square. From the first recipe row press Up twice, then A or Cross. Move above the cards to choose a tab.</dd>

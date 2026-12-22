@@ -236,7 +236,7 @@ makeScene(gl).then(scene => {
     const delta = Math.min(100, elapsed)
     time = now
     if (playground.blocked()) releaseKeys()
-    const pad = touch(gamepad.poll(now),now,flying)
+    const pad = touch(gamepad.poll(now,canFly()),now,flying)
     if (playground.menu(pad) || (scene.coop && !scene.coop.hosting && !scene.coop.synced)) {
       scene.serviceRoom(player.eye)
       gamepad.display(flying)

@@ -43,7 +43,7 @@ export function makeGamepad (guide) {
     return length <= 0.18 ? 0 : Math.min(1, (length - 0.18) / 0.82) / length
   }
 
-  function poll (now = performance.now()) {
+  function poll (now = performance.now(), canFly = false) {
     if (!available) return state
     let pads
     try {
@@ -120,7 +120,7 @@ export function makeGamepad (guide) {
     state.sneak = playing && !!(pressed & 32)
     state.camera = playing && !!(tapped & 4096)
     state.jump = playing && !!(tapped & 16)
-    state.toggle = !document.body.classList.contains('survival') && state.jump && now - lastJump <= 300
+    state.toggle = canFly && state.jump && now - lastJump <= 300
     if (!playing || state.toggle) lastJump = -Infinity
     else if (state.jump) lastJump = now
     if (state.toggle) state.jump = false
