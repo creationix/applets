@@ -49,11 +49,16 @@
         <a id="new-world" hidden href="/fly/?new">New world</a>
         <a href="/app/guide/#controls">How to play</a>
         <a hidden id="tv-offline" href="/tv-offline">Offline world</a>
+        <button id="feedback-open" type="button">Send feedback</button>
       </div>
     </section>
     <a id="players" hidden href="/app/">Leave world</a>
     <p id="account-note">Sign in with Revision to find your games and pair with friends.</p>
     <div id="notice" role="status"></div>
+    <section class="card" id="replies" hidden>
+      <div class="bar"><h2>Tim answered your note</h2><button id="replies-heard" type="button">OK</button></div>
+      <div id="reply-list"></div>
+    </section>
     <section class="card" id="live" hidden>
       <div class="bar"><h2>Family &amp; friends</h2><button id="friends">Friends</button></div>
       <div id="games"></div>
@@ -68,6 +73,10 @@
       </form>
     </section>
   </main>
+  <dialog id="feedback-dialog" aria-labelledby="feedback-title">
+    <div class="bar"><h2 id="feedback-title">Send feedback</h2><button type="button" data-close>Close</button></div>
+    <div id="feedback"></div>
+  </dialog>
   <dialog id="devices" aria-labelledby="device-title">
     <div class="bar"><h2 id="device-title">Sign in with code</h2><button type="button" data-close>Close</button></div>
     <section id="issue-code" hidden>

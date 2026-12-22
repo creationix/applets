@@ -5,6 +5,7 @@ import { mouseLook } from './mouse.js'
 import { tileIcon } from '../libs/tiles.js'
 import { dialogue } from './dialogue.js'
 import { workbench } from './workbench.js'
+import { feedbackForm } from '../libs/player-notes.js'
 import { materials as blocks } from '../libs/materials.js'
 import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
 
@@ -216,6 +217,11 @@ export function controls (canvas, scene, drag) {
   })
   const resume = pause.querySelector('#resume')
   const restart = pause.querySelector('#restart')
+  // Players can write to Tim from the pause menu. After the sky is
+  // restored a button offers a rating for a minute.
+  const note = feedbackForm(pause.querySelector('#feedback'))
+  const rate = document.getElementById('rate')
+  let celebrated = false, rateUntil = 0
   const hosted = !!scene.coop
   function updateReset () {
     const display = hosted || scene.coop?.players.size ? 'none' : ''
@@ -254,21 +260,28 @@ export function controls (canvas, scene, drag) {
       ? ' · Tap to pour'
       : ' · Tap a face to place · Tap slot again to swap')
   }
-  function openPause (confirming = false) {
+  function openPause (confirming = false, noting = '') {
     showPalette(false)
     release()
     pause.classList.toggle('confirming', confirming)
-    pause.querySelector('h2').textContent = confirming ? 'Rebuild the world?' : 'Paused'
+    pause.classList.toggle('noting', !!noting)
+    note.clear()
+    pause.querySelector('h2').textContent = noting || (confirming ? 'Rebuild the world?' : 'Paused')
     pause.querySelector('p').textContent = confirming
       ? 'Your buildings and all other changes will be erased.'
       : document.body.classList.contains('touch') ? 'Left stick to sneak, walk or sprint · Tap Sneak to lock · Drag right to look · Tap a block to use · Hold to mine' +
           (gear.flight ? ' · Double-tap Jump or Rise to toggle flight' : '')
         : !gear.flight ? 'Space to jump · Mine and collect blocks · C to craft or change mode'
         : 'WASD to move · Ctrl to sprint · Shift to sneak or descend · Double-tap Space to toggle flight'
-    resume.textContent = confirming ? 'Cancel' : 'Back to game'
+    resume.textContent = noting ? 'Back' : confirming ? 'Cancel' : 'Back to game'
     restart.textContent = confirming ? 'Erase and rebuild' : 'Rebuild world'
     if (!pause.open) pause.showModal()
     resume.focus()
+  }
+  pause.querySelector('#send-feedback').onclick = () => openPause(false,'Send feedback')
+  rate.onclick = () => {
+    rate.hidden = true
+    openPause(false,'You restored the sky! How was it?')
   }
   function closePause () {
     pause.close()
@@ -291,7 +304,8 @@ export function controls (canvas, scene, drag) {
   }
   guide.oncancel = e => { e.preventDefault(); backGuide() }
   resume.onclick = () => {
-    if (pause.classList.contains('confirming')) {
+    if (pause.classList.contains('noting')) openPause()
+    else if (pause.classList.contains('confirming')) {
       openPause()
       restart.focus()
     } else closePause()
@@ -502,6 +516,13 @@ export function controls (canvas, scene, drag) {
   return read
   function read (pad, origin, rotation, aspect, now) {
     updateReset()
+    const party = !!gear.quest?.celebrating
+    if (celebrated && !party) {
+      rate.hidden = false
+      rateUntil = now+60000
+    }
+    celebrated = party
+    if (!rate.hidden && now>rateUntil) rate.hidden = true
     if (shownVersion !== gear.version) {
       refreshSlots()
       shownVersion = gear.version

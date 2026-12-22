@@ -134,6 +134,17 @@ Devices reporting four or fewer logical cores or at most 4 GB start with
 shadows off. XR defaults to low when enabled. Try `&shadows=off`,
 `&shadows=low` or `&shadows=high` to override.
 
+### Feedback
+
+Pause → Send feedback, or Send feedback in the lobby, sends a note and an
+optional rating of one to five stars to Tim’s inbox through Revision’s
+`/_revision/feedback.js`. Craft keeps no table of its own. The offline
+package posts the same request to craft.revision.site and needs a
+connection. After the sky is restored, a Rate Craft button shows for a
+minute once the fireworks end. The lobby shows Tim’s answers the next time
+it opens, until the player taps OK. Headsets have no form yet.
+Run `node tests/player-notes.mjs` for the offline request.
+
 ### Exploring the landscape
 
 The seed shapes the forests, open plains, flower meadows and mountain

@@ -1,5 +1,6 @@
 import { updateWhenIdle } from './update.js'
 import { showVersion } from './phone.js'
+import { feedbackForm, answers, heard } from './libs/player-notes.js'
 import { action, identity, guestPlayers, editGuest, choosePlayer, rememberPlayer, appearance, colors, colorNames, styles, outfits, packs } from './libs/profile.js'
 
 updateWhenIdle()
@@ -183,6 +184,30 @@ editor.onclose = () => {
   paint()
 }
 document.querySelectorAll('[data-close]').forEach(b=>{ b.onclick=()=>b.closest('dialog').close() })
+// Anyone can write to Tim from here. His answers show the next time the
+// lobby opens, until the player has seen them.
+const note = feedbackForm($('#feedback'))
+$('#feedback-open').onclick = () => {
+  note.clear()
+  $('#feedback-dialog').showModal()
+}
+answers().then(list => {
+  if (!list.length) return
+  for (const reply of list) {
+    const row = document.createElement('div')
+    row.className = 'row reply'
+    const asked = document.createElement('small'), text = document.createElement('p')
+    asked.textContent = 'You wrote: '+reply.asked
+    text.textContent = reply.text
+    row.append(asked,text)
+    $('#reply-list').append(row)
+  }
+  $('#replies').hidden = false
+  $('#replies-heard').onclick = () => {
+    $('#replies').hidden = true
+    heard(list.map(reply => reply.id))
+  }
+})
 $('#look').onsubmit = async e => {
   e.preventDefault()
   const look = appearance({...draft,name:$('#nickname').value})

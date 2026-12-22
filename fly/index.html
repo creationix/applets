@@ -434,7 +434,7 @@
       background: #162028f7;
     }
     #pause #read-guide { display:block; color:#afffce; padding:6px }
-    #pause.confirming #read-guide,#pause[data-ended] #read-guide { display:none }
+    #pause.confirming #read-guide,#pause.noting #read-guide,#pause[data-ended] #read-guide { display:none }
     #guide-dialog { border:0; padding:0; width:100%; height:100%; max-width:none; max-height:none; background:#101923; touch-action:pan-y }
     #guide-dialog[open] { display:flex; flex-direction:column }
     #close-guide { background:#a6f5be; color:#102e27; font:bold 17px system-ui; border:0; padding:12px }
@@ -454,6 +454,17 @@
       font: bold 16px system-ui;
     }
     #pause button[hidden] { display:none }
+    #feedback,#pause.noting > a,#pause.noting > p,#pause.noting > button:not(#resume),#pause.confirming #send-feedback { display:none }
+    #pause.noting #feedback { display:block }
+    #feedback .stars { display:flex; justify-content:center; gap:6px; margin:10px 0 }
+    #feedback .stars button { display:inline-block; width:48px; margin:0; padding:6px 0; background:none; border-color:transparent; color:#ffd75e; font-size:30px; line-height:1 }
+    #feedback textarea { box-sizing:border-box; width:100%; padding:10px; border-radius:8px; border:2px solid #ffffff50; background:#0d151c; color:white; font:16px/1.4 system-ui; resize:none }
+    #feedback .send { background:#326d4c }
+    #feedback p { min-height:1.5em; margin:8px 0 2px; color:#ffda89 }
+    #feedback small { color:#b4c6d6 }
+    #rate { position:fixed; top:calc(64px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:3; padding:10px 18px;
+      border-radius:999px; border:2px solid #ffd75e; background:#162028f0; color:#ffd75e; font:bold 16px system-ui; cursor:pointer }
+    #rate[hidden] { display:none }
     #pause.confirming #auto-jump { display:none }
     #pause #resume { background: #326d4c; }
     #pause.confirming #restart { background: #98391d; }
@@ -596,8 +607,11 @@
     <button id="auto-jump" type="button" aria-pressed="false">Auto-jump</button>
     <button id="fullscreen" type="button" hidden>Fullscreen · F</button>
     <button id="host-code" type="button" hidden>Host by code</button>
+    <button id="send-feedback" type="button">Send feedback</button>
     <button id="restart" type="button">Rebuild world</button>
+    <div id="feedback"></div>
   </dialog>
+  <button id="rate" type="button" hidden>★ Rate Craft</button>
   <div id="aim" hidden></div>
   <div id="tools">
     <small id="sprint" hidden></small>
