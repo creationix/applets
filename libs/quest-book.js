@@ -2,7 +2,7 @@
 export const chapters = [
   ['🌱','First steps','Pip found a broken star dial. Help the village rebuild it.','Copper edge · faster mining'],
   ['🏠','A place to call home','Kit needs a roof before the night patrol arrives.','Iron mail · lighter hits'],
-  ['💎','Into the depths','Sol can read the old star charts with a crystal lens.','Crystal lamp · brighter caves'],
+  ['💎','Into the depths','Sol needs a crystal lens. The rivers on Pip’s dial run between stars.','Crystal lamp · brighter caves'],
   ['🔭','The lost observatories','Gather five guardian shards and relight three mountain domes.','The village portal opens'],
   ['☄','The final descent','Return to the village gate and face the Star Eater.','Sky crown · Survival flight']
 ]

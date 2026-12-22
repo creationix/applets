@@ -28,7 +28,7 @@ export function journal (dialog,gear,back) {
     const title=stage===5 ? '♛  Sky restored' : (stage+1)+' / 5   '+name
     root.querySelector('strong').textContent=title
     root.querySelector('span').textContent=tab===0 ? (p ? book.title+'   ·   X '+p[0]+'   Y '+p[1]+'   Z '+p[2] :
-      stage===5 ? 'Double-tap Jump to fly. Your world is yours to keep.' : story) :
+      stage===5 ? 'Pip reads the name of the floating islands on the dial. “The Cascades.”' : story) :
       tab===3 ? gear.record.badges.length+' earned · '+gear.record.placed+' blocks placed' :
       (book.marketOpen() ? 'Village market open' : 'Visit X 13, Z 15 to shop')+' · '+gear.stats.gems+' gems'
     tabs.forEach((el,i)=>el.setAttribute('aria-pressed',i===tab))
@@ -56,7 +56,8 @@ export function journal (dialog,gear,back) {
     const chosen=list.children[selected??Math.max(0,current)]
     chosen?.focus()
     chosen?.scrollIntoView({block:'nearest'})
-    if (tab===0) status.textContent=gear.survival ? 'Reward · '+reward : 'Switch to Survival to advance the story.'
+    if (tab===0) status.textContent=stage===5 ? 'Double-tap Jump to fly. Your world is yours to keep.' :
+      gear.survival ? 'Reward · '+reward : 'Switch to Survival to advance the story.'
   }
   function navigate (step) {
     const focus=document.activeElement
