@@ -6,6 +6,7 @@ import { tileIcon } from '../libs/tiles.js'
 import { dialogue } from './dialogue.js'
 import { workbench } from './workbench.js'
 import { feedbackForm } from '../libs/player-notes.js'
+import { sharing, sharingSwitch, words } from '../libs/sharing.js'
 import { materials as blocks } from '../libs/materials.js'
 import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
 
@@ -219,7 +220,10 @@ export function controls (canvas, scene, drag) {
   const restart = pause.querySelector('#restart')
   // Players can write to Tim from the pause menu. After the sky is
   // restored a button offers a rating for a minute.
-  const note = feedbackForm(pause.querySelector('#feedback'))
+  // A note names its session only when the session is shared too.
+  const note = feedbackForm(pause.querySelector('#feedback'),() => sharing.on && scene.log?.send() ? scene.log.id : undefined)
+  sharingSwitch(pause.querySelector('#share-play'))
+  pause.querySelector('#share-words').textContent = 'Tells Tim, who makes Craft, how your games go. '+words
   const rate = document.getElementById('rate')
   let celebrated = false, rateUntil = 0
   const hosted = !!scene.coop

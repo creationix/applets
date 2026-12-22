@@ -10,6 +10,8 @@ globalThis.fetch = async (url,init) => {
   if (reply instanceof Error) throw reply
   return reply
 }
+// A wrapper installed by hand says test. One that doesn't say is a store build.
+globalThis.revisionChannel = 'test'
 assert.deepEqual(await sendNote('  More dragons, please  ',4),{ok:true,id:'fb_1'})
 assert.equal(request.url,'https://craft.revision.site/_revision/feedback')
 assert.equal(request.method,'POST')
@@ -20,9 +22,9 @@ await sendNote('',5)
 assert.deepEqual(request.body,{text:'Rated 5 of 5',rating:5,channel:'test'})
 await sendNote('Hello',0)
 assert.deepEqual(request.body,{text:'Hello',channel:'test'})
-globalThis.revisionChannel = 'store'
-await sendNote('Hello',0)
-assert.equal(request.body.channel,'store')
+delete globalThis.revisionChannel
+await sendNote('Hello',0,'play-1234')
+assert.deepEqual(request.body,{text:'Hello',play:'play-1234',channel:'store'})
 // The server's own words reach the player. A lost connection gets ours.
 reply = {ok:false,status:429,json:async()=>({error:'That’s a lot of notes. Try again in an hour.'})}
 assert.deepEqual(await sendNote('Again',0),{ok:false,error:'That’s a lot of notes. Try again in an hour.'})

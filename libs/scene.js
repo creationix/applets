@@ -10,6 +10,7 @@ import { saveStore } from './save-store.js'
 import { buildPrefix, buildSave } from './build-save.js'
 import { makeDay } from './day.js'
 import { makeFeedback } from './feedback.js'
+import { playLog } from './play-log.js'
 import { maxHearts } from './mobs.js'
 import { makeMobView } from './mob-view.js'
 import { makeLiquidView } from './liquid-view.js'
@@ -152,8 +153,10 @@ export default async function makeScene (gl, observer) {
   const mobs = makeMobView(gl, blast)
   const liquids = makeLiquidView(gl, blast, world)
   const feedback = !observer && makeFeedback(gl, blast)
+  const log = !observer && playLog({quest,gear:blast.gear,town,mobs:blast.mobs,seed,open,
+    page:location.protocol==='file:' ? 'package' : location.pathname.split('/')[1],get coop () { return coop }})
   return {
-    blast, account, seed, get hour () { return day.hour }, host, get coop () { return coop }, feedback, state, unlockAudio: audio?.unlock,
+    blast, account, seed, log, get hour () { return day.hour }, host, get coop () { return coop }, feedback, state, unlockAudio: audio?.unlock,
     update (eye, feet, action, now = performance.now(), yaw = 0, hands, landing, framebuffer = null, viewYaw, viewPitch) {
       day.update(now, coop?.hostHour)
       if (observer) {
@@ -191,6 +194,7 @@ export default async function makeScene (gl, observer) {
       }
       const ready = state && world.loaded(feet[0],feet[2])
       if (ready) state.start(now)
+      if (world.loaded(feet[0],feet[2])) log.tick(now,feet)
       if (world.loaded(feet[0],feet[2]) && !blast.coop?.waiting) {
         town.tick(now,feet,day.hour)
         quest.tick(now,feet,viewYaw??yaw-Math.PI)

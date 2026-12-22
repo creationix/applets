@@ -145,6 +145,27 @@ minute once the fireworks end. The lobby shows Tim’s answers the next time
 it opens, until the player taps OK. Headsets have no form yet.
 Run `node tests/player-notes.mjs` for the offline request.
 
+### Play data
+
+Each session sends Tim a short summary to fix and balance the game: how
+long it ran, quest progress with the time of each step, every guardian
+fight (tries, length, hits landed and taken), deaths and their cause, the
+frame rate, the screen size, the kinds of input used, places found and
+lost, and page errors. It holds no name, account or typed text. A typed
+seed is sent as "custom". `libs/play-log.js` builds it and sends it when
+the page hides and every two minutes, to the `submit-play` action. The
+`plays` action reads it, for the owner only:
+`node agent.mjs --sql craft plays '{"after": ""}'`.
+
+Sharing is on by default on the website and in packages installed by hand,
+and off in a store build until the player turns it on. The switch is Share
+play data in the pause menu, the lobby and the offline menu. The wrappers
+add `CraftTest` to the user agent when installed by hand (iOS: a
+provisioning profile or a sandbox receipt; macOS: no store receipt;
+Android: no installer, or the system's). `CRAFT_VERSION=<commit> bun
+native/pack.js` stamps the package's version.
+Run `node tests/play-log.mjs`.
+
 ### Exploring the landscape
 
 The seed shapes the forests, open plains, flower meadows and mountain

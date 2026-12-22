@@ -9,7 +9,11 @@
 - (BOOL)prefersHomeIndicatorAutoHidden { return YES; }
 - (void)loadView {
     WKWebViewConfiguration *config = [WKWebViewConfiguration new];
-    config.applicationNameForUserAgent = @"CraftPad";
+    // Play data is on by default only in a copy installed by hand or from
+    // TestFlight. A store copy has neither a profile nor a sandbox receipt.
+    BOOL test = [NSBundle.mainBundle pathForResource:@"embedded" ofType:@"mobileprovision"] ||
+        [NSBundle.mainBundle.appStoreReceiptURL.lastPathComponent isEqualToString:@"sandboxReceipt"];
+    config.applicationNameForUserAgent = test ? @"CraftPad CraftTest" : @"CraftPad";
     config.allowsInlineMediaPlayback = YES;
     config.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
     WKWebView *game = [[WKWebView alloc] initWithFrame:CGRectZero configuration:config];

@@ -158,3 +158,5 @@ dialog.code-keys output { text-align:center; font:bold 4vh monospace; letter-spa
 #feedback p { min-height:1.5em }
 .reply { display:block }
 .reply p { margin:6px 0 0; color:inherit; white-space:pre-wrap; overflow-wrap:anywhere }
+#share-note { font-size:13px; padding:0 5px; margin:6px 0 }
+#share-note button { min-height:32px; padding:4px 10px; font-size:13px; margin-left:4px }

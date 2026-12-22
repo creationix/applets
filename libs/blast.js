@@ -261,7 +261,7 @@ export function makeBlast (world, sound = () => {}) {
       const blocks = Math.round(landing.fall)
       if (world.loaded(p[0],p[2])) {
         if (blocks>=6) game.quest?.event('impact',{x:p[0],y:p[1],z:p[2],radius:craterRadius(blocks)})
-        if (!gear.has('comet')) mobs.hurtPlayer(now, blocks >= 25 ? 3 : blocks >= 13 ? 2 : blocks >= 5 ? 1 : .5)
+        if (!gear.has('comet')) mobs.hurtPlayer(now, blocks >= 25 ? 3 : blocks >= 13 ? 2 : blocks >= 5 ? 1 : .5, 'fall')
         // Shockwaves start above the protected bottom layer. Even if a
         // shield absorbs the damage, a hard landing still blasts the ground.
         // A radius-one sphere centered at the feet clips just the top
@@ -314,11 +314,11 @@ export function makeBlast (world, sound = () => {}) {
         const dy = Math.max(0, feet[1]-y-.5, y+.5-(eye?.[1] ?? feet[1]+1.62))
         nearest = Math.min(nearest, Math.hypot(feet[0]-x-.5, dy, feet[2]-z-.5)*blastRadius/radius)
       }
-      if (nearest <= blastRadius) mobs.hurtPlayer(now, nearest <= 1.5 ? 3 : nearest <= 3 ? 2 : 1)
+      if (nearest <= blastRadius) mobs.hurtPlayer(now, nearest <= 1.5 ? 3 : nearest <= 3 ? 2 : 1, 'blast')
     }
     detonations.length = 0
     if (feet && eye && !mobs.stats.respawn &&
-        liquids.contact(mobs.stats, feet, .28, eye[1]-feet[1]+.16, now, fire) && !gear.has('fire')) mobs.hurtPlayer(now)
+        liquids.contact(mobs.stats, feet, .28, eye[1]-feet[1]+.16, now, fire) && !gear.has('fire')) mobs.hurtPlayer(now, 1, 'burn')
     if (gear.has('fire')) mobs.stats.burning=0
     if (feet && eye) {
       const stats = mobs.stats
@@ -326,7 +326,7 @@ export function makeBlast (world, sound = () => {}) {
       if (!stats.respawn && liquids.underwater(eye)) {
         stats.airUntil ??= now + 10000
         stats.air = Math.max(0, (stats.airUntil-now)/10000)
-        if (!stats.air) mobs.hurtPlayer(now)
+        if (!stats.air) mobs.hurtPlayer(now, 1, 'drown')
       } else {
         stats.airUntil = null
         stats.air = 1

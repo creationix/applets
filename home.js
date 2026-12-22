@@ -1,6 +1,7 @@
 import { updateWhenIdle } from './update.js'
 import { showVersion } from './phone.js'
 import { feedbackForm, answers, heard } from './libs/player-notes.js'
+import { sharingSwitch, words } from './libs/sharing.js'
 import { action, identity, guestPlayers, editGuest, choosePlayer, rememberPlayer, appearance, colors, colorNames, styles, outfits, packs } from './libs/profile.js'
 
 updateWhenIdle()
@@ -187,6 +188,8 @@ document.querySelectorAll('[data-close]').forEach(b=>{ b.onclick=()=>b.closest('
 // Anyone can write to Tim from here. His answers show the next time the
 // lobby opens, until the player has seen them.
 const note = feedbackForm($('#feedback'))
+sharingSwitch($('#share-play'))
+$('#share-words').textContent = words
 $('#feedback-open').onclick = () => {
   note.clear()
   $('#feedback-dialog').showModal()

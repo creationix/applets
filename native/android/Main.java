@@ -45,7 +45,11 @@ public final class Main extends Activity {
     settings.setAllowFileAccess(false);
     settings.setAllowContentAccess(false);
     settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-    settings.setUserAgentString(settings.getUserAgentString() + (tv ? " CraftTV" : " CraftPhone"));
+    // Play data is on by default only in a copy installed by hand: one
+    // with no installer, or the system's own for a downloaded file.
+    String installer = getPackageManager().getInstallerPackageName(getPackageName());
+    boolean test = installer == null || installer.endsWith(".packageinstaller");
+    settings.setUserAgentString(settings.getUserAgentString() + (tv ? " CraftTV" : " CraftPhone") + (test ? " CraftTest" : ""));
     view.setSoundEffectsEnabled(false);
     view.setSystemUiVisibility(5894);
     view.setWebViewClient(new WebViewClient() {

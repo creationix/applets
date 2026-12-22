@@ -67,8 +67,10 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     } else sound('smack')
   }
 
-  function hurtPlayer (now, damage = 1) {
+  // The cause is kept for the play log: what kills players, and how often.
+  function hurtPlayer (now, damage = 1, cause = 'mob') {
     if (stats.respawn || now < stats.immune || gear.block(now)) return
+    stats.cause = cause
     stats.hearts = Math.max(0, stats.hearts - damage * (gear.survival ? gear.tier>=2 ? .75 : 1 : .25))
     stats.hit = now + 450
     stats.immune = now + 1450
@@ -421,7 +423,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
             const pull=m.aquatic ? [p[0],p[1]-1,p[2],.26] : null
             if (m.prey!=null) game.coop.hurt(m.prey,n,pull)
             else {
-              hurtPlayer(time,n)
+              hurtPlayer(time,n,m.type)
               if (pull) gear.pull=pull
             }
           }

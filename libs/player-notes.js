@@ -1,20 +1,19 @@
 // Notes from players go to the studio's one inbox. Hosted pages use the
 // platform's client. The offline package is a local file that can't import
 // it, so it posts the same request itself and reads no answers.
+import { sharing, hosted } from './sharing.js'
+
 const home = 'https://craft.revision.site'
-const hosted = () => /^https?:$/.test(location.protocol)
 const client = async () => (await import('/_revision/feedback.js')).feedback
 
-export async function sendNote (text, rating) {
+export async function sendNote (text, rating, play) {
   // A rating with no words still says something.
   const note = text.trim() || 'Rated '+rating+' of 5'
   try {
-    if (hosted()) return await (await client()).send(note, rating ? {rating} : {})
-    // Offline packages are installed by hand. A store build sets
-    // revisionChannel before the page's scripts run.
+    if (hosted()) return await (await client()).send(note, {...rating && {rating}, ...play && {play}})
     const response = await fetch(home+'/_revision/feedback', {
       method:'POST', headers:{'content-type':'application/json'}, credentials:'omit', cache:'no-store',
-      body:JSON.stringify({text:note, rating:rating || undefined, channel:globalThis.revisionChannel==='store' ? 'store' : 'test'})
+      body:JSON.stringify({text:note, rating:rating || undefined, play, channel:sharing.channel})
     })
     const body = await response.json().catch(() => ({}))
     return response.ok ? {ok:true, id:body.id} : {ok:false, error:body.error || 'The server answered '+response.status+'.'}
@@ -33,7 +32,7 @@ export async function heard (ids) {
 }
 
 // Stars, a note and a Send button. Used by the pause menu and the lobby.
-export function feedbackForm (root) {
+export function feedbackForm (root, play = () => {}) {
   root.innerHTML = '<div class="stars" role="group" aria-label="Rating, 1 to 5 stars"></div>'+
     '<textarea maxlength="4000" rows="4" aria-label="Your note" placeholder="What should Tim know?"></textarea>'+
     '<button type="button" class="send">Send to Tim</button><p role="status"></p>'+
@@ -65,7 +64,7 @@ export function feedbackForm (root) {
     }
     send.disabled = true
     status.textContent = 'Sending…'
-    const sent = await sendNote(text.value,rating)
+    const sent = await sendNote(text.value,rating,play())
     send.disabled = false
     if (sent.ok) {
       text.value = ''

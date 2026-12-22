@@ -56,7 +56,7 @@ export function pursue (m,now,feet,distance,angle,aggressive,clear,hurtPlayer,so
     if (!contact && now<m.charge) return true
     m.charge = m.speed = 0
     if (contact) {
-      hurtPlayer(now,m.type==='ram' ? 1.5 : 1)
+      hurtPlayer(now,m.type==='ram' ? 1.5 : 1,m.type)
       m.recoil = now+280
       m.ready = now+(aggressive ? 900 : 1300)+400*Math.random()
     } else {

@@ -13,5 +13,8 @@
     "code-budget.json",
     "revision.d.ts",
     ".vscode"
+  ],
+  "cors": [
+    "submit-play"
   ]
 }

@@ -37,6 +37,7 @@ const tvScript = '<script>'+read('fly/tv.js')+'</script>'
 const html = read('fly/index.html')
   .replace('<script src="/fly/tv.js"></script>',()=>tvScript)
   .replace(/<link [^>]*>/g,'')
+  .replace('<head>',()=>'<head><meta name="version" content="'+(process.env.CRAFT_VERSION || 'package').replace(/[^\w.+-]/g,'').slice(0,40)+'">')
   .replaceAll('../imgs/minecraft-block-textures.webp',tiles)
   .replace(/<script type="module" src="[^"]+"><\/script>/g,'')
   .replace('href="/app/">← Game lobby','href="index.html">← Game menu')

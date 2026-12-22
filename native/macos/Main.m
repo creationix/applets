@@ -43,7 +43,10 @@
 
     self.root = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"web" isDirectory:YES];
     WKWebViewConfiguration *config = [WKWebViewConfiguration new];
-    config.applicationNameForUserAgent = @"CraftMac";
+    // Play data is on by default only in a copy built by hand, which has
+    // no store receipt.
+    BOOL test = ![NSFileManager.defaultManager fileExistsAtPath:NSBundle.mainBundle.appStoreReceiptURL.path ?: @""];
+    config.applicationNameForUserAgent = test ? @"CraftMac CraftTest" : @"CraftMac";
     config.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
     NSRect frame = NSScreen.mainScreen.visibleFrame;
     NSRect rect = NSMakeRect(0,0,MIN(1152,frame.size.width*.92),MIN(720,frame.size.height*.9));
