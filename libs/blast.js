@@ -31,7 +31,7 @@ const same = (p, q) => p[0] === q[0] && p[1] === q[1] && p[2] === q[2]
 // player's reach sphere so extending a hand doesn't extend block reach.
 function reach (origin,direction,eye=origin) {
   const x=origin[0]-eye[0], y=origin[1]-eye[1], z=origin[2]-eye[2]
-  const remaining = 4*4-x*x-y*y-z*z
+  const remaining = 5*5-x*x-y*y-z*z
   if (remaining<0) return -1
   const along = x*direction[0]+y*direction[1]+z*direction[2]
   const length2 = direction[0]**2+direction[1]**2+direction[2]**2
