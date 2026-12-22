@@ -59,7 +59,7 @@ function paintJournal (ctx,gear) {
   ctx.font='bold 30px system-ui'
   ctx.fillStyle='#91fff1'
   const p=gear.page===0 && gear.quest.target
-  ctx.fillText(pages[gear.page]+' · '+(gear.page>=4 ? gear.town.view().town.name : gear.quest.title)+(p?' · '+p.join(', '):''),24,42,670)
+  ctx.fillText(pages[gear.page]+' · '+(gear.page>=4 ? gear.town.view().town?.name || 'No village yet' : gear.quest.title)+(p?' · '+p.join(', '):''),24,42,670)
   const count=4, height=94
   const first=Math.max(0,gear.line-count+1)
   for (let i=first;i<Math.min(first+count,rows.length);i++) {

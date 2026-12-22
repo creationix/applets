@@ -15,7 +15,7 @@ const { stone, grass, dirt, oakLog, oakPlanks, cobblestone, glass, leaves, pumpk
 
 export { index }
 
-export default function terrain (seed) {
+export default function terrain (seed, open = false) {
   const random = seededRandom(seed)
   const dx = random(0, 0, 73) * 10000
   const dz = random(0, 0, 91) * 10000
@@ -34,8 +34,13 @@ export default function terrain (seed) {
     if (random(a,b,309)<.16) return 5
     return random(a,b,302)<.5 ? 3 : 4
   }
-  const { sites,landmark,lane,height } = settlements(random,ridge,woodland,grand,pondsNear)
+  const { sites,landmark,lane,height,clusterAt } = settlements(random,ridge,woodland,grand,pondsNear,open)
   generate.sites = sites
+  generate.open = open
+  generate.height = height
+  // The cottages of the village around a square, for its people's mornings.
+  generate.homes = (x,z) => open ? (clusterAt(x,z)?.lots.filter(s=>s.type===0) || []) :
+    Math.hypot(x-13,z-15)<40 ? sites(0,0).filter(s=>s.village) : []
   generate.sky = skyMap(random,height,woodland,landmark,sites,pondsNear)
 
   // Reserve ponds before choosing dry building sites.

@@ -5,7 +5,7 @@ const favors=[
   ['The empty sack','I found a torn grain sack at the gate. The tracks lead into the dark.','Defeat a monster within 36 blocks of town.','defenses',2,1],
   ['A bed for two','Two travelers share one blanket at my forge. Where will they sleep?','Put a Bench under a roof 2–5 blocks above it, four blocks from other tables.','houses',0,5],
   ['The silent road','The road is too quiet. I miss the sound of the cart wheels.','Receive a caravan from another town. Keep danger below six on the sending road.','carts',1,4],
-  ['A copper promise','Bran lent me his last pair of tongs. I’d like to pay him back.','Deliver the requested supplies in Town.','orders',3,0],
+  ['A copper promise','The smith lent me his last pair of tongs. I’d like to pay him back.','Deliver the requested supplies in Town.','orders',3,0],
   ['The long table','I set a place at supper for someone I haven’t met yet.','Attract a new resident. Keep spare beds, one grain per person and 70% morale.','arrivals',5,2]
 ]
 export function favor (t,count,beds) {

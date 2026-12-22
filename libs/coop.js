@@ -58,10 +58,10 @@ async function guestSlot (seed, seat) {
 }
 
 // The game code grants editing rights. Guest listings use a separate read-only feed.
-export async function connect (code, seed, observer, shared = true) {
+export async function connect (code, seed, observer, shared = true, open = false) {
   const { create, join } = await import('/_revision/room.js')
   const hosting = !observer && code === 'new'
-  const info = { type: 'craft-build', game:'Playground', follow:true, seed }
+  const info = { type: 'craft-build', game:'Playground', follow:true, seed, open }
   if (hosting) info.world = worldId(seed,shared)
   const room = observer?.room ?? (hosting ? await create({ info }) : await join(roomCode(code)))
   if (hosting) room.setInfo({ ...info, host: room.id })
@@ -199,7 +199,7 @@ export async function connect (code, seed, observer, shared = true) {
       charges: game.charges.map(q => [q.p, Number.isFinite(q.due) ? q.due - game.now : null, !!q.sweep]),
       flames: Array.from(game.flames.values(), f => [f.p, game.now - f.start, f.surface])
     }
-    if (game.town && (full || townVersion!==game.town.version)) data.towns=game.town.towns
+    if (game.town && (full || townVersion!==game.town.version)) data.towns=game.town.shared
     if (full || version !== game.liquids.version) {
       data.water = Array.from(game.liquids.cells.values()).filter(cell => !cell.natural)
       data.drained = Array.from(game.liquids.drained)
@@ -334,9 +334,9 @@ export async function connect (code, seed, observer, shared = true) {
         const {id:index,op,n,ticket}=data.council
         if (!Number.isSafeInteger(ticket) || ticket<1 || !Number.isInteger(index) || ticket<=(tickets.get(id)||0)) return
         tickets.set(id,ticket)
-        const result=!peer.survival && (op==='supply'||op==='bell'||op==='favor') ? 'Switch to Survival' :
+        const result=!peer.survival && ['supply','bell','favor','letter','deliver'].includes(op) ? 'Switch to Survival' :
           game.town.decide(index,op,n,peer.feet,peer.look?.name||'Explorer')
-        room.send(id,{councilReply:{ticket,...(typeof result==='string'?{error:result}:result)},towns:game.town.towns})
+        room.send(id,{councilReply:{ticket,...(typeof result==='string'?{error:result}:result)},towns:game.town.shared})
       } else if (typeof data.attack==='string' && peer) {
         game.mobs.remoteHit(id,peer,data.attack,handTools.find(t=>t.id===data.tool)?.id,game.now)
       } else if (data.quest && peer?.survival) {
@@ -399,7 +399,7 @@ export async function connect (code, seed, observer, shared = true) {
     pose.respawning = !!game.mobs.stats.respawn
     if (watched || (hosting && players.size)) {
       pose.animals = game.mobs.animals.filter(m=>!m.dead).map(m=>({
-        home:m.home,resident:m.resident,goal:m.goal,ward:m.ward>game.now?1e12:0,healing:m.heartUntil>game.now,shot:m.shot>game.now?1e12:0,
+        home:m.home,resident:m.resident,role:m.role,name:m.name,goal:m.goal,ward:m.ward>game.now?1e12:0,healing:m.heartUntil>game.now,shot:m.shot>game.now?1e12:0,
         p:m.p, type:m.type, x:m.x, yaw:m.yaw, stride:m.stride, speed:m.speed,
         hostile:m.hostile, aquatic:m.aquatic, grounded:m.grounded, hp:m.hp, r:m.r, height:m.height,
         aim:m.aim, fuse:!!m.fuse, charge:m.charge>game.now ? 1e12 : 0, exposed:m.exposed>game.now ? 1e12 : 0,
@@ -463,7 +463,7 @@ export async function connect (code, seed, observer, shared = true) {
   }
   return { room, players, clearLog,
     host, get ended () { return ended }, get synced () { return synced },
-    role:slot.role, seed: room.info.seed, attach, update, close, hosting,
+    role:slot.role, seed: room.info.seed, open: !!room.info.open, attach, update, close, hosting,
     get hostHour () { return hostHour },
     get label () { return badge.textContent } }
 }

@@ -18,7 +18,9 @@ back to screen controls if unavailable. Direct game links still work.
 ## The Shattered Sky
 
 In Survival, open Quests from Craft or press J. In XR press Y then X.
-The story starts in the village at X 13, Z 15. Shelter, exploration and
+The story starts where you land, in open country. The arrow under your
+hearts points to the nearest village, about 120 blocks away. Worlds made
+before villages spread out keep their village at X 13, Z 15. Shelter, exploration and
 five guardian battles lead to a final encounter after three observatories
 are lit. Victory unlocks free Survival flight in that world. Gear can be
 toggled in the journal after purchase.
@@ -30,16 +32,36 @@ Local profiles keep badges across seeds on the device. Remote character
 checkpoints include badges and equipment for that hosted world.
 Run `node tests/campaign.mjs` for a scripted progression check.
 
-### Hearthvale and The Hollow Bell
+### Villages and The Hollow Bell
 
-In Survival, walk up to Bran at the market in Hearthvale, X 13, Z 15.
-Aim at him and use either Mine or Use to start The Hollow Bell. Choose
+Villages lie 100 to 200 blocks apart. Each has a paved square, five to
+eight cottages and six named residents. Walking into a square adds the
+village to Town. In Survival, walk up to the smith in any village.
+Aim at them and use either Mine or Use to start The Hollow Bell. Choose
 a reply, review the last 16 exchanges with Earlier, or say Goodbye.
 Five decisions branch into 32 routes,
 with the last decision choosing between extra housing and more trade.
 Story keeps the next clue. The sky campaign and building remain available
 whatever you decide. Villagers also offer a shared favor. After completing its
 objective, report to the named resident for two gems and trust.
+
+Each step asks for a kind of person, and any one of them will do. Smiths
+and engineers live in villages. A farmer keeps each windmill, a scout each
+watchtower, a keeper each forest lodge, a scholar each mountain lookout
+and a delver each deep cave vault. Story and the arrow name the nearest
+one. Directions say “here in” the village you are standing in, or give a
+distance and coordinates. Cave directions give the entrance and the depth.
+Anyone can also hand you a letter for the next village or for someone who
+lives alone. Delivering it pays two gems and they offer a reply to carry on.
+
+A home is abandoned when its person dies or a blast reaches it. A village
+empties when a blast reaches its square or its last resident dies. Story,
+the arrow and any letter then move to the next such place further out.
+The starter village of an older world survives blasts in its square.
+
+A world records its layout on the device that made it. Worlds from before
+this change keep Hearthvale at spawn, with Bran at the market. Rebuild
+world moves a solo world to the open layout. Guests follow the host.
 
 Each speaker’s observation has its own follow-up. Story characters ask for
 help until their objective is met, then offer a decision. Change the subject
@@ -106,7 +128,7 @@ shadows off. XR defaults to low when enabled. Try `&shadows=off`,
 ### Exploring the landscape
 
 The seed shapes the forests, open plains, flower meadows and mountain
-ridges. The starter village has a patch of dense woods to the west, a
+ridges. Spawn has a patch of dense woods to the west, a
 flower meadow to the south and a rocky ridge to the northwest.
 Flowers are decorative and do not block movement. Snow, basalt, sand,
 fir foliage and crystal blocks are also in the building palette.
@@ -196,7 +218,7 @@ four and five blocks away lights in place. The bottom layer stays intact.
 Each building block destroyed by TNT or a landing blast has a one-in-three chance to drop.
 Walk over the little stacks in Survival to collect them within 30 seconds.
 The loot magnet works too. In co-op the closest eligible player gets the stack.
-After First steps, buy Comet Boots at the village market for three crystals
+After First steps, buy Comet Boots at a village market for three crystals
 and three gems. Double-tap Jump to fly for one gem per takeoff. Flight is
 free in Creative and after restoring the sky. Release climb to hover or
 double-tap Jump again to dive. The boots prevent landing damage without
@@ -305,7 +327,7 @@ leaving lava or fire. The first damage tick comes after 0.65 seconds, then every
 faster than lava. Falling streams push down. Source blocks are still.
 
 Playground ponds have stepped banks and centers up to four blocks deep.
-The nearest pond is east of the village spawn around x=21, z=21.
+The nearest pond is east of spawn around x=21, z=21.
 When your eyes go underwater you have ten seconds of air. After that,
 you lose hearts until you surface. Hold Space, A or the upward touch
 control to swim toward the surface. Breathing air refills the meter.
@@ -314,9 +336,9 @@ The simulation processes a bounded queue per liquid and caps active liquid
 at 3,072 cells. Unloaded terrain keeps only its sources until it streams back.
 
 
-### Village and clock
+### Villages and clock
 
-Ten wooden cottages surround the starter meadow. A day lasts 12 real
+Older worlds have ten wooden cottages around the starter meadow. A day lasts 12 real
 minutes (two game minutes per second of play), starting at 08:00. Use
 /fly/?hour=17.9 for a sunset in three seconds or /xr/?hour=21
 for immediate night. Shared worlds follow the host's clock.
@@ -327,7 +349,7 @@ out of view. Monsters start spawning while they leave. Co-op stays peaceful.
 
 ### Animals
 
-During daylight, look for foxes away from the village. Each 96×96 region
+During daylight, look for foxes away from spawn. Each 96×96 region
 has at most one candidate area. Pet a fox and follow the gold sparks.
 It waits if you fall behind. Dig through four to seven blocks under the X.
 The trail lasts a minute or until someone mines the chest. In Survival,
@@ -343,7 +365,9 @@ without taking damage. Animals are temporary and repopulate as you travel.
 The playground draws up to 14 friendly creatures and five hostiles
 in one instanced batch per view.
 
-During the day look for straw hats on the village paths. Aim at a villager
+During the day look for straw hats in a village square or at the door of
+a lonely mill, tower, lodge or lookout. Name tags show each person’s name
+and trade. The delver stays in the cave at night. Aim at a villager
 and use Mine or Use to talk and recover up to half a heart. Villagers share a
 one-minute healing cooldown.
 

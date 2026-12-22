@@ -29,16 +29,16 @@ export function journal (dialog,gear,back) {
     const title=stage===5 ? '♛  Sky restored' : (stage+1)+' / 5   '+name
     root.querySelector('strong').textContent=title
     root.querySelector('span').textContent=tab===0 ? (p ? book.title+'   ·   X '+p[0]+'   Y '+p[1]+'   Z '+p[2] :
-      stage===5 ? 'Pip reads the name of the floating islands on the dial. “The Cascades.”' : story) :
+      stage===5 ? 'The dial names the floating islands. “The Cascades.”' : story) :
       tab===3 ? gear.record.badges.length+' earned · '+gear.record.placed+' blocks placed' :
-      (book.marketOpen() ? 'Village market open' : 'Visit X 13, Z 15 to shop')+' · '+gear.stats.gems+' gems'
+      (book.marketOpen() ? 'Village market open' : 'Visit a village square to shop')+' · '+gear.stats.gems+' gems'
     if (tab>=4) {
       const {town:t,trust,near}=gear.town.view()
-      heading.textContent=t.name
+      heading.textContent=t?.name || 'No village yet'
       root.querySelector('strong').textContent='Town council'
       root.querySelector('span').textContent=near
         ? 'Day '+t.day+' · '+t.people+' people · Trust '+trust+' · '+(t.festival?'Lantern festival':t.risk>=5?'Danger near town':'Roads open')
-        : 'Visit X '+t.x+' Z '+t.z+' to participate'
+        : !t ? 'Villages lie a short walk from where you landed' : t.lost ? 'Nobody lives here now' : 'Visit X '+t.x+' Z '+t.z+' to participate'
     } else heading.textContent='The Shattered Sky'
     tabs.forEach((el,i)=>el.setAttribute('aria-pressed',i===tab))
     list.replaceChildren()

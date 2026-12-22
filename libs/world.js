@@ -11,8 +11,8 @@ const wood = new Set([
 
 const key = (x, z) => x + ',' + z
 
-export function createWorld (seed, mesh, changes = new Map()) {
-  const generate = terrain(seed)
+export function createWorld (seed, mesh, changes = new Map(), open = false) {
+  const generate = terrain(seed, open)
   // Each column keeps sparse slot maps interleaved with impact records.
   // Both live and restored columns use this history after eviction.
   const history = Array.isArray(changes) ? new Map() : changes

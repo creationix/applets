@@ -4,7 +4,7 @@ import { loadMesher } from './mesh.js'
 let world, mesh
 self.onmessage = async ({ data }) => {
   if (!mesh) mesh = await loadMesher()
-  if (!world || data.reset) world = createWorld(data.seed, mesh, data.saved)
+  if (!world || data.reset) world = createWorld(data.seed, mesh, data.saved, data.open)
   const salvage = data.salvage ? [] : null
   // Send the center as soon as it's ready. Stop at a bounded amount of
   // queued geometry so a slow client can catch up before we produce more.

@@ -128,3 +128,19 @@ export function observatory (u,v,put,t) {
   if (v===-3 && a<=2) put(1,!a ? t.treasure : t.bookshelf)
   if (v===5 && a===2) put(1,t.lantern)
 }
+
+// A village square. The bell canopy stands over the middle, with a
+// stall and lamps around the paving.
+export function plaza (u,v,put,t) {
+  const a = Math.abs(u), b = Math.abs(v), r = Math.max(a,b)
+  if (r>6) return
+  if (r<=5) put(0,r<=1 || (a+b)%2 ? t.stoneBrick : t.cobblestone)
+  if (a===2 && b===2) for (let y=1;y<=5;y++) put(y,y===5 ? t.spruce : t.oakLog)
+  if (r<=3 && r>=1) put(r===3 ? 5 : 6,t.spruce)
+  if (!u && !v) put(6,t.lantern)
+  if (a===5 && b===5) {
+    put(1,t.cobblestone)
+    put(2,t.lantern)
+  }
+  if (u===4 && b<=1) put(1,[t.barrel,t.craftingTable,t.hay][v+1])
+}

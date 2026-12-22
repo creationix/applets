@@ -10,11 +10,25 @@ export function lastSeed () {
   } catch {}
 }
 
+// Worlds made before villages spread out keep their village at spawn, so
+// saved builds still fit the ground. New and rebuilt worlds are marked open.
+const layout = (seed,shared) => 'craft.layout.'+JSON.stringify([seed,shared])
+export function openLayout (seed,shared) {
+  try { return localStorage.getItem(layout(seed,shared))==='2' } catch { return false }
+}
+export function markOpen (seed,shared) {
+  try { localStorage.setItem(layout(seed,shared),'2') } catch {}
+}
+
 export function worldSeed (params) {
   const role = params.get('coop')
   if (role!==null && role!=='new') return // The room supplies the guest's seed.
-  const seed = params.get('seed') || (!role && !params.has('new') && lastSeed()) ||
-    crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0')
+  let seed = params.get('seed') || (!role && !params.has('new') && lastSeed())
+  if (!seed) {
+    seed = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0')
+    markOpen(seed,false)
+    markOpen(seed,true)
+  }
   params.delete('new')
   params.set('seed',seed)
   if (location.protocol!=='file:') history.replaceState(history.state,'','?'+params+location.hash)

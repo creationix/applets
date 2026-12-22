@@ -124,7 +124,7 @@ const frag = `#version 300 es
 /** Block textures image */
 const img = loadImage('../imgs/minecraft-block-textures.webp')
 
-export default async function makeWorld (gl, seed) {
+export default async function makeWorld (gl, seed, open = false) {
   const shadows = makeShadows(gl)
   const source = shadows ? frag.replace('#version 300 es','#version 300 es\n#define SHADOWS') : frag
   const { program, attributes, uniforms } = createProgram(gl, vert, source)
@@ -263,7 +263,7 @@ export default async function makeWorld (gl, seed) {
     if (!more && !edits.length && prediction===undefined) return
     busy = true
     publish()
-    worker.postMessage({ radius, seed, eye, edits, reset, prediction, saved: api.saved, salvage: !api.remote && !!edits.length })
+    worker.postMessage({ radius, seed, open, eye, edits, reset, prediction, saved: api.saved, salvage: !api.remote && !!edits.length })
     prediction=undefined
     api.saved = undefined
     api.save?.sent()
@@ -376,6 +376,6 @@ export default async function makeWorld (gl, seed) {
     expires=0
     edits.length = published = 0
   }
-  const api = { seed, cast:shadows && cast, get horizon () { return radius*16-12 }, waterVersion:0, draw, update, dispose, solid, columns, edits, publish, predict, confirmImpact, rebuild, loaded, blocks, flammable, clearFuel, place, melt, kindAt }
+  const api = { seed, open, cast:shadows && cast, get horizon () { return radius*16-12 }, waterVersion:0, draw, update, dispose, solid, columns, edits, publish, predict, confirmImpact, rebuild, loaded, blocks, flammable, clearFuel, place, melt, kindAt }
   return api
 }

@@ -1,7 +1,7 @@
 import { settlementLife } from './town.js'
 import { adventure } from './quest.js'
 import terrain from './chunk-data.js'
-import { worldSeed } from './world-seed.js'
+import { worldSeed, openLayout, markOpen } from './world-seed.js'
 import { identity } from './profile.js'
 import { showJoinError } from './room-code.js'
 import { resumeCharacter } from './character-save.js'
@@ -33,22 +33,24 @@ export default async function makeScene (gl, observer) {
   let day = makeDay(hour >= 0 && hour < 24 ? hour : 8)
   let seed = observer?.seed ?? worldSeed(params)
   let coop = observer
+  let open = !observer && openLayout(seed,params.has('coop'))
   if (!observer && params.has('coop')) {
     try {
       const { connect } = await import('./coop.js')
-      coop = await connect(params.get('coop'), seed)
+      coop = await connect(params.get('coop'), seed, undefined, true, open)
     } catch (error) {
       showJoinError(error,params.get('coop'))
       return null
     }
   }
   seed = coop?.seed ?? seed
-  const world = await makeWorld(gl, seed)
+  if (coop && !coop.hosting) open = !!coop.open
+  const world = await makeWorld(gl, seed, open)
   const audio = !observer ? effects() : null
   const blast = makeBlast(world, audio?.play)
-  const gen=terrain(seed)
+  const gen=terrain(seed,open)
   const town=blast.town=blast.gear.town=settlementLife(blast,world,gen)
-  const quest=blast.quest=adventure(blast,world,{...gen.sky,site:gen.site,cave:gen.cave},audio?.play || (()=>{}))
+  const quest=blast.quest=adventure(blast,world,{...gen.sky,site:gen.site,cave:gen.cave,portal:open ? [11,gen.height(11,18)+1,18] : null},audio?.play || (()=>{}))
   let state, warned = false
   let notice
   function syncNotice (message) {
@@ -134,7 +136,7 @@ export default async function makeScene (gl, observer) {
   async function host () {
     if (coop) return coop
     const { connect } = await import('./coop.js')
-    const session = await connect('new',seed,null,false)
+    const session = await connect('new',seed,null,false,open)
     if (disposed) { session.close(); return }
     try {
       session.attach(world,blast,world.saved ?? world.save?.snapshot())
@@ -178,6 +180,13 @@ export default async function makeScene (gl, observer) {
         town.reset()
         town.save()
         blast.rebuild()
+        if (!open) {
+          // An older world moves to the open layout. Let the erased save
+          // commit, then load the new ground.
+          markOpen(seed,params.has('coop'))
+          syncNotice('Building a new world…')
+          setTimeout(()=>location.reload(),700)
+        }
         return true
       }
       const ready = state && world.loaded(feet[0],feet[2])

@@ -3,7 +3,7 @@ import terrain from './chunk-data.js'
 // Keep dormant crates only near a player. A zero edit at the initial
 // position remembers a mined or ignited crate across unloads and reloads.
 export function powderStores (world,charges,limit) {
-  const generate = terrain(world.seed).powder
+  const generate = terrain(world.seed, world.open).powder
   const spent = new Set()
   const active = new Set()
   let next = 0

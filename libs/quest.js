@@ -1,20 +1,23 @@
-import { villagers } from './council.js'
 import { chapters, tasks, traders, upgrades, badges, guardians } from './quest-book.js'
 import { ingredients, handTools } from './gear.js'
 import { targetHeight } from './landmarks.js'
 import { blocks } from './blocks.js'
 import { encounter } from './guardian.js'
 
-const market = [13,9,15], portal = [11,9,18]
 const distance = (p,q) => Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])
 const fresh = () => ({tasks:0,towers:0,wins:0,hp:guardians[0][4]})
 const done = (bits,i) => !!(bits & (1<<i))
 export function adventure (game,world,map,sound) {
   const {gear,mobs} = game
   const stats=mobs.stats
+  // The star gate opens where players first land. Open country has no
+  // leveled village there, so it sits on whatever ground there is.
+  const portal = map.portal || [11,9,18]
   let state=fresh(), persist, feet, now=0, last=0, next=0, sheltered=0, merchantUntil=0
   let burst=0, lastBoom=0, title='', target, origin, celebration=0
   const fight = encounter(game,sound,send)
+  // Older worlds keep a market beside the starter cottage.
+  const market = () => game.town ? game.town.market : [13,9,15]
   const cooldown = new Map()
   function chapter () {
     return state.tasks%16!==15 ? 0 : state.tasks%64!==63 ? 1 :
@@ -128,7 +131,10 @@ export function adventure (game,world,map,sound) {
     }
     return blocked(0,1,0) && blocked(1,0,0)+blocked(-1,0,0)+blocked(0,0,1)+blocked(0,0,-1)>=3
   }
-  function marketOpen () { return feet && (distance(feet,market)<6 || now<merchantUntil || game.town?.towns.some(t=>distance(feet,[t.x,t.y,t.z])<6)) }
+  function marketOpen () {
+    return feet && ((market() && distance(feet,market())<6) || now<merchantUntil ||
+      game.town?.towns.some(t=>!t.lost && distance(feet,[t.x,t.y,t.z])<8))
+  }
   function trade (item,upgrade,effect) {
     const [,,,cost,id]=item
     if (!gear.survival) return 'Trades are for Survival'
@@ -137,7 +143,7 @@ export function adventure (game,world,map,sound) {
       gear.save()
       return gear.has(id) ? effect : 'Unequipped'
     }
-    if (!marketOpen()) return 'Visit the market at X 13, Z 15'
+    if (!marketOpen()) return 'Visit a village square to trade'
     if (upgrade && chapter()<1) return 'Finish First steps to unlock equipment'
     if (id==='repair' && !gear.held) return 'Hold a worn tool first'
     if (id==='repair' && gear.durability[gear.held]>=handTools.find(t=>t.id===gear.held).uses) return 'Already repaired'
@@ -162,16 +168,16 @@ export function adventure (game,world,map,sound) {
       return [icon,name,effect,owned ? gear.has(id)?'Equipped':'Equip' : ingredients(cost),()=>trade([icon,name,description,cost,id],tab===2,effect)]
     })
     if (tab===3) return Object.entries(badges).map(([id,row])=>[...row,gear.record.badges.includes(id)?'★ Earned':'Locked'])
-    const list=tasks.map(([icon,name,hint],i)=>[icon,name,hint,done(state.tasks,i)?'✓ Done':
+    const list=tasks.map(([icon,name,hint],i)=>[icon,name,i===3 && game.town && !done(state.tasks,i) ? game.town.locate(0) : hint,done(state.tasks,i)?'✓ Done':
       [stats.wood+'/5',stats.fiber+'/3','','',Math.min(12,gear.record.built)+'/12',Math.floor(sheltered/1000)+'/20s'][i]||''])
     if (game.town) {
       const scene=game.town.story()
-      const who=villagers[scene.who][0]
       const clue=scene.answers ? game.town.locate(scene.who) : ''
-      list.unshift(['🔔',scene.title,(scene.ready?'':scene.goal+' ')+clue,scene.answers?scene.ready?'Talk to '+who:'In progress':'✓ Ending'])
-      for (const t of game.town.towns) if (t.favor) {
+      list.unshift(['🔔',scene.title,(scene.ready?'':scene.goal+' ')+clue,scene.answers?scene.ready?'Talk to '+game.town.call(scene.who):'In progress':'✓ Ending'])
+      if (game.town.letter) list.splice(1,0,['✉','A letter to deliver',game.town.address(),'+2 gems'])
+      for (const t of game.town.towns) if (t.favor && !t.lost) {
         const f=game.town.favor(t)
-        list.splice(1,0,['✉',f.title,(f.ready?'':f.goal+' ')+game.town.locate(f.who,t),f.ready?'Report to '+villagers[f.who][0]:t.name])
+        list.splice(1,0,['✉',f.title,(f.ready?'':f.goal+' ')+game.town.resident(t,f.who),f.ready?'Report to '+game.town.name(t,f.who):t.name])
       }
     }
     for(let i=0;i<5;i++) list.push([...guardians[i].slice(0,3),state.wins>i?'✓ Shard':chapter()>=3 && i===state.wins?'Hunt':'Locked'])
@@ -179,7 +185,7 @@ export function adventure (game,world,map,sound) {
       const p=chapter()>=3 && map.tower(i)
       list.push(['🔭','Observatory '+(i+1),p?'Walk to X '+p[0]+' Y '+p[1]+' Z '+p[2]:'Finish Into the depths',done(state.towers,i)?'✓ Lit':''])
     }
-    list.push(['☄','Star Eater','Enter the gate at X 11, Z 18 with five shards and three lit domes.',chapter()===5?'✓ Restored':''])
+    list.push(['☄','Star Eater','Enter the star gate where you first landed, at X 11, Z 18, with five shards and three lit domes.',chapter()===5?'✓ Restored':''])
     return list
   }
   function tick (time,p,yaw) {
@@ -229,7 +235,7 @@ export function adventure (game,world,map,sound) {
     if (stage<3) {
       const i=tasks.findIndex((_,j)=>!done(state.tasks,j))
       title=i===5 ? (game.night ? 'Shelter '+Math.floor(sheltered/1000)+'/20s' : 'Find shelter at night') : tasks[i][1]
-      if (i===3) target=market
+      if (i===3) target=game.town?.find(0,p)?.stand || market()
     } else if (state.wins<5) {
       target=map.home(state.wins)
       title=guardians[state.wins][1]
@@ -249,11 +255,12 @@ export function adventure (game,world,map,sound) {
     const boss=stage>=3 && stage<5 && (state.wins<5 || stage===4)
     fight.tick(boss ? map.home(state.wins) : null,state,feet,now)
     if (fight.active) title=fight.hint
-    else if (game.town && gear.survival && distance(p,market)<12 && now%12000<4200) {
-      const scene=game.town.story()
-      if (scene.ready) {
-        title='Talk to '+villagers[scene.who][0]
-        target=mobs.animals.find(m=>m.home===game.town.towns[0].name+'/'+scene.who)?.p || market
+    else if (game.town && gear.survival && now%12000<4200) {
+      // Every so often the compass swings to a letter or the bell story.
+      const lead=game.town.lead()
+      if (lead) {
+        title=lead.title
+        target=lead.p
       }
     }
     if (!fight.active && target) {
@@ -270,7 +277,7 @@ export function adventure (game,world,map,sound) {
     fight.id=state.wins
     fight.hp=state.hp
   }
-  const api={observe,lit:[],event,tick,accept,rows,chapter,fight,marketOpen,market,portal,
+  const api={observe,lit:[],event,tick,accept,rows,chapter,fight,marketOpen,get market () { return market() },portal,
     get celebrating () { return celebration>now },
     get state () { return state }, get title () { return title }, get target () { return target },
     bind (saved,save) {persist=save;set(saved||fresh(),true)},

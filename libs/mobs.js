@@ -8,6 +8,7 @@ import { ceiling, surface as groundHeight, slotY } from './height.js'
 import { makeGear } from './gear.js'
 import { blocks } from './blocks.js'
 import { makeSweep } from './player.js'
+import { households } from './council.js'
 
 export const enemyHealth = { archer:5, shaman:7, ember:6, streak:6, hopper:6, snapper:6, bandit:8, ram:10 }
 // Allow both groups during the change of light.
@@ -59,6 +60,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
         if (m.stolen) game?.town?.recover(m.stolen)
         game?.town?.victory(m.p,melee ? caller?.look?.name || game.look?.name : null)
       }
+      if (m.type==='villager') game?.town?.fallen(m)
       if (m.loot && caller) game.coop.reward(caller.id,m.loot)
       else if (m.loot) reward(m.p,now,m.loot)
       sound('pop')
@@ -198,35 +200,66 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     if (!night && animals.length<limit) guides(eye,now)
     if (peaceful) return
     const life=api.game?.town
+    // People stand on whatever ground is left, even the floor of a crater.
+    const footing=(x,z,y0)=>{
+      for (let y=y0+3;y>y0-10;y--) if (solid(x,y-1,z) && !solid(x,y,z) && !solid(x,y+1,z)) return y
+    }
+    const loaded=(x,z)=>!!world.columns.get((x>>4)+','+(z>>4))?.kinds
+    function house (home,spots,traits) {
+      if (animals.some(m=>m.home===home) || defeated.has(home)) return
+      if (animals.length>=limit) {
+        const spare=animals.findIndex(m=>!m.hostile && m.type!=='fox' && m.role==null &&
+          Math.hypot(m.p[0]-eye[0],m.p[2]-eye[2])>12)
+        if (spare<0) return
+        animals.splice(spare,1)
+      }
+      const count=animals.length
+      let ground=!spots.every(([x,z])=>loaded(x,z))
+      for (const [x,z,y0] of spots) {
+        const y=footing(x,z,y0)
+        if (y===undefined || liquids.get(x,y,z)) continue
+        ground=true
+        if (animals.some(m=>Math.floor(m.p[0])===x && Math.floor(m.p[2])===z)) continue
+        spawn(x,z,'villager',home,eye,now,y)
+        if (animals.length>count) break
+      }
+      if (animals.length>count) Object.assign(animals[count],traits)
+      else limit--
+      // A doorstep that no longer exists can't be visited. Give it up so
+      // the journal looks further out.
+      if (!ground && traits.place) life.fallen(traits)
+    }
+    // Nobody lingers at a home that was given up.
+    if (life) for (let i=animals.length;i--;) {
+      const m=animals[i]
+      if (!m.dead && ((m.place && life.gone(m.place.key)) || m.town?.lost)) animals.splice(i,1)
+    }
     const town=life?.near(eye)
     if (town && !night) {
-      // The smith stays at the market. Keep the current quest givers
-      // available even when the last few households have moved away.
-      const homeTown=town===life.towns[0]
-      const clue=homeTown?life.story().who:-1
+      // In older worlds the smith stays at the market. Keep the current
+      // quest givers available even when households have moved away.
+      const fixed=life.market && town===life.towns[0]
+      const clue=households.indexOf(life.story().who)
       const helper=life.favor(town).who
-      for (let i=homeTown?1:0;i<6;i++) {
-        if (i>=town.people && i!==clue && i!==helper) continue
-        const home=town.name+'/'+i
-        if (animals.some(m=>m.home===home)) continue
-        if (animals.length>=limit) {
-          const spare=animals.findIndex(m=>!m.hostile && m.type!=='fox' && m.resident==null &&
-            Math.hypot(m.p[0]-eye[0],m.p[2]-eye[2])>12)
-          if (spare<0) break
-          animals.splice(spare,1)
-        }
-        const count=animals.length
-        for (let k=0;k<4 && animals.length===count;k++) {
-          const angle=i*1.05+Math.floor(now/500)*.52+k*.6
-          const r=5+k*2
-          const x=Math.floor(town.x+Math.sin(angle)*r),z=Math.floor(town.z+Math.cos(angle)*r)
-          if (!world.solid(x,town.y-1,z) || solid(x,town.y,z) || solid(x,town.y+1,z)) continue
-          if (animals.some(m=>Math.floor(m.p[0])===x && Math.floor(m.p[2])===z)) continue
-          spawn(x,z,'villager',home,eye,now,town.y)
-        }
-        if (animals.length>count) Object.assign(animals[count],{resident:i,town})
-        else limit--
+      let rank=0
+      for (let i=0;i<6;i++) {
+        if (town.gone?.includes(i)) continue
+        const kept=rank++<town.people || i===clue || i===helper
+        if (!kept || (fixed && !i)) continue
+        const spots=[0,1,2,3].map(k=>{
+          const angle=i*1.05+Math.floor(now/500)*.52+k*.6, r=5+k*2
+          return [Math.floor(town.x+Math.sin(angle)*r),Math.floor(town.z+Math.cos(angle)*r),town.y]
+        })
+        house(town.name+'/'+i,spots,{resident:i,town,role:households[i],name:life.name(town,i)})
       }
+    }
+    // Hermits keep to their own door. Only the delver is in at night.
+    if (life) for (const {place,role,name} of life.folk(eye)) {
+      const [x,y,z]=place.stand
+      if ((night && place.kind!=='cave') || Math.abs(y-eye[1])>24) continue
+      // The outer ring is for a visitor already standing on the doorstep.
+      const steps=[[0,0],[1,0],[0,1],[-1,0],[0,-1],[4,0],[0,4],[-4,0],[0,-4]]
+      house('@'+place.key,steps.map(([a,b])=>[x+a,z+b,y]),{role,name,place})
     }
     const cx = Math.floor(eye[0] / 16), cz = Math.floor(eye[2] / 16)
     // Leave space for land threats when multiple ponds border the player.
@@ -305,7 +338,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       night = isNight
       if (night) trail = stats.trail = null
       for (const m of animals) {
-        m.departing = night && !m.hostile
+        m.departing = night && !m.hostile && m.place?.kind!=='cave'
         if (m.departing) {
           m.lastSeen = now
           m.think = now
@@ -398,7 +431,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       } else if (tactical && m.listen>now && !fleeing && (gear.survival || m.angry)) {
         m.goal=Math.atan2(m.heard[0]-p[0],m.heard[2]-p[2])
         m.moving=Math.hypot(m.heard[0]-p[0],m.heard[2]-p[2])>1
-      } else if (m.town && !fleeing && now>=m.petUntil) {
+      } else if ((m.town || m.place) && !fleeing && now>=m.petUntil) {
         if (now>=m.think) {
           const dest=game.town.work(m)
           const a=dest[0]-p[0],b=dest[1]-p[2]
@@ -472,10 +505,10 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
   }
 
   // Clip the aim ray against each body, stopping at the first terrain hit.
-  const merchant={type:'villager',p:[13.5,9,15.5],r:.43,height:1.89,petUntil:0,resident:0}
+  const merchant={type:'villager',p:[13.5,9,15.5],r:.43,height:1.89,petUntil:0,resident:0,role:0}
   function target (origin, direction, hit, limit = 24, slack = 0) {
     let nearest
-    for (let index=api.game?.town?-1:0;index<animals.length;index++) {
+    for (let index=api.game?.town?.market?-1:0;index<animals.length;index++) {
       const m=index<0?merchant:animals[index]
       if (index<0) m.home??=api.game.town.towns[0].name+'/0'
       if (m.dead) continue
@@ -543,7 +576,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       const healer = villager ? 'village' : nearest.home
       const ready = healReady.get(healer) || 0
       if (stats.hearts >= maxHearts) {
-        if (villager) gear.notice('Village market · Open Quests to trade',now)
+        if (villager && !nearest.place) gear.notice('Village market · Open Quests to trade',now)
       } else if (now < ready) {
         if (nearest.type!=='fox') gear.notice('Healing ready in '+Math.ceil((ready-now)/1000)+'s',now)
       } else {

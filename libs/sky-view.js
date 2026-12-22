@@ -13,7 +13,7 @@ export function skyView (q,now,anchor,box,merchant) {
       box(2*Math.cos(a),19+.45*Math.sin(2*a),2*Math.sin(a),.3,-.3,.3,white,a)
     }
   }
-  if (anchor(q.market)) {
+  if (q.market && anchor(q.market)) {
     merchant(Math.sin(time*3))
     const bounce=.1*Math.sin(time*3)
     box(0,2.45+bounce,0,.25,-.25,.25,gold,time,.78)

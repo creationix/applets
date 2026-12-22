@@ -90,7 +90,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
     const bandit = m.hostile
     const waveHello = !bandit && m.petUntil > game.now
     const attack = m.warning > game.now || m.charge > game.now
-    const coat = m.hurt > game.now ? 0xff7280 : m.type==='archer'?0x2c6652:m.type==='shaman'?0x7138aa:bandit?0x433550:(villagers[m.resident]?.[2]??0x258a79)
+    const coat = m.hurt > game.now ? 0xff7280 : m.type==='archer'?0x2c6652:m.type==='shaman'?0x7138aa:bandit?0x433550:(villagers[m.role]?.[2]??0x258a79)
     const accent = bandit ? 0xe34235 : 0xffcd59
     const boots = 0x402b36, skin = 0xdc935e
     y += Math.abs(wave)*.04
@@ -380,9 +380,9 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       x = m.p[0] - eyePos[0] + (mix?(m.from[0]-m.p[0])*mix:0)
       y = m.p[1] - eyePos[1] + (mix?(m.from[1]-m.p[1])*mix:0)
       z = m.p[2] - eyePos[2] + (mix?(m.from[2]-m.p[2])*mix:0)
-      const npc=villagers[m.resident]
+      const npc=villagers[m.role]
       if (!casting && !talking && npc && !m.dead && x*x+y*y+z*z<225) {
-        heads.set('@'+m.home,{head:[x,y+2.35,z],look:{name:npc[0]+' · '+npc[1]}})
+        heads.set('@'+m.home,{head:[x,y+2.35,z],look:{name:(m.name ? m.name+' · ' : '')+npc[1]}})
       }
       // Count either eye in XR, never the sun's shadow camera. Beyond
       // 46 blocks the mob shader has already blended completely into haze.
@@ -540,9 +540,9 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
           c=Math.cos(angle)
           s=Math.sin(angle)
         } else if (!talking && x*x+y*y+z*z<225) {
-          heads.set('@market',{head:[x,y+2.9,z],look:{name:'Bran · Smith'}})
+          heads.set('@market',{head:[x,y+2.9,z],look:{name:game.town.name(game.town.towns[0],0)+' · Smith'}})
         }
-        person({type:'villager',resident:0,petUntil:Infinity},wave)
+        person({type:'villager',role:0,petUntil:Infinity},wave)
       })
     }
     if (!casting) {

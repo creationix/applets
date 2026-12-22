@@ -1,4 +1,4 @@
-import { mill, lodge, observatory, chalet } from './regional.js'
+import { mill, lodge, observatory, chalet, plaza } from './regional.js'
 import { simplex2 } from './noise.js'
 
 const empty = { x:Infinity, z:Infinity, type:-1 }
@@ -7,11 +7,90 @@ const face = (x,z) => Math.abs(x)>Math.abs(z) ? x>0 ? 1 : 3 : z>0 ? 0 : 2
 
 // Districts only index candidates. Lots compete across district boundaries,
 // even if their neighbor hasn't streamed in yet.
-export function settlements (random,ridge,woodland,grand,pondsNear) {
-  const village = [{x:8,z:8,y:8,type:0,turn:0,village:true}]
+// The open layout has no village at spawn. Villages fill 192-block cells
+// from about 100 blocks out, each with a square and its own lanes.
+const cell = 192
+export function settlements (random,ridge,woodland,grand,pondsNear,open) {
+  const village = open ? [] : [{x:8,z:8,y:8,type:0,turn:0,village:true}]
   const count = 7+Math.floor(random(0,0,510)*5)
   const wet = (x,z,r) => pondsNear(x-8,z-8).some(p=>distance(p,x,z)<r)
-  for (let k=0;k<140 && village.length<count;k++) {
+  const clusters = new Map()
+  // A square needs dry, fairly level ground away from spawn and landmarks.
+  function level (x,z) {
+    if (Math.hypot(x-14,z-20)<100 || wet(x,z,20)) return
+    const i=Math.round((x-8)/64), j=Math.round((z-8)/64)
+    for (let u=i-1;u<=i+1;u++) for (let v=j-1;v<=j+1;v++) {
+      if (grand(u,v) && Math.max(Math.abs(8+u*64-x),Math.abs(8+v*64-z))<88) return
+    }
+    const slopes=[ridge(x,z),ridge(x,z+16),ridge(x+16,z),ridge(x,z-16),ridge(x-16,z)]
+    const y=Math.round(slopes[0])
+    if (y<=16 && Math.max(...slopes)-Math.min(...slopes)<=9) return y
+  }
+  // One village always stands within a short walk of spawn.
+  let nearest
+  function first () {
+    if (nearest!==undefined) return nearest
+    nearest=null
+    for (let k=0;k<40 && !nearest;k++) {
+      const angle=random(k,0,534)*Math.PI*2, r=112+random(k,0,535)*60
+      const x=Math.round(14+Math.sin(angle)*r), z=Math.round(20+Math.cos(angle)*r)
+      const u=x-Math.floor(x/cell)*cell, v=z-Math.floor(z/cell)*cell
+      const y=Math.min(u,v)>=32 && Math.max(u,v)<=160 ? level(x,z) : undefined
+      if (y!==undefined) nearest={x,z,y}
+    }
+    return nearest
+  }
+  function cluster (a,b) {
+    const id=a+','+b
+    if (clusters.has(id)) return clusters.get(id)
+    if (clusters.size>=64) clusters.delete(clusters.keys().next().value)
+    clusters.set(id,null)
+    let x,z,y
+    const start=first()
+    if (start && Math.floor(start.x/cell)===a && Math.floor(start.z/cell)===b) ({x,z,y}=start)
+    else if (random(a,b,532)<.88) for (let k=0;k<4 && y===undefined;k++) {
+      x=a*cell+32+Math.floor(random(a,b,530+8*k)*128)
+      z=b*cell+32+Math.floor(random(a,b,531+8*k)*128)
+      y=level(x,z)
+    }
+    if (y===undefined) return null
+    const lots=[{x,z,y,type:-2,turn:0,village:true,build:plaza}]
+    const tracks=new Set()
+    const homes=5+Math.floor(random(a,b,533)*4)
+    for (let k=0;k<120 && lots.length<=homes;k++) {
+      const hx=x+Math.floor(random(a,b,600+2*k)*61)-30, hz=z+Math.floor(random(a,b,601+2*k)*61)-30
+      const d=Math.hypot(hx-x,hz-z)
+      if (d<13 || d>30 || wet(hx,hz,12) || lots.some(s=>distance(s,hx,hz)<14)) continue
+      const turn=face(x-hx,z-hz)
+      lots.push({x:hx,z:hz,y,type:0,turn,village:true,variant:1+Math.floor(random(hx,hz,92)*3)})
+      const dx=hx+[0,5,0,-5][turn], dz=hz+[5,0,-5,0][turn]
+      const bend=random(dx,dz,513)*6-3
+      for (let n=0;n<=40;n++) {
+        const t=n/40, curve=bend*Math.sin(t*Math.PI)
+        const u=Math.round(dx+(x-dx)*t+curve), v=Math.round(dz+(z-dz)*t-curve)
+        for (const [p,q] of [[0,0],[1,0],[0,1]]) tracks.add((u+p)+','+(v+q))
+      }
+    }
+    const result={x,z,y,lots,tracks}
+    clusters.set(id,result)
+    return result
+  }
+  // Every lot of a cluster stays inside its own cell.
+  const clusterAt = (x,z) => open ? cluster(Math.floor(x/cell),Math.floor(z/cell)) : null
+  function villageLots (i,j,reach) {
+    if (!open) return reach || (!i && !j) ? village : []
+    const lots=[]
+    const X=8+i*64, Z=8+j*64, r=32+(reach ? 64 : 0)
+    for (let a=Math.floor((X-r)/cell);a<=Math.floor((X+r)/cell);a++) {
+      for (let b=Math.floor((Z-r)/cell);b<=Math.floor((Z+r)/cell);b++) {
+        for (const s of cluster(a,b)?.lots || []) {
+          if (reach || (Math.round((s.x-8)/64)===i && Math.round((s.z-8)/64)===j)) lots.push(s)
+        }
+      }
+    }
+    return lots
+  }
+  for (let k=0;k<140 && !open && village.length<count;k++) {
     const x = Math.floor(random(k,0,511)*60)-15
     const z = Math.floor(random(k,0,512)*54)-12
     if (Math.hypot(x-12,z-15)>32 || Math.hypot(x-11,z-20)<11 ||
@@ -29,7 +108,8 @@ export function settlements (random,ridge,woodland,grand,pondsNear) {
       for (const offset of [0,1,-1,128,-128]) tracks.add(a+b*128+offset)
     }
   }
-  const lane = (x,z) => Math.abs(x)<60 && Math.abs(z)<60 && tracks.has(x+z*128)
+  const lane = open ? (x,z) => !!clusterAt(x,z)?.tracks.has(x+','+z)
+    : (x,z) => Math.abs(x)<60 && Math.abs(z)<60 && tracks.has(x+z*128)
   const shift = random(0,0,514)*1000
   const cache = new Map()
   function district (i,j) {
@@ -72,12 +152,12 @@ export function settlements (random,ridge,woodland,grand,pondsNear) {
   function localLots (i,j) {
     const lots = district(i,j)
     if (lots.accepted) return lots.accepted
-    const nearby = village.slice()
+    const nearby = villageLots(i,j,true).slice()
     for (let a=i-1;a<=i+1;a++) for (let b=j-1;b<=j+1;b++) nearby.push(...district(a,b))
     const accepted = lots.filter(s=>!nearby.some(t=>
       (t.village || t.priority>s.priority || (t.priority===s.priority && (t.x<s.x || t.x===s.x && t.z<s.z))) &&
       distance(t,s.x,s.z)<(t.type>=3 ? 39 : 19)))
-    if (!i && !j) accepted.push(...village)
+    accepted.push(...villageLots(i,j))
     return lots.accepted = accepted
   }
   // Compare the original mountain lots, never the results of neighboring
@@ -146,7 +226,7 @@ export function settlements (random,ridge,woodland,grand,pondsNear) {
       total += w
     }
     for (const s of nearby(x,z)) {
-      const gap = distance(s,x,z)-(s.type>=3 ? 18 : s.build ? 8 : 6)
+      const gap = distance(s,x,z)-(s.build===plaza ? 11 : s.type>=3 ? 18 : s.build ? 8 : 6)
       if (gap<=0) return s.y
       if (gap>=13) continue
       const w = ((13-gap)/gap)**2
@@ -155,5 +235,5 @@ export function settlements (random,ridge,woodland,grand,pondsNear) {
     }
     return Math.round(sum/total)
   }
-  return {sites,landmark,lane,height}
+  return {sites,landmark,lane,height,clusterAt}
 }
