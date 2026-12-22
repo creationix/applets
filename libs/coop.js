@@ -1,5 +1,6 @@
 import { stackLimit } from './salvage.js'
-import { editable, floorY, ceiling, slotY } from './height.js'
+import { editable, floorY, ceiling } from './height.js'
+import { appendBuild } from './build-save.js'
 import { strikePose } from './held-tool.js'
 import { handTools } from './gear.js'
 import { share } from './share.js'
@@ -389,16 +390,7 @@ export async function connect (code, seed, observer, shared = true) {
     if (hosting) {
       unlist = advertise(game.account,room,'Playground',xr)
       world.record = record
-      // Joining peers start with pristine terrain. Clear before replacing
-      // so blocks placed in a previously mined space survive the replay.
-      for (const [id, slots] of saved || []) {
-        const [cx,cz] = id.split(',').map(Number)
-        for (const [slot,block] of slots) {
-          const p = [cx*16+(slot&15),slotY(slot),cz*16+((slot>>4)&15)]
-          log.push([...p,0])
-          if (block) log.push([...p,0,(block>>5)-1,block&31])
-        }
-      }
+      appendBuild(log,saved)
     }
     sync()
   }

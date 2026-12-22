@@ -1,6 +1,7 @@
+import { createWorld } from '../libs/world.js'
 import { makeBlast } from '../libs/blast.js'
 import assert from 'node:assert/strict'
-import { buildSave } from '../libs/build-save.js'
+import { buildSave, appendBuild } from '../libs/build-save.js'
 import { makeLiquids } from '../libs/liquids.js'
 import { blocks } from '../libs/blocks.js'
 import { index } from '../libs/chunk-data.js'
@@ -47,12 +48,59 @@ console.log('Build saves, rotation, crater, fluid, seed isolation, spawn and reb
 const crater = load('dive')
 crater.world.edits.push([15,8,15,12,'impact'])
 crater.save.flush()
-const after = load('dive').world.saved
-assert.equal(after.get('1,0').get(index(27,8,15)),0)
-assert.equal(after.get('1,0').get(index(28,8,15)),((blocks.dirt.index+1)<<5)|24)
-assert.equal(after.get('0,0').get(index(15,0,15)),0)
-assert.equal(after.get('0,0').get(index(15,-5,15)),((blocks.cobblestone.index+1)<<5)|24)
-assert.equal(after.get('0,0').get(index(15,-6,15)),undefined)
+const after = createWorld('dive',()=>null,load('dive').world.saved)
+const east = after([27,8,15],[],0)
+assert.equal(east.kinds[index(27,8,15)],0)
+assert.equal(east.kinds[index(28,8,15)],blocks.dirt.index+1)
+const west = after([15,8,15],[],0)
+assert.equal(west.kinds[index(15,0,15)],0)
+assert.equal(west.kinds[index(15,-5,15)],blocks.cobblestone.index+1)
+assert.equal(west.kinds[index(15,-6,15)],createWorld('dive',()=>null)([15,8,15],[],0).kinds[index(15,-6,15)])
+
+// A crash immediately after the impact must leave a complete event. Later
+// edits in the same column must survive a second, overlapping impact.
+const huge=load('huge')
+const impact=[-1,8,-1,39,'impact']
+const size=data.size
+huge.world.edits.push([...impact,'guest'])
+huge.save.flush()
+assert.equal(data.size,size+1)
+assert.deepEqual([...data.values()].at(-1),JSON.stringify(impact))
+assert.ok(huge.save.changed(8,9,15))
+const restart=load('huge')
+assert.deepEqual(huge.save.snapshot(),restart.world.saved)
+const before= createWorld('huge',()=>null,restart.world.saved)
+assert.equal(before([-1,9,-1],[],0).kinds[index(-1,-30,-1)],0)
+const more=[
+  [-1,8,-1,0,blocks.barrel.index,12],[-4,8,-1,0,blocks.basalt.index],
+  [-1,8,-1,2,'impact'],[-1,8,-1,0,blocks.stair.index,10],
+  [-1,8,-1,2,'impact'],[-2,8,-1,0,blocks.stair.index,9]
+]
+restart.world.edits.push(...more)
+restart.liquids.pour(-3,8,-1,'water')
+restart.save.flush()
+restart.save.flush()
+assert.equal(restart.save.snapshot().length,4)
+const reload=load('huge')
+reload.liquids.columnReady(-1,-1)
+assert.ok(reload.liquids.source(-3,8,-1))
+const loaded=createWorld('huge',()=>null,structuredClone(reload.world.saved))
+const actual=loaded([-1,9,-1],[],0)
+assert.equal(actual.kinds[index(-1,8,-1)],0)
+assert.equal(actual.kinds[index(-4,8,-1)],blocks.cobblestone.index+1)
+assert.equal(actual.stairs.get(index(-2,8,-1)),9)
+assert.ok(!actual.fragments)
+const log=[]
+appendBuild(log,reload.world.saved)
+assert.equal(log.filter(e=>e[4]==='impact').length,3)
+assert.ok(log.length<12)
+const guest=createWorld('huge',()=>null)([-1,9,-1],log,0)
+assert.deepEqual(guest.kinds,actual.kinds)
+assert.deepEqual(guest.stairs,actual.stairs)
+loaded([200,8,200],[],0)
+assert.deepEqual(loaded([-1,8,-1],[],0).kinds,actual.kinds)
+reload.save.reset()
+assert.equal(load('huge').world.saved.size,0)
 
 // A new host or solo session must respect spent starter crates before
 // the first frame, even if the previous session ended during a fuse.

@@ -167,6 +167,10 @@ TNT. The jumper takes fall damage only. Water cushions falls. A ready shield or
 temporary immunity can save your hearts while the ground still explodes.
 The Playground saves buildings, mined blocks, craters and fluid sources
 automatically in this browser for each seed, shared between screen and XR.
+Each landing crater saves its center and radius once. Later block edits
+record which impact they follow. On reload the terrain worker restores
+each column in order, without generating new loot or debris. The host
+sends joining players the same compact sequence.
 Builds, inventory and position use IndexedDB. Existing local saves move when opened, after the database write succeeds. Rebuild erases this seed's solo save. Clearing site data removes local builds.
 The game saves your position, velocity, flight, view, hotbar, health, burn
 and breath timers, time of day, mode, collected blocks, gems and equipped

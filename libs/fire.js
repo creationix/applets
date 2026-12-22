@@ -1,5 +1,5 @@
-import { crater } from './crater.js'
-import { editable } from './height.js'
+import { craterRows } from './crater.js'
+import { editable, index, bit, word } from './height.js'
 import { blocks } from './blocks.js'
 
 // Fire advances one face at a time. The same six neighbors can light a fuse.
@@ -74,9 +74,40 @@ export function makeFire (world, charges, sound, liquids) {
 
   function blast ([x, y, z], radius, now) {
     if (!world.flammable) return
-    crater(x,y,z,radius,true,(a,b,c,rim) => {
-      if (rim) ignite(a,b,c,now)
-      else remove(a,b,c)
+    for (const [id,{p}] of flames) {
+      const dx=p[0]-x, dy=p[1]-y, dz=p[2]-z
+      if (dx*dx+dy*dy+dz*dz<=radius*radius) flames.delete(id)
+    }
+    // A row shares a Y bit and contiguous fuel words up to the next column.
+    // Only wood, snow and ice on the shell need the full ignition checks.
+    const columns=world.columns
+    const snow=blocks.snow.index+1, ice=blocks.ice.index+1
+    craterRows(x,y,z,radius,true,(lo,hi,b,c,left,right)=>{
+      if (!columns) {
+        for (let a=lo;a<=hi;a++) {
+          if (a<left || a>right) ignite(a,b,c,now)
+          else world.clearFuel?.(a,b,c)
+        }
+        return
+      }
+      const first=index(0,b,c), mask=bit(first)
+      while (lo<=hi) {
+        const end=Math.min(lo|15,hi)
+        const col=columns.get((lo>>4)+','+(c>>4))
+        if (col) {
+          const start=lo&~15
+          const base=word(first)-start
+          const {fuel,kinds}=col
+          for (let a=lo;a<=end;a++) {
+            if (a>=left && a<=right) fuel[base+a]&=~mask
+            else {
+              const k=kinds[first+a-start]
+              if ((fuel[base+a]&mask) || k===snow || k===ice) ignite(a,b,c,now)
+            }
+          }
+        }
+        lo=end+1
+      }
     })
   }
 

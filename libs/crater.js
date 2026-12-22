@@ -1,5 +1,5 @@
 import { blocks } from './blocks.js'
-import { floorY, ceiling } from './height.js'
+import { floorY, ceiling, index } from './height.js'
 
 export const blastRadius = 4
 
@@ -14,15 +14,44 @@ const cracked = new Map([
 ])
 export const soften = kind => cracked.get(kind)
 
-// Both the worker and the save journal use the same sphere and rim.
-export function crater (x,y,z,r,impact,visit) {
+export const maxFragments = 640
+
+// Inclusive horizontal spans. The shell is outside [left,right]. When a
+// row is all shell, left = right+1 so the two halves meet at the center.
+export function craterRows (x,y,z,r,impact,visit,back=-Infinity,front=Infinity) {
   const reach = impact ? r+1 : r
-  for (let dz=-reach;dz<=reach;dz++) {
+  for (let dz=Math.max(-reach,back-z);dz<=Math.min(reach,front-z);dz++) {
     for (let dy=Math.max(-reach,floorY+1-y);dy<=Math.min(reach,ceiling-1-y);dy++) {
       const d = dy*dy + dz*dz
       if (d>reach*reach) continue
       const width = Math.floor(Math.sqrt(reach*reach-d))
-      for (let dx=-width;dx<=width;dx++) visit(x+dx,y+dy,z+dz,d+dx*dx>r*r)
+      const inner = !impact ? width : d>r*r ? -1 : Math.floor(Math.sqrt(r*r-d))
+      visit(x-width,x+width,y+dy,z+dz,x-Math.max(0,inner),x+inner)
     }
   }
+}
+
+export function crater (x,y,z,r,impact,visit) {
+  craterRows(x,y,z,r,impact,(lo,hi,b,c,left,right)=>{
+    for (let a=lo;a<=hi;a++) visit(a,b,c,a<left || a>right)
+  })
+}
+
+// A saved impact is applied only when its column is generated. This never
+// causes live effects, item drops or the creation of neighboring columns.
+export function restoreImpact (data,cx,cz,[x,y,z,r]) {
+  const start=cx*16
+  craterRows(x,y,z,r,true,(lo,hi,b,c,left,right)=>{
+    lo=Math.max(start,lo)
+    hi=Math.min(start+15,hi)
+    if (lo>hi) return
+    const base=index(start,b,c)-start
+    const end=Math.min(hi,right)
+    if (Math.max(lo,left)<=end) data.fill(0,base+Math.max(lo,left),base+end+1)
+    for (let a=lo;a<=hi;a++) {
+      if (a>=left && a<=right) { a=right; continue }
+      const kind=soften((data[base+a]>>5)-1)
+      if (kind!==undefined) data[base+a]=((kind+1)<<5)|24
+    }
+  },cz*16,cz*16+15)
 }

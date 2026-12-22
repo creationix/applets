@@ -1,5 +1,5 @@
 import { floorY, ceiling, editable, word, bit, maskSize } from './height.js'
-import { crater, soften } from './crater.js'
+import { crater, soften, restoreImpact, maxFragments } from './crater.js'
 import { blocks } from './blocks.js'
 import terrain, { index } from './chunk-data.js'
 
@@ -13,6 +13,26 @@ const key = (x, z) => x + ',' + z
 
 export function createWorld (seed, mesh, changes = new Map()) {
   const generate = terrain(seed)
+  // Each column keeps sparse slot maps interleaved with impact records.
+  // Both live and restored columns use this history after eviction.
+  const history = Array.isArray(changes) ? new Map() : changes
+  function append (id,op) {
+    if (!history.has(id)) history.set(id,[])
+    history.get(id).push(op)
+  }
+  if (Array.isArray(changes)) {
+    for (const {impact,columns} of changes) {
+      if (impact) {
+        const [x,,z,r]=impact
+        for (let i=(x-r-1)>>4;i<=(x+r+1)>>4;i++) {
+          for (let j=(z-r-1)>>4;j<=(z+r+1)>>4;j++) append(key(i,j),impact)
+        }
+      }
+      for (const [id,slots] of columns) append(id,slots)
+    }
+  } else {
+    for (const [id,slots] of history) if (slots instanceof Map) history.set(id,[slots])
+  }
   const columns = new Map()
   const dirty = new Set()
   let cx, cz, queue, radius
@@ -24,9 +44,13 @@ export function createWorld (seed, mesh, changes = new Map()) {
       const pond = []
       const flowers = []
       const lava = []
-      entry = { x, z, data: generate(x, z, pond, flowers, lava), flowers, pond, lava, drawn: false }
-      const saved = changes.get(id)
-      if (saved) for (const [slot, value] of saved) entry.data[slot] = value
+      entry = { id, x, z, data: generate(x, z, pond, flowers, lava), flowers, pond, lava, drawn: false }
+      if (history.has(id)) for (const op of history.get(id)) {
+        if (Array.isArray(op)) restoreImpact(entry.data,x,z,op)
+        else for (const [slot,value] of op) entry.data[slot]=value
+      }
+      const ops=history.get(id)
+      entry.last=ops?.[ops.length-1]
       columns.set(id, entry)
     }
     return entry
@@ -56,42 +80,74 @@ export function createWorld (seed, mesh, changes = new Map()) {
     queue.sort((a, b) => b.d - a.d)
   }
 
-  function change (x, y, z, block) {
-    const owner = column(x >> 4, z >> 4)
-    const slot = index(x, y, z)
+  function change (owner, x, z, slot, block, impact) {
     owner.data[slot] = block
-    const id = key(owner.x, owner.z)
-    if (!changes.has(id)) changes.set(id, new Map())
-    changes.get(id).set(slot, block)
+    // All changes from this sphere share one entry per affected column.
+    // Keep subsequent mining and placements in a new sparse patch.
+    if (impact) {
+      if (owner.last!==impact) {
+        owner.last=impact
+        append(owner.id,impact)
+      }
+    } else {
+      if (!(owner.last instanceof Map)) {
+        owner.last=new Map()
+        append(owner.id,owner.last)
+      }
+      owner.last.set(slot,block)
+    }
+    if (owner.drawn) dirty.add(owner)
+    if ((x&15)!==0 && (x&15)!==15 && (z&15)!==0 && (z&15)!==15) return
     // A corner edit also affects diagonal neighbors' ambient occlusion.
     for (let i = (x - 1) >> 4; i <= (x + 1) >> 4; i++) {
       for (let j = (z - 1) >> 4; j <= (z + 1) >> 4; j++) {
+        if (i===owner.x && j===owner.z) continue
         const c = columns.get(key(i, j))
         if (c?.drawn) dirty.add(c)
       }
     }
   }
 
+  // One reservoir per worker request, shared across visible columns.
+  // Salvage rolls and block removal still run for every destroyed block.
+  const sample=[]
+  let seen=0
+  function fragment (owner,slot,kind,dx,dy,dz,r) {
+    const n=seen++
+    const i=n<maxFragments ? n : Math.floor(Math.random()*(n+1))
+    if (i>=maxFragments) return
+    const j=i*7
+    sample[j]=owner
+    sample[j+1]=slot
+    sample[j+2]=kind
+    sample[j+3]=dx
+    sample[j+4]=dy
+    sample[j+5]=dz
+    sample[j+6]=r
+  }
+
   // Edits carry an optional fifth field for placement, including block kind zero.
   function editWorld ([x, y, z, radius, kind, rotation = 24], salvage) {
     if (typeof kind === 'number') {
-      if (editable(y) && !column(x >> 4, z >> 4).data[index(x, y, z)]) {
-        change(x, y, z, ((kind + 1) << 5) | rotation)
-      }
+      if (!editable(y)) return
+      const owner=column(x>>4,z>>4), slot=index(x,y,z)
+      if (!owner.data[slot]) change(owner,x,z,slot,((kind+1)<<5)|rotation)
       return
     }
     // Only live blasts roll salvage. Count actual removals before
     // erasing them, including distant columns and overlapping blasts.
     const piles = salvage && radius>0 ? new Map() : null
-    crater(x,y,z,radius,kind==='impact',(a,b,c,rim) => {
-      const owner = column(a >> 4, c >> 4)
+    const impact=kind==='impact' ? [x,y,z,radius,kind] : null
+    let owner
+    crater(x,y,z,radius,!!impact,(a,b,c,rim) => {
+      if (!owner || owner.x!==(a>>4) || owner.z!==(c>>4)) owner=column(a>>4,c>>4)
       const slot = index(a,b,c)
       const block = owner.data[slot]
       if (!block) return
       const material = (block >> 5) - 1
       if (rim) {
         const next = soften(material)
-        if (next !== undefined) change(a,b,c,((next+1)<<5)|24)
+        if (next !== undefined) change(owner,a,c,slot,((next+1)<<5)|24,impact)
         return
       }
       if (piles && Math.random()<1/3) {
@@ -99,11 +155,8 @@ export function createWorld (seed, mesh, changes = new Map()) {
         if (pile) pile.count++
         else piles.set(material,{kind:material,p:[a,b,c],count:1})
       }
-      if (radius && owner.drawn) {
-        owner.fragments ??= []
-        owner.fragments.push(slot,material,a-x,b-y,c-z,radius)
-      }
-      change(a,b,c,0)
+      if (radius && owner.drawn) fragment(owner,slot,material,a-x,b-y,c-z,radius)
+      change(owner,a,c,slot,0,impact)
     })
     if (piles) for (const pile of piles.values()) {
       const [a,,c] = pile.p
@@ -142,6 +195,11 @@ export function createWorld (seed, mesh, changes = new Map()) {
       center(x,z)
     }
     if (edits) for (const edit of edits) editWorld(edit,salvage)
+    for (let i=0;i<sample.length;i+=7) {
+      const dest=sample[i].fragments ??= []
+      if (dest.length<maxFragments*6) dest.push(sample[i+1],sample[i+2],sample[i+3],sample[i+4],sample[i+5],sample[i+6])
+    }
+    sample.length=seen=0
     const job = queue[queue.length - 1]
     let c
     if (dirty.size && (!job || job.d > 4)) {

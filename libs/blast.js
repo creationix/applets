@@ -1,5 +1,5 @@
 import { aim } from './ray.js'
-import { blastRadius } from './crater.js'
+import { blastRadius, maxFragments } from './crater.js'
 import { salvage } from './salvage.js'
 import { editable, slotY, floorY } from './height.js'
 import { powderStores } from './powder.js'
@@ -81,7 +81,7 @@ function advance (charge, now) {
   }
 }
 
-export const maxFragments = 640
+export { maxFragments }
 export const maxCharges = 320
 
 export function makeBlast (world, sound = () => {}) {
@@ -149,7 +149,7 @@ export function makeBlast (world, sound = () => {}) {
   // Launch intact blocks, then split them on the way down. These are
   // visual only and never participate in collision checks or light TNT.
   function scatter (cx, cz, removed) {
-    for (let i = 0; i < removed.length; i += 6) {
+    for (let i = Math.max(0,removed.length-maxFragments*6); i < removed.length; i += 6) {
       const slot = removed[i]
       const dx = removed[i + 2], dy = removed[i + 3], dz = removed[i + 4]
       const force = 1 - Math.hypot(dx, dy, dz) / removed[i+5]
