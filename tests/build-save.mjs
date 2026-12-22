@@ -1,7 +1,7 @@
 import { createWorld } from '../libs/world.js'
 import { makeBlast } from '../libs/blast.js'
 import assert from 'node:assert/strict'
-import { buildSave, appendBuild } from '../libs/build-save.js'
+import { buildSave, appendBuild, buildPrefix } from '../libs/build-save.js'
 import { makeLiquids } from '../libs/liquids.js'
 import { blocks } from '../libs/blocks.js'
 import { index } from '../libs/chunk-data.js'
@@ -18,6 +18,14 @@ function load (seed='craft', shared=false) {
   const save = buildSave(storage, seed, shared, world, liquids)
   return {world, liquids, save}
 }
+// Missing epochs are legacy edits before the first impact. An explicit
+// epoch must identify an existing stage, even for a liquid-only slot.
+const corrupt=buildPrefix('corrupt',false)+'0,0'
+for (const epoch of [-1,1,0.5,'0',null,'length']) {
+  data.set(corrupt,JSON.stringify({0:['',24,null,epoch]}))
+  assert.throws(()=>load('corrupt'),/^Error: Invalid epoch$/)
+}
+data.delete(corrupt)
 const a = load()
 a.world.edits.push([0,8,0,2],[-1,-28,-1,0,blocks.gabbro.index])
 a.save.flush()

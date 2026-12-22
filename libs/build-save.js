@@ -58,6 +58,7 @@ export function buildSave (storage, seed, shared, world, liquids) {
         const slot = Number(k)
         if (!Number.isInteger(slot) || slot < 0 || slot >= layers*256 || !editable(slotY(slot))) throw Error('Invalid slot')
         const [block,rotation,source,epoch=0] = value
+        if (!Number.isSafeInteger(epoch) || epoch<0 || epoch>=stages.length) throw Error('Invalid epoch')
         const kind = blockNames.indexOf(block)
         if (block && (kind < 0 || !Number.isInteger(rotation) || rotation < 0 || rotation > 24)) throw Error('Unknown block')
         if (block !== null) {
