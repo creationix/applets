@@ -219,8 +219,9 @@ save that character in that world. The host's builds stay on the host device.
 Loose drops, lit or placed TNT, world flames and creatures are temporary.
 
 Scroll the mouse wheel to cycle through all nine hotbar items.
-Keys 1–8 select configurable slots. Key 9 selects Fire. In Survival these start empty. Open
-your pack with E and assign collected materials to the active slot.
+Keys 1–8 select configurable slots. Key 9 selects Fire. In Survival,
+collected blocks and TNT stack in place or fill the first empty slot.
+If the bar is full, open your pack with E to swap an item into the active slot.
 Tap a selected slot again or press E to choose a tool or block. Each slot remembers its choice. Right-click or tap a face to add a block there. The outline shows
 where it will go. The bottom rests against the clicked face, so clicking
 a wall mounts a barrel sideways. Furnaces and benches turn toward the camera

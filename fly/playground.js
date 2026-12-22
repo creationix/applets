@@ -134,7 +134,6 @@ export function controls (canvas, scene, drag) {
   }
   palette.appendChild(empty)
   const selected = () => materials[slots[active].material]
-  let touchHint
   let tool = 'build'
   let pointer, tap, reset = false, padMode = false
   let x = 0, y = 0
@@ -148,12 +147,6 @@ export function controls (canvas, scene, drag) {
     fire.setAttribute('aria-pressed', String(tool === 'fire'))
     const focused = document.activeElement
     if (quickbar.includes(focused) && focused.getAttribute('aria-pressed') === 'false') focused.blur()
-    touchHint = {
-      build: (selected()?.name || 'Choose an item') + (selected()?.liquid
-        ? ' · Tap to pour'
-        : ' · Tap a face to place · Tap slot again to swap'),
-      fire: 'Light wood or TNT · Other blocks burn for 1 second'
-    }[name]
     updateHint()
   }
   const quickbar = [...slots.map(slot => slot.button), fire]
@@ -242,7 +235,7 @@ export function controls (canvas, scene, drag) {
     repeatAt = Infinity
   }
   function updateHint () {
-    if (gear.survival && tool==='build' && !selected()) {
+    if (tool==='build' && !selected()) {
       hint.textContent = 'Empty slot · Open your pack to choose an item'
     } else if (tool === 'build' && selected()?.name === 'Grass') {
       hint.textContent = 'Grass · Nearby animals will follow you'
@@ -253,7 +246,10 @@ export function controls (canvas, scene, drag) {
           : 'Click to capture mouse · E inventory · Esc pause'
     } else if (padMode) {
       hint.textContent = tool === 'build' ? selected()?.name : tool
-    } else hint.textContent = touchHint
+    } else if (tool==='fire') hint.textContent = 'Light wood or TNT · Other blocks burn for 1 second'
+    else hint.textContent = selected().name + (selected().liquid
+      ? ' · Tap to pour'
+      : ' · Tap a face to place · Tap slot again to swap')
   }
   function openPause (confirming = false) {
     showPalette(false)
@@ -367,6 +363,15 @@ export function controls (canvas, scene, drag) {
     }
   }
   refreshSlots()
+  gear.onCollect = name => {
+    const index = materials.findIndex(m => m.name===name && (m.kind!==undefined || name==='TNT'))
+    if (index<0) return
+    // A stack may have run out earlier in this frame.
+    refreshSlots()
+    if (slots.some(slot => slot.material===index)) return
+    const emptySlot = slots.find(slot => slot.material===undefined)
+    if (emptySlot) assign(emptySlot,index)
+  }
   selectItem(quickbar[saved?.item] ? saved.item : 0)
   read.selection = () => ({
     item:tool==='build' ? active : slots.length,

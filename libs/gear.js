@@ -93,7 +93,10 @@ export function makeGear (stats, sound) {
   function count (name) { return inventory.get(name) || 0 }
   function collect (name,now,amount=1) {
     inventory.set(name,count(name)+amount)
-    if (gear.survival) recount()
+    if (gear.survival) {
+      recount()
+      gear.onCollect?.(name)
+    }
     gear.quest?.event('collect')
     notice('+'+amount+' '+name+'  ·  '+count(name)+' total',now)
     save()
