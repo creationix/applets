@@ -1,4 +1,5 @@
 import { floorY, ceiling, editable, index, bit, word } from './height.js'
+import { openFloor } from './crater.js'
 import { blocks as kindsByName } from './blocks.js'
 import { makeFlowers } from './flowers.js'
 import { makeShadows } from './shadows.js'
@@ -137,7 +138,19 @@ export default async function makeWorld (gl, seed) {
   const offset = new Float32Array(3)
   const light1Pos = new Float32Array(3)
   const light2Pos = new Float32Array(3)
-  let cx, cz, pending, busy = false, more = true
+  let cx, cz, busy = false, more = true
+  const uploads = []
+  let prediction, expires=0
+  function predict (impact) {
+    prediction=impact
+    expires=performance.now()+1500
+  }
+  function confirmImpact (edit) {
+    const cx=edit[0]>>4, cz=edit[2]>>4
+    for (let i=cx-1;i<=cx+1;i++) for (let j=cz-1;j<=cz+1;j++) {
+      openFloor(columns.get(i+','+j),edit)
+    }
+  }
   let reset = false
   const edits = []
   // Replication cannot wait for a free mesh worker. Remember the sent
@@ -150,10 +163,11 @@ export default async function makeWorld (gl, seed) {
   }
 
   worker.onmessage = ({ data }) => {
-    pending = data.result
-    more = !!pending?.more
-    if (!reset && data.salvage?.length) api.salvage(data.salvage)
-    busy = false
+    busy = data.streaming
+    if (reset) return
+    if (data.result) uploads.push(data.result)
+    more = !!data.result?.more
+    if (data.salvage?.length) api.salvage(data.salvage)
   }
 
   function release (column) {
@@ -169,19 +183,22 @@ export default async function makeWorld (gl, seed) {
     if (c.pond?.length) api.waterVersion++
   }
 
-  // One request in flight and at most one column uploaded per frame, even in VR.
+  // Keep a single batch in flight. Newly queued edits remain available to
+  // patch stale collision masks until the entire batch has been consumed.
   function update (eye, scatter, columnReady, columnGone) {
     const nextRadius = range(performance.now())
-    if (busy) return publish()
     if (reset) {
+      if (busy) return
       for (const column of columns.values()) release(column)
       columns.clear()
       api.waterVersion++
       fields.refresh()
-      pending = null
+      uploads.length = 0
       more = true
     }
-    if (pending) {
+    const deadline = performance.now()+2
+    while (uploads.length) {
+      const pending = uploads.shift()
       const { x, z, meshes, occupancy, kinds, fuel } = pending
       const id = x + ',' + z
       if (columns.has(id)) release(columns.get(id))
@@ -193,7 +210,9 @@ export default async function makeWorld (gl, seed) {
         return { buffer, count: vertices.length / 4 }
       })
       // A worker reply may predate placements queued during its mesh job.
-      for (const [bx, by, bz, radius, kind, rotation] of edits) {
+      for (const edit of edits) {
+        const [bx, by, bz, radius, kind, rotation] = edit
+        if (kind==='impact' && api.remote && radius>=16) openFloor(pending,edit)
         const slot = index(bx,by,bz)
         if (radius === 0 && kind == null && (bx >> 4) === x && (bz >> 4) === z) {
           kinds[slot] = 0
@@ -217,8 +236,9 @@ export default async function makeWorld (gl, seed) {
       } else if (Math.hypot(x-cx,z-cz)<=6) activate(column,true,columnReady,columnGone)
       else if (column.pond?.length) api.waterVersion++
       if (pending.fragments) scatter(x, z, pending.fragments)
-      pending = null
+      if (performance.now()>=deadline) break
     }
+    if (busy || uploads.length) return publish()
     const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
     if (x !== cx || z !== cz || radius !== nextRadius) {
       radius = nextRadius
@@ -236,10 +256,15 @@ export default async function makeWorld (gl, seed) {
         }
       }
     }
-    if (!more && !edits.length) return
+    if (expires && (performance.now()>=expires || edits.some(e=>e[3]))) {
+      prediction=null
+      expires=0
+    }
+    if (!more && !edits.length && prediction===undefined) return
     busy = true
     publish()
-    worker.postMessage({ radius, seed, eye, edits, reset, saved: api.saved, salvage: !api.remote && !!edits.length })
+    worker.postMessage({ radius, seed, eye, edits, reset, prediction, saved: api.saved, salvage: !api.remote && !!edits.length })
+    prediction=undefined
     api.saved = undefined
     api.save?.sent()
     edits.length = published = 0
@@ -347,8 +372,10 @@ export default async function makeWorld (gl, seed) {
   function rebuild () {
     api.saved = undefined
     reset = true
+    prediction=undefined
+    expires=0
     edits.length = published = 0
   }
-  const api = { seed, cast:shadows && cast, get horizon () { return radius*16-12 }, waterVersion:0, draw, update, dispose, solid, columns, edits, publish, rebuild, loaded, blocks, flammable, clearFuel, place, melt, kindAt }
+  const api = { seed, cast:shadows && cast, get horizon () { return radius*16-12 }, waterVersion:0, draw, update, dispose, solid, columns, edits, publish, predict, confirmImpact, rebuild, loaded, blocks, flammable, clearFuel, place, melt, kindAt }
   return api
 }

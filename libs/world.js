@@ -183,13 +183,34 @@ export function createWorld (seed, mesh, changes = new Map()) {
     }
   }
 
+  // Preview only the nine nearest meshes. The worker keeps the original
+  // voxels for collision, drops, edits and save history until the host replies.
+  const preview = new Map()
+  function previewImpact (impact) {
+    for (const c of preview.keys()) if (c.drawn && columns.get(c.id)===c) dirty.add(c)
+    preview.clear()
+    if (!impact) return
+    const [x,,z]=impact
+    for (const c of columns.values()) {
+      const span=Math.max(Math.abs(c.x-(x>>4)),Math.abs(c.z-(z>>4)))
+      if (span>2) continue
+      const copy=c.data.slice()
+      restoreImpact(copy,c.x,c.z,impact)
+      preview.set(c,copy)
+      if (span<=1 && c.drawn) dirty.add(c)
+    }
+  }
+  function meshData (x,z) {
+    const c=column(x,z)
+    return preview.get(c) || c.data
+  }
   function build (c, base) {
     return mesh(input => {
       for (let z = -1; z <= 16; z++) {
         const j = c.z + (z >> 4)
-        const left = column(c.x - 1, j).data
-        const mid = column(c.x, j).data
-        const right = column(c.x + 1, j).data
+        const left = meshData(c.x - 1, j)
+        const mid = meshData(c.x, j)
+        const right = meshData(c.x + 1, j)
         for (let y = base - 1; y <= base + 16; y++) {
           const offset = ((z + 1) * 18 + y - base + 1) * 18
           if (y < floorY || y >= ceiling) {
@@ -205,13 +226,15 @@ export function createWorld (seed, mesh, changes = new Map()) {
     })
   }
 
-  return function next (eye, edits, range = 5, salvage) {
+  return function next (eye, edits, range = 5, salvage, prediction) {
     const x = Math.floor(eye[0] / 16), z = Math.floor(eye[2] / 16)
     if (x !== cx || z !== cz || range !== radius) {
       radius = range
       center(x,z)
     }
+    if (preview.size && (edits?.length || prediction!==undefined)) previewImpact(null)
     if (edits) for (const edit of edits) editWorld(edit,salvage)
+    if (prediction) previewImpact(prediction)
     for (let i=0;i<sample.length;i+=7) {
       const dest=sample[i].fragments ??= []
       if (dest.length<maxFragments*6) dest.push(sample[i+1],sample[i+2],sample[i+3],sample[i+4],sample[i+5],sample[i+6])
@@ -235,12 +258,16 @@ export function createWorld (seed, mesh, changes = new Map()) {
       queue.pop()
       c = column(job.x, job.z)
     } else return null
+    // Let the worker stream consecutive remeshes without accelerating
+    // ordinary terrain generation or delaying nearby unloaded columns.
+    const remesh = c.drawn && dirty.size>0 && (!job || job.d>4)
     const pond = !c.drawn ? c.pond : undefined
     const lava = !c.drawn ? c.lava : undefined
+    const visibleData = preview.get(c) || c.data
     const flowers = []
     for (let i=0; i<c.flowers.length; i+=2) {
       const slot = c.flowers[i]
-      if (c.data[slot] >> 5 === blocks.grass.index+1 && !c.data[slot+256]) {
+      if (visibleData[slot] >> 5 === blocks.grass.index+1 && !visibleData[slot+256]) {
         flowers.push(slot,c.flowers[i+1])
       }
     }
@@ -252,7 +279,7 @@ export function createWorld (seed, mesh, changes = new Map()) {
     let slices = 0, treasures, stairs
     for (let i = 0; i < c.data.length; i++) {
       if (!c.data[i]) continue
-      slices |= 1 << (i >> 12)
+      if (visibleData[i]) slices |= 1 << (i >> 12)
       occupancy[word(i)] |= bit(i)
       kinds[i] = c.data[i] >> 5
       if (kinds[i]===blocks.stair.index+1) (stairs ??= new Map()).set(i,8+(c.data[i]&3))
@@ -266,6 +293,6 @@ export function createWorld (seed, mesh, changes = new Map()) {
     }
     const fragments = c.fragments
     c.fragments = null
-    return { x: c.x, z: c.z, pond, lava, flowers, treasures, stairs, occupancy, kinds, fuel, fragments, meshes, more: !!(dirty.size || queue.length) }
+    return { x: c.x, z: c.z, pond, lava, flowers, treasures, stairs, occupancy, kinds, fuel, fragments, meshes, remesh, more: !!(dirty.size || queue.length) }
   }
 }

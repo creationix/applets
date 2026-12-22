@@ -239,7 +239,10 @@ export async function connect (code, seed, observer, shared = true) {
       room.send(host, { op, p, a, b })
       // The local fall already dealt damage. Play feedback on contact,
       // but wait for the host's ordered edit to cut the actual terrain.
-      if (op==='impact') game.detonate(p,game.now,a,false)
+      if (op==='impact') {
+        if (a>=16) world.predict([...p,a,'impact'])
+        game.detonate(p,game.now,a,false)
+      }
       return
     }
     if (!(op==='impact' && a===1 ? impactCell : cell)(p)) return
@@ -361,6 +364,7 @@ export async function connect (code, seed, observer, shared = true) {
           world.edits.push(e)
           if (!observer && e.length===4 && e[3]===0) game.confirmMine(e)
           if (e[3]) {
+            if (synced && e[4]==='impact' && e[5]===room.id && e[3]>=16) world.confirmImpact(e)
             game.liquids.blast(e,e[3])
             if (synced && observer) game.burst(e.slice(0,3),game.now,true)
             else if (synced && e[5]!==room.id) game.detonate(e.slice(0,3),game.now,e[3])

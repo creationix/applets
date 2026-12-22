@@ -210,7 +210,9 @@ export function makeLiquids (world) {
         if (!world.solid(x, y, z)) pour(x, y, z, type)
       }
     }
-    if (!cells.size) return
+    // Guests receive flow changes from the host. Don't enqueue thousands
+    // of local flow checks for each column of a freshly opened crater.
+    if (world.remote || !cells.size) return
     for (const cell of cells.values()) {
       const { x, y, z } = cell
       if (x < cx*16-1 || x > cx*16+16 || z < cz*16-1 || z > cz*16+16) continue

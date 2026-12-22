@@ -86,6 +86,12 @@ or less or fewer than six logical cores keep five. Add `&view=5` through
 `&view=12` to override. GPU buffers retire one column beyond the view
 radius and voxels two columns beyond it. Fluid simulation stays local.
 
+After a large impact the worker streams damaged columns nearest first.
+Each batch stops at 16 columns or after reaching 4 MiB. The renderer checks
+a two-millisecond upload budget between columns. Guests preview nearby
+terrain on landing. Collision changes when the host confirms the impact,
+and the preview expires after 1.5 seconds without confirmation.
+
 Nearby terrain receives sunlight shadows from solid scenery, players and
 mobs. One depth map serves both XR eyes. Low uses 512² at up to 9 Hz and
 high uses 1024² at up to 20 Hz. The extra draw pass stops at night.

@@ -1,5 +1,5 @@
 import { blocks } from './blocks.js'
-import { floorY, ceiling, index } from './height.js'
+import { floorY, ceiling, index, word, bit } from './height.js'
 
 export const blastRadius = 4
 
@@ -35,6 +35,23 @@ export function crater (x,y,z,r,impact,visit) {
   craterRows(x,y,z,r,impact,(lo,hi,b,c,left,right)=>{
     for (let a=lo;a<=hi;a++) visit(a,b,c,a<left || a>right)
   })
+}
+
+// Clear the support under the jumper on confirmation, before the
+// replacement mesh arrives. Only the local nine columns need this.
+export function openFloor (column,[x,y,z,r]) {
+  if (!column || Math.abs(column.x-(x>>4))>1 || Math.abs(column.z-(z>>4))>1) return
+  const start=column.x*16, back=column.z*16
+  craterRows(x,y,z,r,false,(lo,hi,b,c)=>{
+    lo=Math.max(lo,start)
+    hi=Math.min(hi,start+15)
+    if (lo>hi) return
+    const first=index(lo,b,c)
+    const base=word(first)
+    const mask=~bit(first)
+    column.kinds.fill(0,first,first+hi-lo+1)
+    for (let i=base;i<=base+hi-lo;i++) column.occupancy[i]&=mask
+  },back,back+15)
 }
 
 // A saved impact is applied only when its column is generated. This never
