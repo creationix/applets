@@ -37,5 +37,5 @@ Zoom: `/fly/` and `/xr/` behave like a native app and never zoom. The landing pa
 
 This app has no saved player data yet. Keep that model until there is a reason to add SQL.
 
-Chunk meshing runs in Encantis. Edit `libs/mesh.ents`, then `encantis wasm --release -o libs/mesh.wasm libs/mesh.ents` and commit the wasm: Revision has no build step. `libs/gen-chunk-mesh.js` is the JS fallback and the reference for packed vertices.
+Chunk meshing runs in Encantis. Edit `libs/mesh.ents`, then run `sh dev/mesh.sh` and commit the wasm: Revision has no build step. The script pins the Encantis version and refuses another. `libs/gen-chunk-mesh.js` is the JS fallback and the reference for packed vertices.
 

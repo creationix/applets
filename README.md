@@ -4,7 +4,7 @@ Craft is a voxel sandbox and adventure game for browsers and WebXR.
 
 **Returning to development?** Start with the [handoff and prioritized tasks](dev/README.md) in the repository. It includes the two-browser high-drop test.
 
-Chunk meshing is compiled from Encantis (`libs/mesh.ents`) to `libs/mesh.wasm`.
+Chunk meshing is compiled from Encantis (`libs/mesh.ents`) to `libs/mesh.wasm`. Rebuild it with `sh dev/mesh.sh`, which pins the Encantis version (0.9.0).
 
 Revision serves `master` from the `revision` remote at https://craft.revision.site/.
 
