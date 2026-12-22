@@ -100,12 +100,23 @@ export function settlementLife (game,world,gen) {
     update()
   }
   reset()
+  const localFavor=t=>favor(t,towns.length,beds)
   function view () {
     const town=towns[selected] || towns[0]
-    return {town,towns,hour,near:range(town,feet)<36,trust:reputation(town,identity()),job:request(town),favor:favor(town,towns.length,beds)}
+    return {town,towns,hour,near:range(town,feet)<36,trust:reputation(town,identity()),job:request(town),favor:localFavor(town)}
   }
   const story=()=>bellScene(towns[0],game.quest,towns.length)
   const chat=conversation(game,view)
+  function locate (who,t=towns[0]) {
+    const name=villagers[who][0]
+    const resident=game.mobs.animals.find(m=>m.home===t.name+'/'+who && !m.dead)
+    if (resident) {
+      const [x,,z]=resident.p
+      return 'Look for '+name+' near X '+Math.floor(x)+', Z '+Math.floor(z)+'.'
+    }
+    if (!who && t===towns[0]) return 'Bran is at the market in Hearthvale, X 13, Z 15.'
+    return 'Look for '+name+' by day in '+t.name+', near X '+t.x+', Z '+t.z+'.'
+  }
   function work (m) {
     const {town:t,resident:i}=m
     if (hour<12 && t.risk<6 && t===towns[0]) {
@@ -246,7 +257,7 @@ export function settlementLife (game,world,gen) {
     if (!Number.isInteger(id) || !t || range(t,p)>=36 || !Number.isInteger(n)) return 'Visit the town first'
     let result,reward=0
     if (op==='favor') {
-      const f=favor(t,towns.length,beds)
+      const f=localFavor(t)
       if (f.code!==n || (f.active && !f.ready)) return 'Check the favor in Town'
       if (f.ready) {
         t.completed++
@@ -299,7 +310,7 @@ export function settlementLife (game,world,gen) {
   }
   function complete (reply) {
     if (!pending || pending.ticket!==reply.ticket) return
-    const {cost,op:pendingAction}=pending
+    const {cost,respond}=pending
     pending=null
     let text=reply.error || reply.result
     if (!reply.error && cost) {
@@ -312,21 +323,24 @@ export function settlementLife (game,world,gen) {
     }
     gear.notice(text,game.now)
     gear.version++
+    if (respond) {
+      respond(!!reply.error,text)
+      return
+    }
     if (guest()) {
-      if (!reply.error && pendingAction==='bell') chat.meet(story().who)
       gear.result=text
       api.onReply?.(text)
     }
     return text
   }
-  function action (op,n) {
+  function action (op,n,respond) {
     const {near:here}=view()
     if (!here) return 'Visit the town first'
     if (pending && performance.now()-pending.at<5000) return 'Waiting for the council'
     if ((op==='bell'||op==='favor') && !gear.survival) return 'Switch to Survival to decide'
     const cost=op==='supply' && supplies[n][1]
     if (cost && (!gear.survival || Object.entries(cost).some(([k,v])=>!(gear.stats[k]>=v)))) return 'Bring '+costText(cost)+' in Survival'
-    pending={op,cost,ticket:++ticket,at:performance.now()}
+    pending={respond,cost,ticket:++ticket,at:performance.now()}
     if (guest()) {
       game.coop.council({id:selected,op,n,ticket})
       return 'Sent to the council'
@@ -345,7 +359,7 @@ export function settlementLife (game,world,gen) {
       ['🌾','Stores',t.grain+' grain · '+t.timber+' timber · '+t.stone+' stone · '+t.tools+' tools','Trust '+trust],
       ['🛡','Night watch','Bandits raid at 9 danger. Patrol to protect trade.',t.risk+'/10 danger']
     ]
-    list.splice(1,0,['✉',f.title,f.goal,(f.ready?'Report to ':f.active?'Helping ':'Ask ')+villagers[f.who][0]])
+    list.splice(1,0,['✉',f.title,f.goal+' '+locate(f.who,t),(f.ready?'Report to ':f.active?'Helping ':'Ask ')+villagers[f.who][0]])
     if (plan) list.push(['🔨','Build '+plan[0],plan[1]+'. Uses town stores.',plan[2]+' timber + '+plan[3]+' stone',()=>action('project',level)])
     else list.push(['✨','Star beacon','Happy towns with spare grain hold festivals.','✓ Lit'])
     policies.forEach((p,i)=>list.push([['🌱','🪚','⚔'][i],p,['Grow grain for new families','Stock stone and timber, forge tools and repair beds','Hold back raids and keep the caravan road open'][i],i===t.policy?'✓ Priority':'Choose',()=>action('policy',i)]))
@@ -354,7 +368,7 @@ export function settlementLife (game,world,gen) {
     for (const text of t.news) list.push(['📜','Village news',text,''])
     return list
   }
-  const api={work,steal,recover,zone,story,tick,rows,view,action,decide,complete,reset,save,disaster,victory,near,chat,price,
+  const api={locate,favor:localFavor,work,steal,recover,zone,story,tick,rows,view,action,decide,complete,reset,save,disaster,victory,near,chat,price,
     bind(data,write) {persist=write;if(data?.towns?.length){towns=data.towns;elapsed=data.elapsed||0}},
     receive(data) {if (Array.isArray(data) && data.length && data.length<=8 && data.every(t=>t && [t.x,t.y,t.z,t.level,t.people].every(Number.isFinite) &&
         typeof t.name==='string' && [t.path,t.news,t.bonds,t.trust,t.memories,t.posts].every(Array.isArray))) {towns=data;gear.version++}},

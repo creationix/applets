@@ -371,20 +371,23 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
         player(id, { ...remote, feet, hands, yaw, eye }, false)
       }
     }
+    const talking=game.town?.chat.current?.actor
     if (!casting) heads.clear()
-    for (const m of game.mobs.animals) {
-      const mix=m.from ? Math.max(0,1-(now-m.arrival)/100) : 0
+    for (const body of game.mobs.animals) {
+      const speaking=talking && body.home===talking.home
+      const m=speaking?talking:body
+      const mix=!speaking && m.from ? Math.max(0,1-(now-m.arrival)/100) : 0
       x = m.p[0] - eyePos[0] + (mix?(m.from[0]-m.p[0])*mix:0)
       y = m.p[1] - eyePos[1] + (mix?(m.from[1]-m.p[1])*mix:0)
       z = m.p[2] - eyePos[2] + (mix?(m.from[2]-m.p[2])*mix:0)
       const npc=villagers[m.resident]
-      if (!casting && npc && !m.dead && x*x+y*y+z*z<225) {
+      if (!casting && !talking && npc && !m.dead && x*x+y*y+z*z<225) {
         heads.set('@'+m.home,{head:[x,y+2.35,z],look:{name:npc[0]+' · '+npc[1]}})
       }
       // Count either eye in XR, never the sun's shadow camera. Beyond
       // 46 blocks the mob shader has already blended completely into haze.
       if (m.departing && !casting && x*x+z*z<48*48 && visible(vp,x-1,y,z-1,2)) m.lastSeen = game.now
-      const angle=m.warning && Number.isFinite(m.goal)?m.goal:m.yaw
+      const angle=speaking?Math.atan2(-x,-z):m.warning && Number.isFinite(m.goal)?m.goal:m.yaw
       c = Math.cos(angle)
       s = Math.sin(angle)
       if (!m.dead && m.burning > game.now) flames(m.height)
@@ -531,7 +534,16 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
           box(Math.sin(a)*6,4+(i+time)%6,Math.cos(a)*6,.36,-.5,.36,i%2?0xff7843:0xffdc4d,a)
         }
       }
-      skyView(game.quest,game.now,anchor,box,wave=>person({type:'villager',petUntil:Infinity},wave))
+      skyView(game.quest,game.now,anchor,box,wave=>{
+        if (talking===game.mobs.merchant) {
+          const angle=Math.atan2(-x,-z)
+          c=Math.cos(angle)
+          s=Math.sin(angle)
+        } else if (!talking && x*x+y*y+z*z<225) {
+          heads.set('@market',{head:[x,y+2.9,z],look:{name:'Bran · Smith'}})
+        }
+        person({type:'villager',resident:0,petUntil:Infinity},wave)
+      })
     }
     if (!casting) {
       if (game.coop) for (const [id,p] of game.coop.players) heads.set(id,p)

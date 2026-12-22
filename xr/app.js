@@ -1,3 +1,4 @@
+import { wristPanel } from './wrist.js'
 import { makeRoomLabel } from '../libs/hud.js'
 import { makeTools } from './tools.js'
 import { makeMovement } from './movement.js'
@@ -41,7 +42,7 @@ if (xrButton) {
 let scene, movement, previousFrame, playTime
 let tools, label, roomText
 if (xrButton) {
-  document.querySelector('main p').textContent += ' Aim with your right hand. Right trigger mines or attacks. Right grip uses the selected item. Left trigger and grip cycle items. X picks a block. Y opens crafting. Hold the right stick down for 1.2 seconds to rebuild.'
+  document.querySelector('main p').textContent += ' Aim with your right hand. Right trigger mines or attacks. Right grip uses the selected item. Left trigger and grip cycle items. X picks a block. Y opens crafting. Press Y then right grip for the Pack. Raise your left hand to see your HUD. Hold the right stick down for 1.2 seconds to rebuild.'
 }
 
 // Called when we've successfully acquired a XRSession. In response we
@@ -128,6 +129,7 @@ function onSessionEnded (event) {
 const V = mat4.create()
 const VP = mat4.create()
 const hud = mat4.create()
+const wrist=wristPanel()
 const panel = mat4.fromScaling(mat4.create(),[2.5,2.5,1])
 panel[14] = -2.5
 const eyePos = new Float32Array(3)
@@ -166,6 +168,7 @@ function onXRFrame (time, frame) {
     const position = movement(time, pose, paused ? [] : session.inputSources)
     vec3.add(eyePos, mat4.getTranslation(eyePos, pose.transform.matrix), position)
     const hands = [null,null]
+    let offHand,otherHand
     vec3.copy(light1Pos, eyePos)
     vec3.copy(light2Pos, eyePos)
     for (const source of session.inputSources) {
@@ -174,6 +177,8 @@ function onXRFrame (time, frame) {
       const pose = frame.getPose(source.gripSpace || source.targetRaySpace, xrRefSpace)
       if (!pose) continue
       const m = pose.transform.matrix
+      if (side===0) offHand=m
+      else otherHand=m
       const hand = movement.point(side ? light2Pos : light1Pos, m)
       hands[side] = [...hand, ...movement.ray(m)]
     }
@@ -188,6 +193,9 @@ function onXRFrame (time, frame) {
       movement = makeMovement(scene.solid, scene.blast)
       return
     }
+    const {gear,mobs}=scene.blast
+    const onHand=!gear.open && !mobs.stats.respawn
+    const anchor=onHand && wrist(head,offHand || otherHand,time)
     if (scene.feedback) scene.feedback.update(playTime, eyePos, null, session.inputSources)
     for (const view of pose.views) {
       const { x, y, width, height } = glLayer.getViewport(view)
@@ -197,12 +205,11 @@ function onXRFrame (time, frame) {
       mat4.rotateY(V, V, -movement.yaw)
       mat4.multiply(VP, view.projectionMatrix, V)
       movement.point(eyePos, view.transform.matrix)
-      // Project one head-relative plane through both eyes, including eye separation.
-      mat4.multiply(hud, view.transform.inverse.matrix, head)
-      mat4.multiply(hud, hud, panel)
+      mat4.multiply(hud, view.transform.inverse.matrix, anchor || head)
+      if (!anchor) mat4.multiply(hud, hud, panel)
       mat4.multiply(hud, view.projectionMatrix, hud)
-      scene.draw(VP, { projection: view.projectionMatrix, hud, eyePos, light1Pos, light2Pos, avatar })
-      label.draw(hud, scene.coop ? scene.coop.label : roomText)
+      scene.draw(VP, { projection: view.projectionMatrix, hideHud:onHand && !anchor, hud, eyePos, light1Pos, light2Pos, avatar })
+      if ((anchor && scene.coop || gear.open) && !gear.town.chat.current) label.draw(hud, scene.coop ? scene.coop.label : roomText,onHand)
     }
   }
   updateWhenIdle()

@@ -64,116 +64,134 @@ const conclusions=[
   ['What can I do?','Share that story','I need to think'],
   ['Help me prepare','Tell the others where I’m going','I’ll stay nearby']
 ]
-const echoes=[
-  'How are the stores now?', 'Any more news?', 'What about the other monsters?',
-  'What else do you remember?', 'Another legend?', 'What should I look for next?'
-]
 const rumors=['The first lanterns are up.','The market has opened.','There is a new face at the well.']
+// A session belongs to one resident. Renderers only display the current
+// line and the answers that belong to it. No menu can change the speaker.
 export function conversation (game,view) {
-  let who=0, topic=-1, line='', turn=0, place, last=-1, tales=0
-  function meet (id) {
-    if (who!==id || place!==view().town.name) {last=-1;tales=0}
-    who=id
-    topic=-1
-    line=''
-    turn=0
-    place=view().town.name
-  }
-  function rows () {
-    const {town:t,trust,job,near,towns,hour,favor:f}=view()
-    if (place!==t.name) meet(0)
+  let session
+  function meet (actor) {
+    const who=actor.resident
+    const {town,towns,near,trust}=view()
+    if (!near || !villagers[who] || !actor.home.startsWith(town.name+'/')) return
     const [name,role,,friend,memory,habit,myth]=villagers[who]
-    const relation=t.bonds[who]||0
-    const tone=trust<0?'Wary':relation>=3?'Friend':trust>=3?'Welcome':'Neighbor'
-    const [item,cost,where,why]=supplies[job]
-    const news=t.memories[who] || t.news[0] || rumors[who%3]
-    const danger=hints[(who+t.day+tales)%hints.length]
-    const open=t.risk>=5?'Raiding parties are near.':'The roads are quiet for now.'
-    const next=towns.find(a=>a!==t)
-    const destination=next ? next.name+' at X '+next.x+', Z '+next.z : 'a distant cottage, at least 80 blocks from here'
-    const lore=game.quest.chapter()===5?'The stars are back. Look for the Cascades.':game.quest.title
-    const work=hour>=18 || hour<6?'I’m on the night watch.':hour<12?'I work close to home until noon.':'I meet the others in the square.'
-    const roots=[
-      ['We could use '+item+'.',t.grain+' grain for '+t.people+' villagers.',projects[t.level]?projects[t.level][0]+' is next.':'The beacon is lit.'].join(' '),
-      news, danger[0], 'Ask '+friend+' about me. '+habit, last===4?villagers[(who+1+tales)%6][6]:myth, work+' Beyond us lies '+destination+'.'
-    ]
-    const follow=[
-      [costText(cost)+'. '+where,why,'Ask '+friend+'. The council posts requests under Town.'],
-      [t.memories[who]?'I remember it. '+news:'I heard it at the well.',friend+' will hear it by supper.',t.damage?'We lost beds. Send the builders timber and tools.':open],
-      [danger[1],danger[2],open+' Watch for the street lanterns.'],
-      [memory,trust<0?'Help us repair the damage first.':relation>=3?'I would lend you my last lantern.':'Keep coming back. I remember who helps us.',myth],
-      [memory,'Sol says the stars left us a trail. '+lore,'Check your story. '+lore],
-      [destination+'.',game.gear.flight?'Fly over the ridge. Double-tap Jump.':'Comet boots turn a spare gem into a flight.',where+' '+why]
-    ]
-    const choose=(label,desc,fn)=>['💬',label,desc,'',fn]
-    const reply=text=>{line=text;return name+' · '+text}
-    if (!near) return [['🧭','Visit '+t.name,'Come within 36 blocks to talk.','X '+t.x+' Z '+t.z]]
-    const choices=[['☀',name+' · '+role,line || (trust<0?'We can make things right.':tone==='Friend'?'There you are! I saved you a seat.':'What brings you to '+t.name+'?'),tone]]
-    if (turn===0 && t===towns[0]) {
-      const scene=game.town.story()
-      const speaker=villagers[scene.who][0]
-      if (scene.who!==who) choices.push(choose('Speak to '+speaker,scene.title,()=>{
-        meet(scene.who)
-        line=scene.line
-        return speaker+' · '+line
-      }))
-      else {
-        if (!line) choices[0][2]=scene.line
-        choices.push(['🔔',scene.title,scene.ready?'Your answer changes the shared story.':scene.goal,scene.answers?scene.ready?'Choose':'Quest':'✓ Ending'])
-        if (scene.ready) scene.answers.forEach((answer,i)=>choices.push(choose(answer,'Decide for the valley',()=>{
-          const result=game.town.action('bell',scene.stage*2+i)
-          if (game.town.story().stage!==scene.stage) meet(game.town.story().who)
-          return result
-        })))
-      }
+    const current=session={actor,name,role,history:[]}
+    let tales=0
+    function say (line,answers=[],note='') {
+      if (session!==current) return
+      Object.assign(current,{line,note,answers:[...answers,['Goodbye',close]]})
+      game.gear.version++
+      api.changed?.()
     }
-    if (turn===0) {
-      if (f.who!==who) {
-        const other=villagers[f.who][0]
-        choices.push(['✉',f.title,(f.ready?'Report to ':f.active?'Helping ':'Ask ')+other+' · '+f.goal,'Favor',()=>{
-          meet(f.who)
-          line=f.ready?'Word travels fast. I hear you kept your promise.':f.line
-          return other+' · '+line
-        }])
-      } else {
-        const label=f.ready?'I kept my promise':f.active?f.title:'I’ll take this on'
-        choices.push(['✉',label,f.active?f.goal:f.line+' '+f.goal,'2 gems',()=>{
-          if (f.active && !f.ready) return reply(f.goal)
-          const result=game.town.action('favor',f.code)
-          line=game.town.view().favor.code===f.code?result:f.ready?'Thank you. People here will remember this.':f.line
-          return result
-        }])
-      }
+    function send (op,n,success) {
+      const result=game.town.action(op,n,(error,text)=>{
+        if (session!==current) return
+        if (error) return menu(text)
+        success(text)
+      })
+      if (result) say(result,[['Ask something else',topics]])
     }
-    if (turn===0) ask.forEach((a,i)=>choices.push(choose(last===i?echoes[i]:a[(who+t.day)%3],'Ask '+name,()=>{
-      topic=i;turn=1;return reply(roots[i])
-    })))
-    if (turn===1) replies[topic].forEach((q,i)=>choices.push(choose(q,'Ask about it',()=>{
-      turn=2;return reply(follow[topic][i])
-    })))
-    if (turn===2) conclusions[topic].forEach((q,i)=>choices.push(choose(q,'Reply to '+name,()=>{
-      turn=0
-      last=topic
-      if (topic===2 || topic===4) tales++
-      const help=['Bring '+costText(cost)+' to Town for the current request.',f.goal,
-        'Choose Patrol in Town. Fight close to the square so our watch can help.',
-        'We need a hand with “'+f.title+'”. Ask '+villagers[f.who][0]+'.',game.town.story().goal,
-        where+' Save enough for the trip.']
-      if (i===0) return reply(help[topic])
-      if (i===1) {
-        game.town.action('tell',who)
-        return reply('I’ll tell '+friend+'. You can speak to them here.')
+    function menu (line,note='',answered) {
+      const {favor:f}=view()
+      const answers=[]
+      if (town===towns[0] && answered!=='bell') {
+        const scene=game.town.story()
+        answers.push(scene.who===who ? ['About the bell…',bell] :
+          ['Where’s '+villagers[scene.who][0]+'?',()=>menu(game.town.locate(scene.who),scene.goal,'bell')])
       }
-      return reply(['We’ll put a sack aside for the little ones.','Thank you. The well has ears.',
-        'Watch the shade at sunrise. They can hide there.','Come back soon.','Listen for the bell.',
-        'Meet us in the square this afternoon.'][topic])
-    })))
-    if (turn) choices.push(choose('Another question','Change the subject',()=>{meet(who);return name}))
-    for (let i=0;i<villagers.length;i++) if (i!==who) {
-      const [other,title]=villagers[i]
-      choices.push(['↪',other,title,'Talk',()=>{meet(i);return other+' · '+title}])
+      if (answered!=='favor') {
+        const request=f.ready?'I kept my promise.':f.active?'Remind me what you need.':'Do you need a hand?'
+        answers.push([f.who===who?request:'Who needs help?',favor])
+      }
+      answers.push(['Can I ask you something?',topics])
+      say(line,answers,note)
     }
-    return choices
+    function bell () {
+      const s=game.town.story()
+      if (s.who!==who) return menu(game.town.locate(s.who))
+      if (!s.ready) return menu(s.line,s.goal,'bell')
+      const answers=s.answers.map((answer,i)=>[answer,()=>send('bell',s.stage*2+i,()=>{
+        const next=game.town.story()
+        if (!next.answers) return menu(next.line,next.goal,'bell')
+        menu('We’ll do that. '+game.town.locate(next.who),next.goal,'bell')
+      })])
+      say(s.line,[...answers,['Let’s talk about something else.',()=>menu(habit)]],
+        game.coop?'Your choice changes the story for everyone.':'')
+    }
+    function favor () {
+      const {favor:f}=view()
+      if (f.who!==who) return menu(game.town.locate(f.who,view().town),f.active?f.goal:f.title,'favor')
+      if (f.active && !f.ready) return menu('I’m counting on you. '+f.goal,f.title,'favor')
+      const accept=()=>send('favor',f.code,()=>{
+        if (f.ready) menu('Thank you. People here will remember this.','Favor complete · +2 gems')
+        else menu('Thank you! '+f.goal,'Added to your journal · '+f.title,'favor')
+      })
+      say(f.ready?'I heard what you did. I saved these two gems for you.':f.line+' '+f.goal,
+        [[f.ready?'Thank you.':'I’ll help.',accept],['Maybe later.',()=>menu('Of course. Take your time.')]],f.title)
+    }
+    function topics () {
+      say('What’s on your mind?',[
+        ['The village',()=>questions(0)],['You and the valley',()=>questions(3)],['Back to our conversation',greet]
+      ])
+    }
+    function questions (start) {
+      const {town:t}=view()
+      say(start?'Ask away.':'What would you like to know?',ask.slice(start,start+3).map((a,i)=>
+        [a[(who+t.day)%3],()=>topic(start+i)]))
+    }
+    function topic (i) {
+      const {town:t,towns,trust,job,hour,favor:f}=view()
+      const [,cost,where,why]=supplies[job]
+      const news=t.memories[who] || t.news[0] || rumors[who%3]
+      const danger=hints[(who+t.day+tales)%hints.length]
+      const open=t.risk>=5?'Raiding parties are near.':'The roads are quiet for now.'
+      const next=towns.find(a=>a!==t)
+      const destination=next ? next.name+' at X '+next.x+', Z '+next.z : 'a distant cottage, at least 80 blocks from here'
+      const work=hour>=18 || hour<6?'I’m on the night watch.':hour<12?'I work close to home until noon.':'I meet the others in the square.'
+      const lore=game.town.story().goal
+      const roots=[
+        why+' Could you bring us '+costText(cost)+'?',news,danger[0],habit,
+        tales?villagers[(who+tales)%6][6]:myth,work+' Beyond us lies '+destination+'.'
+      ]
+      const follow=[
+        [costText(cost)+'. '+where,'We’ll have to wait for supplies. '+why,'Ask '+friend+'. You can deliver supplies in Town.'],
+        [t.memories[who]?'I remember it. '+news:'I heard it at the well.',friend+' will hear it by supper.',t.damage?'We lost beds. Send the builders timber and tools.':open],
+        [danger[1],danger[2],open+' Watch for the street lanterns.'],
+        [memory,trust<0?'Help us repair the damage first.':t.bonds[who]>=3?'I would lend you my last lantern.':'Keep coming back. I remember who helps us.',myth],
+        [memory,'Sol says the stars left us a trail. '+lore,'Here’s our next clue. '+lore],
+        [destination+'.',game.gear.flight?'Fly over the ridge. Double-tap Jump.':'Comet boots turn a spare gem into a flight.',where+' '+why]
+      ]
+      function conclude (j) {
+        if (i===2 || i===4) tales++
+        if (j===1) return send('tell',who,()=>menu('I’ll tell '+friend+' when I see them.'))
+        const help=['Bring '+costText(cost)+' to Town for the current request.',f.goal,
+          'Choose Patrol in Town. Fight close to the square so our watch can help.',
+          'We need a hand with “'+f.title+'”. Ask '+villagers[f.who][0]+'.',lore,where+' Save enough for the trip.']
+        menu(j===0?help[i]:['We’ll put a sack aside for the little ones.','Thank you. The well has ears.',
+          'Watch the shade at sunrise. They can hide there.','Come back soon.','Listen for the bell.',
+          'Meet us in the square this afternoon.'][i])
+      }
+      say(roots[i],replies[i].map((question,j)=>[question,()=>
+        say(follow[i][j],conclusions[i].map((answer,k)=>[answer,()=>conclude(k)]))]))
+    }
+    function greet () {
+      if (town===towns[0] && game.town.story().who===who) return bell()
+      menu(trust<0?'We can make things right.':town.bonds[who]>=3?'There you are! I saved you a seat.':'What brings you to '+town.name+'?')
+    }
+    greet()
+    return current
   }
-  return {rows,meet,get who(){return who}}
+  function choose (i) {
+    const answer=session?.answers[i]
+    if (!answer) return
+    session.history.push([session.line,answer[0]])
+    if (session.history.length>16) session.history.shift()
+    answer[1]()
+  }
+  function close () {
+    session=null
+    game.gear.version++
+    api.changed?.()
+  }
+  const api={meet,choose,close,get current(){return session}}
+  return api
 }

@@ -113,7 +113,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     const col = world.columns.get((x >> 4) + ',' + (z >> 4))
     if (!col?.kinds) return
     const slot = (x & 15) + (z & 15) * 16
-    const y = aquatic ? surface : groundHeight(col.occupancy,slot)
+    const y = surface ?? groundHeight(col.occupancy,slot)
     if (!y || y > ceiling-2 || solid(x, y, z) || solid(x, y+1, z)) return
     if (!aquatic) {
       const kind = col.kinds[slot + (y - 1) * 256] - 1
@@ -126,7 +126,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
           !solid(x+a,y+1,z+b) && solid(x+a,y-2,z+b))
         if (exits.length<(highGround ? 4 : 2)) return
       }
-      if (kind !== blocks.grass.index && kind !== blocks.dirt.index &&
+      if (type!=='villager' && kind !== blocks.grass.index && kind !== blocks.dirt.index &&
           !(type==='fox' && (kind===blocks.snow.index || kind===blocks.stone.index))) return
     }
     x += 0.5
@@ -194,19 +194,38 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     for (const [id, until] of defeated) if (now >= until) defeated.delete(id)
     for (const [id,until] of healReady) if (now>=until) healReady.delete(id)
     // The departing group must not use up the incoming group's slots.
-    const limit = (night ? hostileLimit : mobLimit) + animals.filter(m=>m.hostile!==night).length
+    let limit = (night ? hostileLimit : mobLimit) + animals.filter(m=>m.hostile!==night).length
     if (!night && animals.length<limit) guides(eye,now)
-    if (peaceful || animals.length>=limit) return
-    const town=api.game?.town?.near(eye)
+    if (peaceful) return
+    const life=api.game?.town
+    const town=life?.near(eye)
     if (town && !night) {
-      for (let i=0;i<Math.min(town.people,6) && animals.length<limit;i++) {
+      // The smith stays at the market. Keep the current quest givers
+      // available even when the last few households have moved away.
+      const homeTown=town===life.towns[0]
+      const clue=homeTown?life.story().who:-1
+      const helper=life.favor(town).who
+      for (let i=homeTown?1:0;i<6;i++) {
+        if (i>=town.people && i!==clue && i!==helper) continue
         const home=town.name+'/'+i
         if (animals.some(m=>m.home===home)) continue
-        // Try one of a dozen arrival sites per spawn tick.
-        const angle=i*1.05+Math.floor(now/500)*.52
+        if (animals.length>=limit) {
+          const spare=animals.findIndex(m=>!m.hostile && m.type!=='fox' && m.resident==null &&
+            Math.hypot(m.p[0]-eye[0],m.p[2]-eye[2])>12)
+          if (spare<0) break
+          animals.splice(spare,1)
+        }
         const count=animals.length
-        spawn(Math.floor(town.x+Math.sin(angle)*8),Math.floor(town.z+Math.cos(angle)*8),'villager',home,eye,now)
+        for (let k=0;k<4 && animals.length===count;k++) {
+          const angle=i*1.05+Math.floor(now/500)*.52+k*.6
+          const r=5+k*2
+          const x=Math.floor(town.x+Math.sin(angle)*r),z=Math.floor(town.z+Math.cos(angle)*r)
+          if (!world.solid(x,town.y-1,z) || solid(x,town.y,z) || solid(x,town.y+1,z)) continue
+          if (animals.some(m=>Math.floor(m.p[0])===x && Math.floor(m.p[2])===z)) continue
+          spawn(x,z,'villager',home,eye,now,town.y)
+        }
         if (animals.length>count) Object.assign(animals[count],{resident:i,town})
+        else limit--
       }
     }
     const cx = Math.floor(eye[0] / 16), cz = Math.floor(eye[2] / 16)
@@ -217,7 +236,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     }
     if (animals.length>=limit) return
     for (const [x, z, type] of (night ? enemies : meadow)) {
-      if (town && type==='villager') continue
+      if (life && type==='villager') continue
       spawn(x, z, type, type+':'+x+','+z, eye, now)
       if (animals.length>=limit) return
     }
@@ -458,6 +477,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     let nearest
     for (let index=api.game?.town?-1:0;index<animals.length;index++) {
       const m=index<0?merchant:animals[index]
+      if (index<0) m.home??=api.game.town.towns[0].name+'/0'
       if (m.dead) continue
       let enter = 0, exit = limit
       for (let axis = 0; axis < 3; axis++) {
@@ -483,9 +503,14 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     return nearest && { nearest, limit }
   }
 
-  function interact (origin, direction, hit, now, held = false, limit = 24) {
-    const nearest = target(origin, direction, hit, limit)?.nearest
-    if (!nearest) return false
+  function interact (origin, direction, hit, now, held = false, limit = 24, talkOnly = false) {
+    const body = target(origin, direction, hit, limit)
+    const nearest = body?.nearest
+    if (!nearest || (talkOnly && nearest.type!=='villager')) return false
+    if (nearest.type==='villager' && body.limit>4.5) {
+      gear.notice('Come closer to talk',now)
+      return true
+    }
     if (nearest.hostile) {
       const net=api.game?.coop
       if (net && !net.hosting) {
@@ -496,7 +521,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       } else strike(nearest,now,gear,stats,damage,sound,origin)
       return true
     }
-    if (!held && nearest.petUntil <= now) {
+    if (!held && (nearest.type==='villager' || nearest.petUntil <= now)) {
       nearest.petUntil = now + 1300
       if (nearest.type==='fox' && !nearest.departing) {
         const trail = findTrail(world,liquids,nearest.p)
@@ -511,8 +536,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       if (!villager && nearest.grounded) nearest.vy = 3.9
       if (villager) {
         gear.quest?.event('villager')
-        api.game?.town?.chat.meet(nearest.resident??0)
-        gear.talk?.()
+        api.game?.town?.chat.meet(nearest)
       }
       const healer = villager ? 'village' : nearest.home
       const ready = healReady.get(healer) || 0
@@ -543,7 +567,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     try { strike(m,now,remote,visitor,damage,sound,player.eye) }
     finally { caller=null }
   }
-  const api={ animals, hurtPlayer, reset, update, frighten, target, interact, stats, gear, collect, remoteHit,track,
+  const api={ merchant, animals, hurtPlayer, reset, update, frighten, target, interact, stats, gear, collect, remoteHit,track,
     guard (m,now) {m.ward=now+350;damage(m,1,now)},
     leave:id=>visitors.delete(id) }
   return api

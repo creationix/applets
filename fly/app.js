@@ -242,6 +242,7 @@ makeScene(gl).then(scene => {
     const pad = touch(gamepad.poll(now,canFly()),now,flying)
     if (playground.menu(pad) || (scene.coop && !scene.coop.hosting && !scene.coop.synced)) {
       scene.serviceRoom(player.eye)
+      if (playground.dialogue.open) playground.dialogue.draw(gl,scene,player.eye,width,height)
       gamepad.display(flying)
       touch.clear()
       window.requestAnimationFrame(render)

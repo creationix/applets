@@ -361,11 +361,13 @@ export function makeBlast (world, sound = () => {}) {
         }
       : occupied
     solid.step = world.solid.step
+    const use=input.build || input.ignite || input.plant || input.hook || input.use
     if (camera) {
       // Find the surface under the cursor, then cast again from the player's
       // eyes. A camera peeking around a corner cannot reach through the wall.
       const target = aim(camera, direction, solid)
-      const creature = mine && mobs.target(camera, direction, target)
+      const body = (mine || use) && mobs.target(camera, direction, target)
+      const creature = mine || body?.nearest.type==='villager' ? body : null
       let range = 24
       if (creature) range = creature.limit
       else if (target?.distance != null) range = target.distance
@@ -379,6 +381,12 @@ export function makeBlast (world, sound = () => {}) {
     }
     const limit = gear.survival ? reach(origin,direction,eye) : 24
     const hit = aim(origin, direction, solid, limit)
+    if (use && !mine && game.town && mobs.interact(origin,direction,hit,now,interacting,limit,true)) {
+      game.target=game.mining=null
+      interacting=true
+      return
+    }
+    if (input.empty) return input.empty()
     if ((input.build || input.hook) && gear.held==='pick' && gear.has('hook')) {
       const ledge=aim(origin,direction,solid,14)
       if (ledge) {

@@ -32,7 +32,7 @@ const resources = new Map(materials.map(({name,kind})=>[name,
   ['Copper','Patina'].includes(name) ? 'copper' :
   ['Sand','Crystal'].includes(name) ? name.toLowerCase() : null)]))
 for (const part of parts) resources.set(part.name,part.id)
-const sources = {
+export const sources = {
   wood:'Chop logs or planks', stone:'Mine rock with a pickaxe', fiber:'Gather leaves, fir or hay',
   copper:'Use a pickaxe on copper in cave floors or on roofs', crystal:'Mine blue cave crystals with a pickaxe',
   sand:'Dig sand by ponds', gems:'Defeat monsters or open chests'

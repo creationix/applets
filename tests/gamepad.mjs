@@ -3,7 +3,7 @@ import { makeGamepad } from '../fly/gamepad.js'
 
 const pad = { id:'Standard', index:0, connected:true, mapping:'standard',
   axes:[0,0,0,0], buttons:Array.from({length:17},()=>({pressed:false})) }
-const views = {palette:{hidden:true},workbench:{open:false},pause:{open:false}}
+const views = {dialogue:{open:false},palette:{hidden:true},workbench:{open:false},pause:{open:false}}
 globalThis.document = {body:{classList:{contains:name=>name==='playground'}},getElementById:id=>views[id]}
 globalThis.window = {addEventListener () {}}
 Object.defineProperty(globalThis,'navigator',{value:{getGamepads:()=>[pad]},configurable:true})
@@ -51,4 +51,13 @@ button(0,false)
 poll(1150,true)
 button(0)
 assert.equal(poll(1200,true).toggle,true)
+views.dialogue.open=true
+button(0,false)
+button(13)
+assert.equal(poll(1300).navigate,4)
+button(13,false)
+button(0)
+assert.equal(poll(1320).confirm,true)
+views.dialogue.open=false
+assert.equal(poll(1340).jump,false)
 console.log('Gamepad shoulder edges, menu repeat and held action suppression passed')

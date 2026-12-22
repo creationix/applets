@@ -3,6 +3,7 @@ import { handTools } from '../libs/gear.js'
 import { toolArt } from './tool-art.js'
 import { mouseLook } from './mouse.js'
 import { tileIcon } from '../libs/tiles.js'
+import { dialogue } from './dialogue.js'
 import { workbench } from './workbench.js'
 import { materials as blocks } from '../libs/materials.js'
 import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
@@ -181,7 +182,7 @@ export function controls (canvas, scene, drag) {
   // can't skip ahead, and accumulate small trackpad movements proportionally.
   let wheel = 0, lastWheel = -Infinity
   window.addEventListener('wheel', e => {
-    if (pause.open || bench.dialog.open || !palette.hidden || !e.deltaY || e.metaKey) return
+    if (talk.open || pause.open || bench.dialog.open || !palette.hidden || !e.deltaY || e.metaKey) return
     e.preventDefault()
     if (e.timeStamp - lastWheel > 600 || wheel * e.deltaY < 0) wheel = 0
     lastWheel = e.timeStamp
@@ -224,8 +225,10 @@ export function controls (canvas, scene, drag) {
   let desktop = matchMedia('(any-pointer:fine)').matches
   const mouse = mouseLook(canvas, {
     change:updateHint, lost:openPause, clear:clearInput,
-    blocked:()=>pause.open || bench.dialog.open || !palette.hidden
+    blocked:()=>talk.open || pause.open || bench.dialog.open || !palette.hidden
   })
+  const talk=dialogue(gear.town.chat,mouse,()=>!padMode)
+  read.dialogue=talk
   const {locked, suspend:release} = mouse
   let mining = false, drop = false
   let repeatAt = Infinity
@@ -308,7 +311,7 @@ export function controls (canvas, scene, drag) {
   function closePalette () { showPalette(false) }
   window.addEventListener('keydown', e => {
     // Consume the key before the browser also cancels the underlying dialog.
-    if (e.defaultPrevented || e.isComposing) return
+    if (talk.open || e.defaultPrevented || e.isComposing) return
     if (e.key === 'Escape' || e.code === 'Escape') {
       e.preventDefault()
       if (e.repeat) return
@@ -448,6 +451,7 @@ export function controls (canvas, scene, drag) {
   read.menu = pad => {
     if (scene.coop?.ended) {
       if (!pause.dataset.ended) {
+        if (talk.open) gear.town.chat.close()
         if (bench.dialog.open) bench.toggle()
         openPause(false)
         if (guide.open) guide.close()
@@ -460,6 +464,10 @@ export function controls (canvas, scene, drag) {
         resume.focus()
       }
       if (pad.confirm || pad.cancel || pad.pause) resume.click()
+      return true
+    }
+    if (talk.open) {
+      talk.input(pad)
       return true
     }
     if (!padMode && (pad.pause || pad.reset || pad.craft || pad.navigate || pad.confirm || pad.cancel)) {
@@ -490,7 +498,7 @@ export function controls (canvas, scene, drag) {
     }
     return bench.handle(pad)
   }
-  read.blocked = () => pause.open || bench.dialog.open || !palette.hidden
+  read.blocked = () => talk.open || pause.open || bench.dialog.open || !palette.hidden
   return read
   function read (pad, origin, rotation, aspect, now) {
     updateReset()
@@ -566,7 +574,7 @@ export function controls (canvas, scene, drag) {
     if (tool==='build') {
       const slot = slots[active]
       const item = materials[action.material]
-      if (!item && action.build) {
+      if (!item && action.build) action.empty=()=>{
         release()
         showPalette(true)
       }

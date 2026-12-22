@@ -1,4 +1,3 @@
-import { villagers } from '../libs/council.js'
 import { chapters, pages } from '../libs/quest-book.js'
 
 // The journal shares the workbench modal, mouse lock and pad input.
@@ -36,7 +35,7 @@ export function journal (dialog,gear,back) {
     if (tab>=4) {
       const {town:t,trust,near}=gear.town.view()
       heading.textContent=t.name
-      root.querySelector('strong').textContent=tab===4?'Town council':'Village square'
+      root.querySelector('strong').textContent='Town council'
       root.querySelector('span').textContent=near
         ? 'Day '+t.day+' · '+t.people+' people · Trust '+trust+' · '+(t.festival?'Lantern festival':t.risk>=5?'Danger near town':'Roads open')
         : 'Visit X '+t.x+' Z '+t.z+' to participate'
@@ -47,12 +46,7 @@ export function journal (dialog,gear,back) {
     rows.forEach(([icon,label,desc,note,action],i)=>{
       const card=document.createElement('button')
       card.innerHTML='<i></i><strong></strong><em></em><small></small>'
-      if (tab===5 && !i) card.classList.add('speech')
-      if (card.classList.contains('speech')) {
-        const coat=villagers[gear.town.chat.who][2]
-        card.style.setProperty('--coat','#'+coat.toString(16).padStart(6,'0'))
-      } else card.children[0].textContent=icon
-      if (desc==='Decide for the valley') card.classList.add('decision')
+      card.children[0].textContent=icon
       card.children[1].textContent=label
       card.children[2].textContent=note
       card.children[3].textContent=desc
@@ -61,8 +55,7 @@ export function journal (dialog,gear,back) {
       card.onclick=()=>{
         if (action) {
           const result=action()
-          if (tab===0 && result==='Talk') return show(5)
-          show(tab,tab===5 ? 0 : i)
+          show(tab,i)
           status.textContent=result
         } else status.textContent=desc
       }
@@ -73,7 +66,6 @@ export function journal (dialog,gear,back) {
     chosen?.focus()
     chosen?.scrollIntoView({block:'nearest'})
     if (tab===4) status.textContent='Set priorities, fund projects and deliver supplies.'
-    if (tab===5) status.textContent='Choose a question or another villager.'
     if (tab===0) status.textContent=stage===5 ? 'Double-tap Jump to fly for free. Your world is yours to keep.' :
       gear.survival ? 'Reward · '+reward : 'Switch to Survival to advance the story.'
   }
@@ -87,9 +79,7 @@ export function journal (dialog,gear,back) {
       return
     }
     const cols=getComputedStyle(list).gridTemplateColumns.split(' ').length
-    let j=i+Math.sign(step)*(Math.abs(step)>1 ? cols : 1)
-    if (tab===5 && i===0 && step>1) j=1
-    if (tab===5 && i>0 && i<=cols && step< -1) j=0
+    const j=i+Math.sign(step)*(Math.abs(step)>1 ? cols : 1)
     if (j<0) tabs[tab].focus()
     else list.children[Math.min(list.children.length-1,j)].focus()
   }

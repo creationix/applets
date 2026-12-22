@@ -154,7 +154,6 @@ export function adventure (game,world,map,sound) {
   }
   function rows (tab) {
     if (tab===4) return game.town.rows()
-    if (tab===5) return game.town.chat.rows()
     if (tab===1 || tab===2) return (tab===1 ? traders : upgrades).map(item=>{
       const [icon,name,description,base,id]=item
       const cost=tab===1 && game.town ? game.town.price(base) : base
@@ -168,11 +167,12 @@ export function adventure (game,world,map,sound) {
     if (game.town) {
       const scene=game.town.story()
       const who=villagers[scene.who][0]
-      list.unshift(['🔔',scene.title,scene.goal+' Visit '+who+' in Talk at X 13, Z 15.',scene.answers?scene.ready?'Talk to '+who:'In progress':'✓ Ending',()=>{
-        if (!game.town.view().near || game.town.view().town!==game.town.towns[0]) return 'Visit Hearthvale at X 13, Z 15'
-        game.town.chat.meet(scene.who)
-        return 'Talk'
-      }])
+      const clue=scene.answers ? game.town.locate(scene.who) : ''
+      list.unshift(['🔔',scene.title,(scene.ready?'':scene.goal+' ')+clue,scene.answers?scene.ready?'Talk to '+who:'In progress':'✓ Ending'])
+      for (const t of game.town.towns) if (t.favor) {
+        const f=game.town.favor(t)
+        list.splice(1,0,['✉',f.title,(f.ready?'':f.goal+' ')+game.town.locate(f.who,t),f.ready?'Report to '+villagers[f.who][0]:t.name])
+      }
     }
     for(let i=0;i<5;i++) list.push([...guardians[i].slice(0,3),state.wins>i?'✓ Shard':chapter()>=3 && i===state.wins?'Hunt':'Locked'])
     for(let i=0;i<3;i++) {
@@ -252,8 +252,8 @@ export function adventure (game,world,map,sound) {
     else if (game.town && gear.survival && distance(p,market)<12 && now%12000<4200) {
       const scene=game.town.story()
       if (scene.ready) {
-        title='Talk to '+villagers[scene.who][0]+' · Quests'
-        target=market
+        title='Talk to '+villagers[scene.who][0]
+        target=mobs.animals.find(m=>m.home===game.town.towns[0].name+'/'+scene.who)?.p || market
       }
     }
     if (!fight.active && target) {

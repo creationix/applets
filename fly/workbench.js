@@ -79,10 +79,6 @@ export function workbench (scene, release, capture, slot, equip) {
     if (dialog.open) book.show()
   }
   quests.onclick=read
-  gear.talk=()=>{
-    if (!dialog.open) toggle()
-    if (dialog.open) book.show(5)
-  }
   function toggle () {
     if (dialog.open) {
       dialog.classList.remove('reading')

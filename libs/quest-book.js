@@ -53,4 +53,4 @@ export const upgrades = [
   ['⚒','Mining hammer','Sneak with a pick to mine a 3×3 face',{stone:16,coil:1},'hammer'],
   ['🪝','Grappling hook','Use with a pick to pull toward a ledge',{cord:3,copper:4},'hook']
 ]
-export const pages=['Story','Market','Gear','Badges','Town','Talk']
+export const pages=['Story','Market','Gear','Badges','Town']

@@ -6,6 +6,8 @@ export function makeGamepad (guide) {
   const palette = document.getElementById('palette')
   const pause = document.getElementById('pause')
   const crafting = document.getElementById('workbench')
+  const dialogue = document.getElementById('dialogue')
+  const inMenu = () => !palette.hidden || crafting.open || pause.open || !!dialogue?.open
   const vertical = guide.querySelector('[data-vertical]')
   const jump = guide.querySelector('[data-jump]')
   let lastJump = -Infinity, rebuildAt = Infinity
@@ -83,7 +85,7 @@ export function makeGamepad (guide) {
     state.lookX = rx * look
     state.lookY = ry * look
     const buttons = pad.buttons
-    const menu = !palette.hidden || crafting.open || pause.open
+    const menu = inMenu()
     const down = i => buttons[i]?.pressed || buttons[i]?.value > 0.5
     // First eleven bits follow the keycaps in the guide.
     let pressed = (move ? 1 : 0) | (look ? 2 : 0) | (down(10) ? 4 : 0) |
@@ -133,7 +135,7 @@ export function makeGamepad (guide) {
 
   function display (flying) {
     if (index < 0) return
-    const menu = !palette.hidden || crafting.open || pause.open
+    const menu = inMenu()
     if (lastFlying !== flying || lastFast !== state.fast || lastMenu !== menu) {
       lastMenu = menu
       guide.classList.toggle('walking', !flying)

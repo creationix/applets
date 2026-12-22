@@ -217,8 +217,9 @@ export default async function makeScene (gl, observer) {
       mobs.draw(viewProjection, positions, day)
       view.draw(viewProjection, positions)
       liquids.draw(viewProjection, positions, day)
+      if (positions.dialogue) return
       if (feedback) feedback.draw(positions.projection)
-      if (combat) combat.draw(positions)
+      if (combat && !positions.hideHud) combat.draw(positions)
     },
     dispose () {
       disposed = true

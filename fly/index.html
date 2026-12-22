@@ -291,6 +291,50 @@
     .playground #pack { right:193px; padding-inline:8px }
     .touch.playground #pack { right:150px; min-height:44px }
     @media (max-width:550px) { .playground #pack,.touch.playground #pack { top:60px; right:10px } }
+    .speaking > :not(canvas, #dialogue) { visibility:hidden!important }
+    #dialogue {
+      position:fixed; inset:auto 0 max(16px,env(safe-area-inset-bottom)); margin:0 auto;
+      width:min(94vw,1040px); max-width:calc(100vw - 2 * max(12px,env(safe-area-inset-right)));
+      max-height:68dvh; box-sizing:border-box; overflow:auto; overscroll-behavior:contain;
+      padding:clamp(12px,2vmin,24px); color:#fff7e4; background:linear-gradient(120deg,#142c39fa,#101f2afa);
+      border:1px solid #ac9671; border-radius:16px; box-shadow:0 8px 36px #08121c80,inset 0 0 0 3px #132632;
+      font:clamp(16px,1.5vw,21px)/1.35 system-ui;
+    }
+    #dialogue[open] { display:grid; grid-template-columns:1.1fr 1fr; gap:1.3em }
+    #dialogue::backdrop { background:linear-gradient(transparent 30%,#07111d69) }
+    #dialogue, #dialogue * { touch-action:pan-y }
+    #dialogue header { display:flex; align-items:center; gap:.66em; margin-bottom:.6em }
+    #dialogue strong { font-size:1.36em; line-height:1.15; color:#ffda85 }
+    #dialogue header span { color:#bed3d5; font-weight:600; font-size:.9em }
+    #dialogue p { margin:0; font-size:1.08em; line-height:1.45 }
+    #dialogue small { display:block; margin-top:.8em; color:#a1ebd5; font-weight:600 }
+    #dialogue small:empty { display:none }
+    #dialogue ol { max-height:17vh; overflow-y:auto; margin:0; padding:0; list-style:none; font-size:.88em }
+    #dialogue li { margin-bottom:.8em }
+    #dialogue li b { display:block; margin-top:.3em; color:#98ebcf }
+    #dialogue section { display:grid; gap:.36em; align-content:center }
+    #dialogue button {
+      display:flex; align-items:center; gap:.68em; min-height:44px; padding:.55em .85em;
+      background:#233e4d; color:#f9f4e9; border:1px solid #3b5762; border-radius:9px;
+      font:inherit; font-size:.94em; font-weight:600; text-align:left; cursor:pointer;
+    }
+    #dialogue button span { color:#9de6ca; font-variant-numeric:tabular-nums }
+    #dialogue header button { font-size:.76em; min-height:34px; margin-left:auto; padding:.35em .65em }
+    #dialogue button[hidden] { display:none }
+    #dialogue section button:last-child { background:transparent; color:#c0d4dc }
+    #dialogue button:focus-visible, #dialogue.pad button:focus { border-color:#ffde88; outline:2px solid #ffde88; outline-offset:0 }
+    @media (hover:hover) { #dialogue button:hover { background:#31576a; border-color:#84debf } }
+    @media (max-width:620px) {
+      #dialogue[open] { grid-template-columns:1fr; gap:.75em }
+      #dialogue p { font-size:1em }
+    }
+    @media (max-height:510px) {
+      #dialogue { bottom:max(6px,env(safe-area-inset-bottom)); padding:10px 14px; font-size:15px; max-height:62dvh }
+      #dialogue[open] { grid-template-columns:1fr 1fr; gap:1em }
+      #dialogue button { padding:.32em .55em; min-height:38px }
+      #dialogue header { margin-bottom:.3em }
+      #dialogue p { line-height:1.3; font-size:1em }
+    }
     #workbench {
       width:min(96vw,1050px); max-width:96vw; max-height:95vh; max-height:95dvh;
       padding:clamp(10px,2vmin,22px); margin:auto;
@@ -362,16 +406,9 @@
     #journal header button:first-of-type { margin-left:auto; margin-right:.5em }
     #journal aside { background:linear-gradient(100deg,#264760,#274948); padding:.8em; border-radius:9px; display:flex; flex-wrap:wrap; gap:.55em; align-items:center }
     #journal aside strong { color:#ffdc80 }
-    #journal nav { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.34em }
+    #journal nav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.34em }
     #journal nav button { min-width:0; padding:.42em .1em }
-    #workbench #journal div button.speech { grid-column:1/-1; border-color:#c19c52; background:#233c46 }
-    #workbench #journal div button.decision { background:#1e4544; border-color:#469589 }
-    #workbench #journal .speech i { width:42px; height:42px; grid-row:1/3; grid-column:1;
-      background:linear-gradient(#ffd674 0 12%, #b87536 12% 18%, #ffca53 18% 26%, transparent 26% 84%, var(--coat) 84%),
-        linear-gradient(#342238,#342238) 10px 18px/5px 6px no-repeat, linear-gradient(#342238,#342238) 27px 18px/5px 6px no-repeat,
-        linear-gradient(#83433a,#83433a) 17px 28px/8px 3px no-repeat, linear-gradient(90deg,transparent 10%,#eaa66d 10% 90%,transparent 90%) }
-    #workbench #journal .speech small { color:#fff4dc; font-size:1.05em; line-height:1.35; white-space:normal }
-    @media(max-width:520px) { #journal nav { grid-template-columns:repeat(3,1fr) } }
+    @media(max-width:520px) { #workbench #journal nav button { font-size:.9em } }
     #workbench #journal nav button { text-align:center }
     #workbench #journal [aria-pressed=true] { background:#a6f1cd; color:#142431 }
     #journal > div { display:grid; grid-auto-rows:max-content; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:.65em; overflow:auto; padding:5px; align-content:start }
@@ -531,6 +568,14 @@
   </button>
   <button type="button" id="pack" aria-keyshortcuts="E" aria-controls="palette">Pack</button>
   <button type="button" id="craft" aria-keyshortcuts="C">Craft · C</button>
+  <dialog id="dialogue" aria-labelledby="speaker">
+    <div>
+      <header><strong id="speaker"></strong><span></span><button hidden>Earlier</button></header>
+      <article aria-live="polite"><p></p><small></small></article>
+      <ol hidden aria-label="Earlier conversation"></ol>
+    </div>
+    <section aria-label="Your replies"></section>
+  </dialog>
   <dialog id="workbench" aria-labelledby="work-title">
     <header><h2 id="work-title">Craft &amp; mode</h2><button type="button" id="quests">✦ Quests · J</button><button type="button">Close</button></header>
     <output></output>

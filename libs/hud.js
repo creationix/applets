@@ -1,5 +1,5 @@
 import { pages } from './quest-book.js'
-import { recipes, choices, ingredients, hint } from './gear.js'
+import { recipes } from './gear.js'
 import { maxHearts } from './mobs.js'
 import { createProgram } from './gl.js'
 
@@ -60,8 +60,7 @@ function paintJournal (ctx,gear) {
   ctx.fillStyle='#91fff1'
   const p=gear.page===0 && gear.quest.target
   ctx.fillText(pages[gear.page]+' · '+(gear.page>=4 ? gear.town.view().town.name : gear.quest.title)+(p?' · '+p.join(', '):''),24,42,670)
-  const talk=gear.page===5
-  const count=talk?3:4, height=talk?125:94
+  const count=4, height=94
   const first=Math.max(0,gear.line-count+1)
   for (let i=first;i<Math.min(first+count,rows.length);i++) {
     const [icon,name,desc,status]=rows[i], y=62+height*(i-first)
@@ -73,48 +72,61 @@ function paintJournal (ctx,gear) {
     ctx.fillStyle='#ffdd95'
     ctx.fillText(status,392,y+34,296)
     ctx.font='24px system-ui'
-    if (talk && desc.length>54) {
-      const split=desc.indexOf(' ',Math.floor(desc.length/2))
-      ctx.fillText(desc.slice(0,split),30,y+69,652)
-      ctx.fillText(desc.slice(split+1),30,y+100,652)
-    } else ctx.fillText(desc,30,y+69,652)
+    ctx.fillText(desc,30,y+69,652)
   }
   ctx.fillStyle='#fff'
   ctx.fillText(gear.result || 'Right grip changes page · Trigger selects',25,466,670)
   ctx.fillText('Left trigger/grip scroll · X crafts · Y closes',25,501,670)
 }
 
-function paintGear (ctx, gear) {
-  if (gear.reading) return paintJournal(ctx,gear)
-  const selected = choices[gear.cursor]
-  ctx.fillStyle = '#142332'
-  ctx.fillRect(0, 0, 720, 520)
-  ctx.textAlign = 'left'
-  ctx.fillStyle = '#91fff1'
-  ctx.font = 'bold 30px system-ui'
-  ctx.fillText(gear.status(selected)==='Need more' ? hint(selected,gear) : selected.effect, 28, 46, 664)
-  const first = Math.max(0,gear.cursor-5)
-  choices.forEach((r, i) => {
-    if (i<first || i>=first+6) return
-    const y = 60 + (i-first)*69
-    ctx.fillStyle = i === gear.cursor ? '#785327' : '#263c4d'
-    ctx.fillRect(20, y, 680, 65)
-    ctx.fillStyle = '#ffffff'
-    ctx.font = 'bold 26px system-ui'
-    ctx.fillText(r.name, 34, y + 23)
-    ctx.fillStyle = '#ffdd95'
-    const status = gear.status(r)
-    const need = status==='Need more'
-    ctx.fillText(need ? 'Need '+ingredients(gear.cost(r),gear.stats) : status, 278, y + 23, 405)
-    ctx.font = '23px system-ui'
-    ctx.fillText(need || status==='Craft' ? 'Cost · '+ingredients(gear.cost(r)) : r.effect, 34, y + 52, 645)
+function paintDialogue (ctx,gear,chat) {
+  ctx.fillStyle='#142c39'
+  ctx.fillRect(0,0,720,520)
+  ctx.textAlign='left'
+  function text (line,y,size,color,weight='') {
+    ctx.fillStyle=color
+    ctx.font=weight+' '+size+'px system-ui'
+    ctx.fillText(line,30,y,660)
+  }
+  function paragraph (line,y) {
+    // Wrap the speaker's lines independently of the selectable replies.
+    const lines=[]
+    let row=''
+    ctx.font='26px system-ui'
+    for (const word of line.split(' ')) {
+      if (ctx.measureText(row+' '+word).width>655 && row) {lines.push(row);row=''}
+      row+=(row?' ':'')+word
+    }
+    lines.push(row)
+    const step=Math.min(32,140/lines.length)
+    lines.forEach((line,i)=>text(line,y+i*step,Math.min(26,step),'#fff7e4'))
+  }
+  text(chat.name+' · '+chat.role,43,32,'#ffda85','bold')
+  if (gear.earlier) {
+    const [line,answer]=chat.history[gear.earlier-1]
+    paragraph(line,94)
+    text('You',265,28,'#9de6ca','bold')
+    paragraph(answer,307)
+    text('Earlier · '+gear.earlier+' / '+chat.history.length+'     X to return',490,24,'#9de6ca')
+    return
+  }
+  paragraph(chat.line,85)
+  if (chat.note) text(chat.note,224,23,'#9de6ca')
+  chat.answers.forEach(([answer],i)=>{
+    const y=240+i*53
+    ctx.fillStyle=gear.line===i?'#98692c':'#233e4d'
+    ctx.fillRect(16,y,688,48)
+    text(answer,y+33,25,'#fff','bold')
   })
-  ctx.fillStyle = '#fff'
-  ctx.fillText('Left trigger/grip choose · Right trigger crafts · X quests · Y closes', 28, 490)
+  text('Left trigger/grip · Move     Right trigger · Reply     Y · Exit'+(chat.history.length?'     X · Earlier':''),492,23,'#bdeee4')
 }
 
-// Top edges in the headset texture. Leave unused rows transparent.
-const xrRows = { air:204, reward:250, gems:356, notice:414, height:462 }
+function paintGear (ctx, gear) {
+  if (gear.town?.chat.current) return paintDialogue(ctx,gear,gear.town.chat.current)
+  if (gear.reading) return paintJournal(ctx,gear)
+  gear.workshop.draw(ctx)
+}
+
 export function makeCombatView (gl, game, seed) {
   const { program, uniforms } = createProgram(gl, vertex, fragment)
   const panel = gl.createTexture()
@@ -141,14 +153,13 @@ export function makeCombatView (gl, game, seed) {
     const digging = game.mining?.tool
     const notice = digging ? (game.mining.harvest ? 'Mining · '+digging : 'Pickaxe needed for drops') : gear.until > game.now && !dead && !hurt && !reward ? gear.message : !dead && !reward && gear.survival ? game.quest?.title || '' : ''
     const air = stats.airUntil != null && !dead ? Math.ceil(stats.air*10) : -1
-    const fixed = !!hud && !dead && !gear.open
     const [x,y,z] = avatar.feet
     const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z)
-    const key = [bx,by,bz,fixed, gear.version, reward?.id, gems, gear.healed, gear.equipped.size, air, dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, gear.reading,gear.line,gear.page,gear.result, stats.wood, stats.stone, gear.selected].join()
+    const key = [bx,by,bz,gear.version, reward?.id, gems, gear.healed, gear.equipped.size, air, dead, hurt, healed, stats.hearts, stats.gems, notice, gear.open, gear.cursor, gear.reading,gear.line,gear.earlier,gear.page,gear.result, stats.wood, stats.stone, gear.selected].join()
     if (key !== last) {
       last = key
       const badges = !dead && gear.equipped.size > 0 && !reward
-      const height = fixed ? xrRows.height : (dead ? 74 : 158) + (gear.selected ? 46 : 0) + (air >= 0 ? 46 : 0) +
+      const height = (dead ? 74 : 158) + (gear.selected ? 46 : 0) + (air >= 0 ? 46 : 0) +
         (reward ? 106 : badges ? 44 : 0) + (gems ? 58 : 0) + (notice ? 48 : 0)
       if (ctx.canvas.height !== height) ctx.canvas.height = height
       else ctx.clearRect(0,0,420,height)
@@ -193,7 +204,6 @@ export function makeCombatView (gl, game, seed) {
         ctx.fillText('‹   '+gear.selected+count+'   ›',210,row+22,405)
         row += 46
       }
-      if (fixed) row = xrRows.reward
       if (reward) {
         ctx.fillStyle = '#ffe17c'
         ctx.fillRect(0,row,420,106)
@@ -212,7 +222,6 @@ export function makeCombatView (gl, game, seed) {
         row += 44
       }
       if (gems) {
-        if (fixed) row = xrRows.gems
         ctx.fillStyle = '#12394a'
         ctx.fillRect(0,row,420,58)
         ctx.font = 'bold 38px system-ui'
@@ -225,7 +234,6 @@ export function makeCombatView (gl, game, seed) {
         row += 58
       }
       if (notice) {
-        if (fixed) row = xrRows.notice
         ctx.fillStyle = '#153245'
         ctx.fillRect(0,row,420,48)
         ctx.fillStyle = '#91fff1'
@@ -233,7 +241,7 @@ export function makeCombatView (gl, game, seed) {
         ctx.fillText(notice,210,row+24,398)
       }
       if (air >= 0) {
-        const y = fixed ? xrRows.air + 23 : height - 23
+        const y = height - 23
         ctx.fillStyle = air <= 3 ? '#852936' : '#123952'
         ctx.fillRect(0,y-23,420,46)
         ctx.fillStyle = '#ffffff'
@@ -254,14 +262,10 @@ export function makeCombatView (gl, game, seed) {
     }
     gl.uniformMatrix4fv(uniforms.panelProjection.location,false,hud || screen)
     if (hud && gear.open) {
-      gl.uniform4f(uniforms.panel.location, 0, 0, .92, .92*520/720)
+      gl.uniform4f(uniforms.panel.location, 0, gear.town?.chat.current ? -.12 : 0, .92, .92*520/720)
     } else if (hud) {
-      const width = .4, height = width*ctx.canvas.height/420
-      gl.uniform4f(uniforms.panel.location, 0, dead ? 0 : .46-height/2, width, height)
-      if (fixed) {
-        gl.enable(gl.BLEND)
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-      }
+      const width=dead ? .4 : .34, height=width*ctx.canvas.height/420
+      gl.uniform4f(uniforms.panel.location,0,dead?0:.11-height/2,width,height)
     } else {
       const age = game.now - Math.max(gear.rewardUntil-4200,gear.gemUntil-2500)
       const pop = age >= 0 && age < 320 ? .12*Math.sin(Math.PI*age/320) : 0
@@ -276,7 +280,6 @@ export function makeCombatView (gl, game, seed) {
     gl.disable(gl.DEPTH_TEST)
     gl.depthMask(false)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
-    if (fixed) gl.disable(gl.BLEND)
     gl.depthMask(true)
     gl.enable(gl.DEPTH_TEST)
     gl.bindVertexArray(null)
@@ -296,7 +299,7 @@ export function makeRoomLabel (gl) {
   const vao = gl.createVertexArray()
   const ctx = canvas(480, 66)
   let last
-  function draw (hud, label) {
+  function draw (hud, label,onHand) {
     gl.useProgram(program)
     gl.bindVertexArray(vao)
     gl.bindTexture(gl.TEXTURE_2D, texture)
@@ -312,7 +315,8 @@ export function makeRoomLabel (gl) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ctx.canvas)
     }
     gl.uniformMatrix4fv(uniforms.panelProjection.location,false,hud)
-    gl.uniform4f(uniforms.panel.location, 0, -.39, .48, .48*66/480)
+    const width=onHand ? .34 : .48
+    gl.uniform4f(uniforms.panel.location,0,onHand ? .134 : -.39,width,width*66/480)
     gl.disable(gl.DEPTH_TEST)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     gl.enable(gl.DEPTH_TEST)

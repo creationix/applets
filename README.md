@@ -28,14 +28,16 @@ Run `node tests/campaign.mjs` for a scripted progression check.
 
 ### Hearthvale and The Hollow Bell
 
-In Survival near X 13, Z 15, open Story and select The Hollow Bell. Mine
-toward a villager to talk directly. Five decisions branch into 32 routes,
+In Survival, walk up to Bran at the market in Hearthvale, X 13, Z 15.
+Aim at him and use either Mine or Use to start The Hollow Bell. Choose
+a reply, review the last 16 exchanges with Earlier, or say Goodbye.
+Five decisions branch into 32 routes,
 with the last decision choosing between extra housing and more trade.
 Story keeps the next clue. The sky campaign and building remain available
-whatever you decide. Talk also offers a shared favor. After completing its
+whatever you decide. Villagers also offer a shared favor. After completing its
 objective, report to the named resident for two gems and trust.
 
-Talk uses a local graph of authored prompts, replies and conclusions. Six
+Dialogue uses a local graph of authored prompts, replies and conclusions. Six
 topics each offer three follow-ups and three closing choices. Repeated
 visits draw on the current chapter, recent events, family ties, time,
 town stores and trust under the player's display name. There is no model,
@@ -256,6 +258,13 @@ Use Mine to remove mistakes. New wood can catch fire.
   uses the selected item. Left trigger cycles forward through TNT, Fire and
   all building materials. Left grip cycles backward. Press X to copy the
   targeted block. Hold the right stick button for 1.2 seconds to rebuild.
+  Look at the left controller for health, air, coordinates, the selected
+  item and room code. Both eyes see the same hand-directed panel at a
+  virtual depth of 1.8 m. Menus and dialogue stay independent of the hand.
+  Press Y then right grip for Pack. Right grip changes group, the left
+  stick navigates and the right trigger equips. X returns to Craft.
+  In Craft, confirm a missing part to open its recipe. Making it returns
+  to the recipe that needed it.
 
 The Fire tool (9, gamepad LT with Fire selected or XR right grip with Fire selected) ignites wood, leaves and TNT.
 Fire melts snow and ice into water sources. Shallow flowing water can freeze beside snow or at elevation 24 and up.
@@ -322,7 +331,7 @@ The playground draws up to 14 friendly creatures and five hostiles
 in one instanced batch per view.
 
 During the day look for straw hats on the village paths. Aim at a villager
-and use Mine to wave and recover up to half a heart. Villagers share a
+and use Mine or Use to talk and recover up to half a heart. Villagers share a
 one-minute healing cooldown.
 
 ### Combat and gems
