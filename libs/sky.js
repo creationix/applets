@@ -53,11 +53,13 @@ const frag = `#version 300 es
     sky += glow*.33*pow(alignment,55.);
     sky = mix(sky, sun.y >= 0. ? vec3(1.,.99,.78) : vec3(.85,.95,1.),
       smoothstep(.9977,.9981,alignment)*smoothstep(-.04,.03,d.y));
-    if (aurora>0. && d.y>.05) {
+    // The glow thins out toward the horizon and ends a little below it,
+    // so there is no edge to see, even from high in the air.
+    if (aurora>0. && d.y>-.1) {
       float a=atan(d.z,d.x);
       float band=d.y-.42-.12*sin(4.*a+aurora)-.06*sin(9.*a-aurora);
       sky+=mix(vec3(.05,.7,.42),vec3(.56,.18,.9),.5+.5*sin(3.*a))*
-        exp(-abs(band)*9.)*(.75+.22*sin(90.*a+aurora))*(1.-daylight*.54);
+        exp(-abs(band)*9.)*(.75+.22*sin(90.*a+aurora))*(1.-daylight*.54)*smoothstep(-.1,.25,d.y);
     }
     fragColor = vec4(sky,1.);
   }
