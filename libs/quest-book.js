@@ -18,17 +18,17 @@ export const tasks = [
   ['🔑','Open an old chest','Mine a gold-trimmed chest. Check caves or follow a fox.']
 ]
 export const guardians = [
-  ['🌳','Ancient Treant','Use Fire on the roots, then strike the glowing heart.',0x58b45a,12],
-  ['🐙','Leviathan','Dodge the wave. Attack while the tentacles drop.',0x20bebe,14],
-  ['🗿','Stone Colossus','Strike with a pickaxe to break its rock armor.',0xa99f91,16],
-  ['❄','Frost Giant','Use Fire to melt the shell. Sidestep the ice beam.',0x8beaff,18],
-  ['🌋','Magma King','Use a water bucket to cool it. Dodge the lava ring.',0xff5c23,20],
-  ['☄','Star Eater','Break each new shell with Fire, pickaxe or water.',0xae6aff,30],
+  ['🌳','Ancient Treant','Use Fire on the roots, then strike the glowing heart. Get clear when it leaps.',0x58b45a,24],
+  ['🐙','Leviathan','Dodge the wave. Attack while the tentacles drop.',0x20bebe,28],
+  ['🗿','Stone Colossus','Strike with a pickaxe to break its rock armor.',0xa99f91,32],
+  ['❄','Frost Giant','Use Fire to melt the shell. Sidestep the ice beam.',0x8beaff,36],
+  ['🌋','Magma King','Use a water bucket to cool it. Dodge the lava ring.',0xff5c23,40],
+  ['☄','Star Eater','Break each new shell with Fire, pickaxe or water.',0xae6aff,60],
   // The sky tyrants arrive once the sky is restored. They hover far above
   // the build limit, so only a flying player can reach them.
-  ['🦅','Storm Roc','Fly above its gust and back away from its dive. Strike while it recovers.',0xffc93c,22],
-  ['🐉','Cloud Serpent','Use Fire to burn off its mist. Sidestep the lightning.',0x3b7bdc,26],
-  ['🌑','Eclipse Wraith','Throw water to break its shadow. Stay off the dark ring.',0x7d5cff,30]
+  ['🦅','Storm Roc','Fly above its gust and get clear of its dive. Strike while it recovers.',0xffc93c,44],
+  ['🐉','Cloud Serpent','Use Fire to burn off its mist. Sidestep the lightning.',0x3b7bdc,52],
+  ['🌑','Eclipse Wraith','Throw water to break its shadow. Stay off the dark ring.',0x7d5cff,60]
 ]
 export const badges = {
   pick:['⛏','Toolmaker','Craft a pickaxe'], home:['🏠','Home sweet home','Spend a night under cover'],

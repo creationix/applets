@@ -29,14 +29,27 @@ Restoring the sky also wakes three sky tyrants, one at a time: the Storm
 Roc, the Cloud Serpent and the Eclipse Wraith. Each hovers at Y 88 above
 one of the lit domes, 24 blocks over the build limit, so only a flying
 player can reach it. The arrow and Story give its position, and it shows
-from 130 blocks away. Fly above a gust, back away from a dive, sidestep
+from 130 blocks away. Fly above a gust, get clear of a dive, sidestep
 lightning and stay off the dark ring. The reach is 6.5 blocks in the air.
 Each win pays three gems to every Survival player. The third earns the
 Stormchaser badge. A world that restored its sky earlier gets them too.
 
+No guardian holds still. At rest it paces its lair, or circles its roost.
+In a fight each round it rushes to the player's flank, winds up for about a
+second while red marks show where the attack lands, strikes, then either
+sags, spent, or keeps circling. Every guardian also leaps onto the spot
+where the player stood. It stays within 5 to 6.5 blocks of its lair, and
+rounds come up to 30% faster as its health falls. A broken shell stays open
+for 3.2 seconds and then takes 2.6 seconds to harden before it can break
+again. Health runs from 24 for the Treant to 60 for the Star Eater and the
+Eclipse Wraith. `tests/campaign.mjs` plays all nine fights with a player
+who walks or flies at normal speed and heeds every warning. That player is
+never hit.
+
 The host saves story milestones, lit towers and guardian health per world.
-Guests report milestones and attacks. Each player simulates incoming
-guardian attacks locally. Spectators see the shared guardian and health.
+Guests report milestones and attacks. Each player simulates the guardian's
+movement and attacks locally, so two players can see it in different
+places. Spectators see the shared guardian and health at its lair.
 Local profiles keep badges across seeds on the device. Remote character
 checkpoints include badges and equipment for that hosted world.
 Run `node tests/campaign.mjs` for a scripted progression check.

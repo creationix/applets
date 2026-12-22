@@ -30,7 +30,7 @@ export function adventure (game,world,map,sound) {
     if (!value || !Number.isInteger(value.tasks) || value.tasks<0 || value.tasks>511 ||
       !Number.isInteger(value.towers) || value.towers<0 || value.towers>7 ||
       !Number.isInteger(value.wins) || value.wins<0 || value.wins>final ||
-      !Number.isInteger(value.hp) || value.hp<0 || value.hp>30) return
+      !Number.isInteger(value.hp) || value.hp<0 || value.hp>60) return
     const old=chapter(), wins=state.wins, towers=state.towers
     state={tasks:value.tasks,towers:value.towers,wins:value.wins,hp:value.hp}
     // A sky restored before the tyrants existed was saved with no health.
@@ -90,7 +90,7 @@ export function adventure (game,world,map,sound) {
       changed.towers|=1<<id
     } else if (event==='hit' && chapter()>=3 && state.wins<final && (state.wins<5 || chapter()>=4)) {
       const at=lair(state.wins)
-      if (!at || id>=final*4 || (id>>2)!==state.wins || !(id&3) || distance(p,at)>(state.wins>5 ? 10 : 8) || now<cooldown.get(who)) return
+      if (!at || id>=final*4 || (id>>2)!==state.wins || !(id&3) || distance(p,at)>(state.wins>5 ? 14 : 12) || now<cooldown.get(who)) return
       cooldown.set(who,now+370)
       changed.hp-=id&3
       if (changed.hp<=0) changed.hp=guardians[++changed.wins]?.[4] ?? 0

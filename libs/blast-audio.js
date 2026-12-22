@@ -5,6 +5,7 @@ import { sounds } from './sounds.js'
 const cues = {
   boom: [['crack',.65,.94],['bass',.82,.85,.024],['rock',.22,.63,.19]],
   fuse: [['latch',.24,1.4],['hiss',.2,1.15,.04]],
+  roar: [['bass',.8,.5],['draw',.4,.42,.03],['hiss',.3,.5,.08],['rock',.3,.45,.2]],
   fire: [['chop',.18,1.45],['hiss',.15,1.55,.02]],
   windup: [['draw',.27,.8],['latch',.18,1.24,.08]],
   opening: [['cloth',.25,.75],['clink',.15,1.35,.05]],

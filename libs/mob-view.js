@@ -48,7 +48,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
   const vao = gl.createVertexArray()
   const buffer = gl.createBuffer()
-  const data = new Float32Array(((mobLimit + hostileLimit) * 54 + 32 * 7 + 32 * (64 + 72) + 352) * 13)
+  const data = new Float32Array(((mobLimit + hostileLimit) * 54 + 32 * 7 + 32 * (64 + 72) + 480) * 13)
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
