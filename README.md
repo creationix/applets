@@ -1,8 +1,12 @@
-Hand written minecraft style 3d engine that works in browsers and xr.
+# Craft
+
+Craft is a voxel sandbox and adventure game for browsers and WebXR.
+
+**Returning to development?** Start with the [handoff and prioritized tasks](dev/README.md) in the repository. It includes the two-browser high-drop test.
 
 Chunk meshing is compiled from Encantis (`libs/mesh.ents`) to `libs/mesh.wasm`.
 
-The Revision project slug is `craft`. After deploy, main is served at https://craft.revision.site/
+Revision serves `master` from the `revision` remote at https://craft.revision.site/.
 
 The public page at `/` links to the player lobby at `/app/`. Install
 Craft there and wait for **Ready offline** before disconnecting.
@@ -212,8 +216,8 @@ TNT. The jumper takes fall damage only. Water cushions falls. A ready shield or
 temporary immunity can save your hearts while the ground still explodes.
 The Playground saves buildings, mined blocks, craters and fluid sources
 automatically in this browser for each seed, shared between screen and XR.
-Each landing crater saves its center and radius once. Later block edits
-record which impact they follow. On reload the terrain worker restores
+Each TNT or landing crater saves its center and radius once. Later block edits
+record which blast they follow. On reload the terrain worker restores
 each column in order, without generating new loot or debris. The host
 sends joining players the same compact sequence.
 Builds, inventory and position use IndexedDB. Existing local saves move when opened, after the database write succeeds. Rebuild erases this seed's solo save. Clearing site data removes local builds.
@@ -289,6 +293,9 @@ Creative also has free buckets, unlimited Water and Lava, and direct source
 mining. In Survival mining passes through fluids to the solid surface. Water spreads up to seven steps on level ground and
 lava spreads three, more slowly. Both fall down openings and fan out again
 when they land. Build a dam, then mine or blast a hole to release the flow.
+TNT and landing craters erase water and lava sources inside the blast radius.
+Surviving sources outside the crater can flow back in. A bucket can place a
+new source inside an old crater.
 
 Water touching wood puts out flames and protects the wet block. Lava lights
 wood and TNT. Lava touching water turns to stone. Lava sets players and mobs on fire.
@@ -451,9 +458,10 @@ Choose Edit avatar to change a nickname, jacket, trim, headwear or backpack.
 
 For a family game, start a Playground on one device. On the others, select
 different players and choose Play or Watch beside the host under Family & friends.
-Names and outfits follow the account. Each player’s inventory, position,
-mode and hotbar stay separate on that device. The host provides the shared
-world. Offline-only games stay local. Online family discovery works across networks.
+Names and outfits follow the account. Signed-in and paired guests can resume
+a character on another device by selecting that player and rejoining the same
+hosted world. Signed-out guest progress stays on the device. The host provides
+the shared world. Offline-only games stay local. Online family discovery works across networks.
 
 Open Friends and create a single-use code. A second signed-in player
 enters it within ten minutes to pair both accounts, including all their
@@ -492,8 +500,10 @@ The host simulates nearby creatures for everyone. World resets are disabled
 while other players are connected. Each player chooses
 Creative or Survival in their own crafting menu. The screen menu also
 shows the other players’ modes. Flight, damage, inventory, hotbar and
-position are personal. Saves live in the local browser per seed. The
-host and solo saves stay separate. Guest tabs use separate save slots
-when Web Locks are available, with the room seat as a fallback. Pausing the host pauses simulation. Closing the host ends the
-room. Hosting again in the same browser with the same seed restores
-the shared build under a new code, separate from the host’s solo save.
+position are personal. Signed-out guest tabs use separate local save slots
+when Web Locks are available, with the room seat as a fallback.
+Opening a room from a solo session continues that local build. Starting
+directly with `?coop=new` uses a separate hosted save for the seed.
+Pausing the host pauses simulation but still services incoming edits.
+Closing the host ends the room. Reopen the same save on the host device
+to continue with a new room code.
