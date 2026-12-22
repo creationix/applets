@@ -37,10 +37,10 @@ Story keeps the next clue. The sky campaign and building remain available
 whatever you decide. Villagers also offer a shared favor. After completing its
 objective, report to the named resident for two gems and trust.
 
-Dialogue uses a local graph of authored prompts, replies and conclusions. Six
-topics each offer three follow-ups and three closing choices. Repeated
-visits draw on the current chapter, recent events, family ties, time,
-town stores and trust under the player's display name. There is no model,
+Each speaker’s observation has its own follow-up. Story characters ask for
+help until their objective is met, then offer a decision. Change the subject
+to ask about work, village life or travel. These branches use local events,
+family ties, town stores and trust under the player's display name. There is no model,
 network dialogue service, free text or saved transcript.
 
 Town manages food, timber, stone, tools, housing, morale and danger.

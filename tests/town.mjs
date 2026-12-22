@@ -3,7 +3,7 @@ import { makeBlast } from '../libs/blast.js'
 import { settlementLife, shift } from '../libs/town.js'
 import { blocks } from '../libs/blocks.js'
 import { bellScene, advanceBell } from '../libs/bell.js'
-import { beds } from '../libs/council.js'
+import { beds, villagers } from '../libs/council.js'
 
 let roof=true,saved
 const world={solid:(x,y)=>roof && y===12,loaded:()=>true,kindAt:()=>blocks.craftingTable.index}
@@ -106,6 +106,13 @@ for (let bits=0;bits<32;bits++) {
     city.orders++
     const s=bellScene(city,game.quest,2)
     assert.equal(s.ready,true)
+    assert.match(s.line,/\?$/)
+    assert.ok(s.lead.includes(villagers[s.who][0]))
+    if (i>0) {
+      const waiting=bellScene({...city,orders:city.startOrders,level:0},{chapter:()=>0},1)
+      assert.equal(waiting.ready,false)
+      assert.ok(waiting.guide && waiting.line!==s.line)
+    }
     assert.ok(advanceBell(city,s,i*2+((bits>>i)&1)))
     assert.equal(advanceBell(city,bellScene(city,game.quest,2),i*2),undefined)
   }
