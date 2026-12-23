@@ -169,7 +169,7 @@ export default async function makeScene (gl, observer) {
         world.cast?.(now,day,{feet,observer:true},framebuffer,mobs)
         return
       }
-      coop?.update(eye, feet, yaw, hands, !!(action?.mine || action?.build), day.hour, viewYaw, viewPitch)
+      coop?.update(eye, feet, yaw, hands, !!(action?.mine || action?.build), day.time, viewYaw, viewPitch)
       blast.night = day.night
       blast.sun = day.sun
       if (coop && action?.reset) {
@@ -201,7 +201,7 @@ export default async function makeScene (gl, observer) {
       }
       blast.update(now, action, feet, eye, landing)
       town.save()
-      if (ready) state.tick(now,day.hour)
+      if (ready) state.tick(now,day.time)
       try { world.save?.flush() } catch { world.save = world.sourceChanged = null; saveFailed() }
       world.update(eye, blast.scatter, blast.columnReady, blast.liquids.columnGone)
       const stats = blast.mobs.stats

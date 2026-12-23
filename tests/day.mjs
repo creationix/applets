@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { maskSize, bit, word } from '../libs/height.js'
-import { makeDay } from '../libs/day.js'
+import { makeDay, dayLength } from '../libs/day.js'
 import { makeBlast } from '../libs/blast.js'
 import { blocks } from '../libs/blocks.js'
 import terrain, { index } from '../libs/chunk-data.js'
@@ -154,4 +154,35 @@ assert.equal(hopper.burning,0,'water extinguishes sunlight fire immediately')
 arena.liquids.reset()
 for (let t=5000;t<17000;t+=100) step(t)
 assert.ok(hopper.dead,'sustained sunlight kills an exposed monster')
-console.log('Moving shadows, roof edits, fire sources and sunlight damage passed')
+// The moon: full and opposite the sun at a new world's first midnight, new
+// and beside the sun two weeks later, a quarter of the sky away in between.
+const phases = makeDay(8)
+const near = (a,b,what) => assert.ok(Math.abs(a-b)<1e-6,what+': '+a+' is not '+b)
+const at = days => { phases.update(1+days*dayLength); return phases }
+const spread = sky => sky.sun[0]*sky.moonAt[0]+sky.sun[1]*sky.moonAt[1]+sky.sun[2]*sky.moonAt[2]
+phases.update(1)
+near(at(2/3).time,24,'Midnight')
+near(at(2/3).moon,.5,'First midnight')
+near(spread(at(2/3)),-1,'A full moon is opposite the sun')
+near(at(2/3).moonAt[1],1,'A full moon is overhead at midnight')
+near(at(7+2/3).moon,.75,'A week on')
+near(spread(at(7+2/3)),0,'A half moon is a quarter of the sky from the sun')
+near(at(14+2/3).moon,0,'Two weeks on')
+near(spread(at(14+2/3)),1,'A new moon rides beside the sun')
+near(at(21+2/3).moon,.25,'Three weeks on')
+near(at(28+2/3).moon,.5,'A month on')
+near(at(28+2/3).time,24,'The clock wraps after a month')
+// It falls behind the sun: a waxing moon is still up after sunset.
+const dusk = at(17+5/12)
+near(dusk.hour,18,'Sunset')
+assert.ok(dusk.moon>0 && dusk.moon<.25 && dusk.moonAt[1]>.2,'A young moon hangs in the evening sky')
+// A saved clock or a host's clock carries the moon's age with it.
+const later = makeDay(14*24+24)
+later.update(1)
+near(later.hour,0,'Saved hour')
+near(later.moon,0,'Saved moon')
+const guest = makeDay(8)
+guest.update(1,7*24+24)
+near(guest.hour,0,'Host hour')
+near(guest.moon,.75,'Host moon')
+console.log('Moving shadows, roof edits, fire sources, sunlight damage and the moon passed')

@@ -397,6 +397,15 @@ minutes (two game minutes per second of play), starting at 08:00. Use
 /fly/?hour=17.9 for a sunset in three seconds or /xr/?hour=21
 for immediate night. Shared worlds follow the host's clock.
 
+The moon takes 28 days to go round, about five and a half hours of play.
+It falls a little further behind the sun each day, and is lit on the side
+that faces the sun. A new world's first midnight has a full moon opposite
+the sun. A week later a half moon rises at midnight, after two weeks the
+new moon rides unseen beside the sun, and a young crescent then hangs in
+the evening sky. By day the moon is pale. The saved clock and the host's
+clock carry the moon's age. The `hour` option always starts at a full
+moon. Night light on the ground does not change with the moon.
+
 From 06:00 direct sunlight sets monsters on fire. In shade the flames
 burn for up to 3.4 more seconds. Water puts them out immediately. At 18:00 friendly creatures walk away and disappear once
 out of view. Monsters start spawning while they leave. Co-op stays peaceful.
