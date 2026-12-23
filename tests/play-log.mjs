@@ -54,9 +54,8 @@ quest.fight.active = false
 run(2)
 // A second try wins.
 quest.fight.active = true
-run(4)
-state.hp = 0
-run(1)
+run(5)
+// The winning blow arrives as the next guardian's full health.
 state.wins = 1
 state.hp = 14
 run(1)

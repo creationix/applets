@@ -73,7 +73,9 @@ export function playLog (game) {
     // landed are the whole party's.
     const active = quest.fight.active && !stats.respawn
     if (fight) {
-      if (quest.state.wins===fight.id && quest.state.hp<fight.hp) fight.dealt += fight.hp-quest.state.hp
+      // The winning blow arrives as the next guardian's full health, so it counts for what was left.
+      if (quest.state.wins>fight.id) fight.dealt += fight.hp
+      else if (quest.state.hp<fight.hp) fight.dealt += fight.hp-quest.state.hp
       fight.hp = quest.state.hp
       if (stats.hearts<hearts) fight.taken += hearts-stats.hearts
     }
