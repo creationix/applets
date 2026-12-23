@@ -278,6 +278,12 @@ free in Creative and after restoring the sky. Release climb to hover or
 double-tap Jump again to dive. The boots prevent landing damage without
 reducing the crater. Earn Comet strike by dropping at least 32 blocks
 onto the gold center of a target tower in Survival.
+
+Creative flight gathers speed while it holds a course, so the high sky
+isn't a long wait. It flies at 12 blocks a second for the first second,
+then gains 6 more each second up to 60, or 72 with boost. Steering keeps
+the speed. Letting go or doubling back sheds it within a second. Survival
+flight and the headset keep the plain speed. Run `node tests/cruise.mjs`.
 In Survival, drops up to three blocks are safe. Four blocks cost half a
 heart, five cost one, thirteen cost two and twenty-five cost three. A six-block fall punches a one-block hole.
 Falls crack the surviving rim of the crater. Stone and masonry become

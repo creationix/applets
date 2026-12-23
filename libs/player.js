@@ -19,6 +19,25 @@ export function moveSpeed (flying, fast, sneak, xr = false) {
   return xr ? (fast ? 7 : 3) : (fast ? 10.5 : 5.5)
 }
 
+// Creative flight gathers speed while it holds a course, so the high sky
+// isn't a long wait. Nothing for the first second, then 6 blocks a second
+// more each second, up to 48 more. Steering keeps it. Letting go or
+// doubling back sheds it within a second.
+export const cruiseLimit = 48
+export function cruise () {
+  let held = 0, extra = 0
+  const last = [0,0,0]
+  // heading: the way the player is flying, or nothing when they aren't.
+  return (seconds, heading) => {
+    const l = heading ? Math.hypot(heading[0],heading[1],heading[2]) : 0
+    const steady = l>.5 && (heading[0]*last[0]+heading[1]*last[1]+heading[2]*last[2])/l>.9
+    held = steady ? held+seconds : 0
+    for (let i=0;i<3;i++) last[i] = l>.5 ? heading[i]/l : 0
+    extra = held>1 ? Math.min(cruiseLimit,extra+6*seconds) : Math.max(0,extra-60*seconds)
+    return extra
+  }
+}
+
 export function overlapsPlayer (x, y, z, feet, eye) {
   return Math.abs(x + 0.5 - feet[0]) < 0.5 + radius &&
     Math.abs(z + 0.5 - feet[2]) < 0.5 + radius &&

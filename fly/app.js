@@ -3,7 +3,7 @@ import { followCamera, facing } from './camera.js'
 import { controls } from './playground.js'
 import { touchControls } from './touch.js'
 import { makeGamepad } from './gamepad.js'
-import { makePlayer, moveSpeed } from '../libs/player.js'
+import { makePlayer, moveSpeed, cruise } from '../libs/player.js'
 import makeScene from '../libs/scene.js'
 import * as mat4 from '../vendor/gl-matrix-3.3.0/mat4.js'
 import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
@@ -96,6 +96,7 @@ makeScene(gl).then(scene => {
     camera.blur()
   }
   const survival = () => !!scene.blast.gear.survival
+  const gather = cruise()
   const canFly = () => scene.blast.gear.flight
   function toggleFlight () {
     flying = scene.blast.gear.toggleFlight(flying,scene.blast.now)
@@ -262,7 +263,6 @@ makeScene(gl).then(scene => {
     onDrag(pad.lookX * delta * 0.36, pad.lookY * delta * 0.24)
     const fast = pad.fast || ctrl
     const sneak = (pad.sneak || move.ShiftLeft || move.ShiftRight) && !flying
-    const dist = -delta / 1000 * moveSpeed(flying,fast,sneak)
     const ry = move.rotateY * Math.PI / 180
     const rx = move.rotateX * Math.PI / 180
 
@@ -274,6 +274,7 @@ makeScene(gl).then(scene => {
     } else if (!sprinting && !sprintLabel.hidden) sprintLabel.hidden = true
     if (l > 1) vec3.scale(T, T, 1 / l)
     vec3.rotateY(T, T, [0, 0, 0], ry)
+    const dist = -delta / 1000 * (moveSpeed(flying,fast,sneak) + gather(delta / 1000, flying && !survival() ? T : null))
     const stats = scene.blast.mobs.stats
     const swimUp = !!stats?.swimming && !!(move.Space || pad.lift > 0)
     const landing = player.move(delta / 1000, T[0] * dist, T[2] * dist, swimUp, flying ? T[1] * dist : null,
