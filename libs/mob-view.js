@@ -295,7 +295,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
         Object.assign(body,body.strike)
         body.phase = (body.phase+Math.min(110,now-body.at)/350)%1
       }
-      const heat = id==='self' ? game.comet : body.comet
+      const heat = id==='self' ? Math.max(game.comet || 0,game.wake || 0) : body.comet
       const hidden = body.armOnly && body.phase==null
       if (hidden && !heat) return
       const { feet, yaw } = body
@@ -307,7 +307,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       s = Math.sin(yaw)
       let stride = strides.get(id)
       if (!stride) {
-        stride = { x: feet[0], y: feet[1], z: feet[2], leanX:0, leanZ:0, time: now, phase: 0, amount: 0 }
+        stride = { x: feet[0], y: feet[1], z: feet[2], tail:[0,1,0], time: now, phase: 0, amount: 0 }
         strides.set(id,stride)
       }
       const dt = now-stride.time
@@ -315,11 +315,16 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
         const distance = Math.min(.5, Math.hypot(feet[0]-stride.x, feet[2]-stride.z))
         stride.phase += distance * 4.2
         stride.amount += (Math.min(1,distance*420/dt)-stride.amount)*Math.min(1,dt*.014)
-        const descent = stride.y-feet[1]
-        if (descent>.01) {
-          const blend = Math.min(1,dt/65)
-          stride.leanX += (Math.max(-.2,Math.min(.2,(stride.x-feet[0])/descent))-stride.leanX)*blend
-          stride.leanZ += (Math.max(-.2,Math.min(.2,(stride.z-feet[2])/descent))-stride.leanZ)*blend
+        // A wake trails the way the body came from. A guest's pose arrives
+        // in steps, so only a frame that moved turns it.
+        const back = [stride.x-feet[0],stride.y-feet[1],stride.z-feet[2]]
+        const moved = Math.hypot(...back)
+        if (moved>.01) {
+          const blend = Math.min(1,dt/90), tail = stride.tail
+          for (let i=0;i<3;i++) tail[i] += (back[i]/moved-tail[i])*blend
+          const size = Math.hypot(...tail)
+          if (size>.001) for (let i=0;i<3;i++) tail[i] /= size
+          else tail.splice(0,3,back[0]/moved,back[1]/moved,back[2]/moved)
         }
         stride.y = feet[1]
         stride.x = feet[0]
@@ -333,7 +338,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
       if (heat && !casting) {
         c = 1
         s = 0
-        comet(box,heat,game.now,x,y,z,stride.leanX,stride.leanZ,first || body.armOnly)
+        comet(box,heat,game.now,x,y,z,stride.tail,first || body.armOnly)
       }
     }
     player('self', avatar, avatar?.xr)

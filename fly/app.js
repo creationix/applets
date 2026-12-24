@@ -3,7 +3,7 @@ import { followCamera, facing } from './camera.js'
 import { controls } from './playground.js'
 import { touchControls } from './touch.js'
 import { makeGamepad } from './gamepad.js'
-import { makePlayer, moveSpeed, cruise } from '../libs/player.js'
+import { makePlayer, moveSpeed, cruise, wakeHeat } from '../libs/player.js'
 import makeScene from '../libs/scene.js'
 import * as mat4 from '../vendor/gl-matrix-3.3.0/mat4.js'
 import * as vec3 from '../vendor/gl-matrix-3.3.0/vec3.js'
@@ -220,6 +220,7 @@ makeScene(gl).then(scene => {
   })
 
   let time = performance.now(), playTime = time
+  let pace = 0
 
   const seat = scene.blast.coop?.seat || 0
   const spawn = () => makePlayer(scene.solid, 14.5 - (seat % 4)*2, 13.5 - 1.62, 23.5 - Math.floor(seat/4))
@@ -277,6 +278,7 @@ makeScene(gl).then(scene => {
     const dist = -delta / 1000 * (moveSpeed(flying,fast,sneak) + gather(delta / 1000, flying && !survival() ? T : null))
     const stats = scene.blast.mobs.stats
     const swimUp = !!stats?.swimming && !!(move.Space || pad.lift > 0)
+    const [fromX,fromY,fromZ] = player.feet
     const landing = player.move(delta / 1000, T[0] * dist, T[2] * dist, swimUp, flying ? T[1] * dist : null,
       sneak ? 1.32 : 1.62, sneak, stats?.current, stats?.swimming, autoJump, scene.blast.gear, !!(move.Space || pad.lift>0))
 
@@ -296,6 +298,9 @@ makeScene(gl).then(scene => {
     if (action && position !== player.eye) action.camera = position
     const yaw = face(playTime, delta, ry + Math.PI, third, T, action)
     scene.blast.comet = player.comet
+    // Fast flight trails fire too. It goes by the ground actually covered, so a wall puts it out.
+    if (delta > 0) pace += (Math.min(120,Math.hypot(player.feet[0]-fromX,player.feet[1]-fromY,player.feet[2]-fromZ)*1000/delta)-pace)*Math.min(1,delta/150)
+    scene.blast.wake = flying ? wakeHeat(pace) : 0
     if (scene.update(player.eye, player.feet, action, playTime, yaw, undefined, landing, null, ry, rx)) {
       face = facing()
       player = spawn()

@@ -394,7 +394,9 @@ export async function connect (code, seed, observer, shared = true, open = false
     sentHeight=eye[1]
     const pose = { count:hosting ? log.length : undefined, strike:strikePose(game,eye,yaw), hour, viewYaw, viewPitch, look:game.look, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now }
     if (hosting) pose.story=game.quest?.state
-    if (game.comet) pose.comet = game.comet
+    // Peers draw the wake of a fall or of fast flight from one figure.
+    const heat = Math.max(game.comet || 0,game.wake || 0)
+    if (heat) pose.comet = heat
     pose.magnet = game.gear.equipped.has('magnet')
     pose.respawning = !!game.mobs.stats.respawn
     if (watched || (hosting && players.size)) {

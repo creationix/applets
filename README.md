@@ -284,6 +284,12 @@ isn't a long wait. It flies at 12 blocks a second for the first second,
 then gains 6 more each second up to 60, or 72 with boost. Steering keeps
 the speed. Letting go or doubling back sheds it within a second. Survival
 flight and the headset keep the plain speed. Run `node tests/cruise.mjs`.
+
+Flight faster than 26 blocks a second trails comet fire, as a fall of
+100 blocks does. A plain boost stays dark and a gathered cruise burns.
+The fire streams away from the motion: it starts at the head and runs
+down past the boots in a climb, and runs out behind in level flight.
+Other players see it too. Run `node tests/comet.mjs`.
 In Survival, drops up to three blocks are safe. Four blocks cost half a
 heart, five cost one, thirteen cost two and twenty-five cost three. A six-block fall punches a one-block hole.
 Falls crack the surviving rim of the crater. Stone and masonry become
