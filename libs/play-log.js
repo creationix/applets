@@ -15,7 +15,7 @@ export function playLog (game) {
   const steps = [], fights = [], deaths = [], errors = [], inputs = {}
   let start, clock = 0, loaded = 0, from, seen, spot, origin, walked = 0, far = 0
   let frames = 0, span = 0, slow = 0, worst = 0, last = 0, sent = 0, fight, hearts, dead = false
-  let players = 0, placed = 0, badges = 0, dirty = false
+  let players = 0, placed = 0, badges = 0
 
   const view = globalThis.window
   if (view) {
@@ -24,7 +24,6 @@ export function playLog (game) {
     }
     const failed = (message,where) => {
       if (errors.length<6) errors.push([Math.round(clock),String(message).slice(0,160),String(where || '').slice(-80)])
-      dirty = true
     }
     view.addEventListener('error',e => failed(e.message,e.filename && e.filename+':'+e.lineno))
     view.addEventListener('unhandledrejection',e => failed(e.reason?.message || e.reason,''))
@@ -67,7 +66,6 @@ export function playLog (game) {
     if (state.some((n,i) => n!==seen[i])) {
       if (steps.length<120) steps.push([Math.round(clock),...state])
       seen = state
-      dirty = true
     }
     // One entry for each try at a guardian. In a shared world the hits
     // landed are the whole party's.
@@ -85,17 +83,16 @@ export function playLog (game) {
         fights.push([fight.id,Math.round(fight.at),Math.round(clock-fight.at),fight.dealt,round(fight.taken),end])
       }
       fight = null
-      dirty = true
     }
     if (active && !fight) fight = {id:quest.state.wins,at:clock,hp:quest.state.hp,dealt:0,taken:0}
     hearts = stats.hearts
     if (stats.respawn && !dead && deaths.length<80) {
       deaths.push([Math.round(clock),stats.cause || 'unknown',Math.round(feet[1])])
-      dirty = true
     }
     dead = !!stats.respawn
-    // A session has no end, so it sends what it has every two minutes.
-    if (dirty && clock-sent>120) send()
+    // A session has no end, and a quiet one may never get to send as its page
+    // is put away, so it sends what it has every two minutes.
+    if (clock-sent>120) send()
   }
 
   function summary () {
@@ -134,7 +131,6 @@ export function playLog (game) {
     } catch { return }
     if (log.length>limit) return
     sent = clock
-    dirty = false
     const build = (globalThis.document?.querySelector('meta[name="version"]')?.content || 'unknown').slice(0,64)
     const request = [(hosted() ? '' : home)+'/_revision/sql/submit-play',{
       method:'POST', keepalive:true, credentials:hosted() ? 'same-origin' : 'omit',
