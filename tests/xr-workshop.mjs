@@ -63,4 +63,19 @@ for (let i=0;i<6;i++) {
 assert.deepEqual(seen,expected)
 press(0,4)
 assert.ok(!gear.workshop.browsing)
-console.log('Wrist placement, crafting dependencies, tool equip and all pack groups passed')
+// Monsters is the last row, one step back from the first.
+gear.cursor=0
+press(0,1)
+const shown=()=>{
+  const lines=[]
+  gear.workshop.draw({fillRect(){},fillText:t=>lines.push(t)})
+  return lines
+}
+for (const level of ['Normal','Hard','Easy','Normal']) {
+  assert.ok(shown().includes('Monsters') && shown().includes(level))
+  trigger()
+}
+assert.equal(gear.level,2)
+press(0,0)
+assert.equal(gear.cursor,0)
+console.log('Wrist placement, crafting dependencies, tool equip, all pack groups and the monster level passed')

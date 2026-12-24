@@ -1,4 +1,4 @@
-import { choices, sources } from '../libs/gear.js'
+import { choices, sources, levels } from '../libs/gear.js'
 
 const groups=[
   ['Equipment','Fire TNT Bucket Pickaxe Stone_sword Axe Shovel Shears Water Lava'],
@@ -8,6 +8,10 @@ const groups=[
   ['Decor','Books Barrel Furnace Firebox Bench Loom Jukebox Checker Parquet Lantern IceLight Rosette'],
   ['Colors','Ruby Orange Yellow Lime Teal Blue Violet Pink Stars']
 ]
+
+// The headset has no pause menu, so its last row sets how hard monsters are.
+const monsters={name:'Monsters',effect:'How hard they and guardians are for you',cost:{}}
+const rows=[...choices,monsters]
 
 export function workshop (gear,items,available,select) {
   const categories=groups.map(([name,names])=>({
@@ -56,10 +60,11 @@ export function workshop (gear,items,available,select) {
   function craft (step,confirm,now) {
     if (step) {
       parents.length=0
-      gear.cursor=(gear.cursor+choices.length+step)%choices.length
+      gear.cursor=(gear.cursor+rows.length+step)%rows.length
     }
     if (!confirm) return
-    const recipe=choices[gear.cursor]
+    const recipe=rows[gear.cursor]
+    if (recipe===monsters) return gear.setLevel((gear.level+1)%levels.length,now)
     const child=component(recipe)
     if (gear.status(recipe)==='Need more' && child>=0) {
       parents.push(gear.cursor)
@@ -94,15 +99,15 @@ export function workshop (gear,items,available,select) {
       text('X  Craft       Y  Close',24,495,670,gold,24)
       return
     }
-    const selected=choices[gear.cursor], status=gear.status(selected)
+    const selected=rows[gear.cursor], status=selected===monsters?levels[gear.level]:gear.status(selected)
     text('Craft',22,44,290,mint,32)
     text('Right grip   Pack       X   Quests',302,42,394,gold)
-    const first=Math.max(0,Math.min(gear.cursor-3,choices.length-7))
+    const first=Math.max(0,Math.min(gear.cursor-3,rows.length-7))
     for (let i=first;i<first+7;i++) {
       const y=64+(i-first)*53
       ctx.fillStyle=i===gear.cursor?'#91662b':'#243f51'
       ctx.fillRect(18,y,245,48)
-      text(choices[i].name,30,y+33,220)
+      text(rows[i].name,30,y+33,220)
     }
     text(selected.name,283,99,410,gold,32)
     text(selected.effect,283,135,416,'#d3e5ed',23)
@@ -117,7 +122,7 @@ export function workshop (gear,items,available,select) {
     } else text(status,283,195,400,mint)
     const child=component(selected)
     const action=status==='Need more' ? child<0?'Gather the missing materials':'Right trigger   ›   Make '+choices[child].name :
-      selected.id==='mode'?'Right trigger   ›   Switch mode':status==='Craft'?'Right trigger   ›   Craft':'Equip items from the Pack'
+      selected===monsters?'Right trigger   ›   Change level':selected.id==='mode'?'Right trigger   ›   Switch mode':status==='Craft'?'Right trigger   ›   Craft':'Equip items from the Pack'
     text(action,22,460,677,mint)
     text(parents.length?'Making a part for '+choices[parents[parents.length-1]].name:'Stick or left trigger / grip to browse   ·   Y to close',22,496,675,gold,24)
   }

@@ -46,7 +46,8 @@ Eclipse Wraith. `tests/campaign.mjs` plays all nine fights with a player
 who walks or flies at normal speed and heeds every warning. That player is
 never hit.
 
-Pause has a Monsters button with three levels: Easy, Normal and Hard. A
+Pause has a Monsters button with three levels: Easy, Normal and Hard. In
+XR it is the last row of Craft. A
 hit from a monster or a guardian costs half as many hearts on Easy and
 half as many again on Hard. Every warning and opening lasts 35% longer
 on Easy and 25% shorter on Hard. Falls, fire, drowning and blasts cost
