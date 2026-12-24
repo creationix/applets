@@ -465,7 +465,7 @@
     #rate { position:fixed; top:calc(64px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:3; padding:10px 18px;
       border-radius:999px; border:2px solid #ffd75e; background:#162028f0; color:#ffd75e; font:bold 16px system-ui; cursor:pointer }
     #rate[hidden] { display:none }
-    #pause.confirming #auto-jump,#pause.confirming #share-play,#pause.confirming #share-words,#pause.noting #share-words { display:none }
+    #pause.confirming #auto-jump,#pause.confirming #monsters,#pause.confirming #share-play,#pause.confirming #share-words,#pause.noting #share-words { display:none }
     #share-words { display:block; margin:6px 4px 2px; color:#b4c6d6; font-size:12px; line-height:1.35 }
     #pause #resume { background: #326d4c; }
     #pause.confirming #restart { background: #98391d; }
@@ -607,6 +607,7 @@
     <button id="resume" type="button" autofocus>Back to game</button>
     <a id="read-guide" href="/app/guide/#controls">How to play</a>
     <button id="auto-jump" type="button" aria-pressed="false">Auto-jump</button>
+    <button id="monsters" type="button">Monsters</button>
     <button id="share-play" type="button" aria-pressed="false">Share play data</button>
     <small id="share-words"></small>
     <button id="fullscreen" type="button" hidden>Fullscreen · F</button>

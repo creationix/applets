@@ -1,5 +1,5 @@
 import { blocks as tiles } from '../libs/blocks.js'
-import { handTools } from '../libs/gear.js'
+import { handTools, levels } from '../libs/gear.js'
 import { toolArt } from './tool-art.js'
 import { mouseLook } from './mouse.js'
 import { tileIcon } from '../libs/tiles.js'
@@ -223,6 +223,13 @@ export function controls (canvas, scene, drag) {
   // A note names its session only when the session is shared too.
   const note = feedbackForm(pause.querySelector('#feedback'),() => sharing.on && scene.log?.send() ? scene.log.id : undefined)
   sharingSwitch(pause.querySelector('#share-play'))
+  // Easy, Normal or Hard monsters and guardians, for this player alone.
+  const monsters = pause.querySelector('#monsters')
+  const showLevel = () => { monsters.textContent = 'Monsters · '+levels[gear.level] }
+  monsters.onclick = () => {
+    gear.setLevel((gear.level+1)%levels.length,scene.blast.now)
+    showLevel()
+  }
   pause.querySelector('#share-words').textContent = 'Tells Tim, who makes Craft, how your games go. '+words
   const rate = document.getElementById('rate')
   let celebrated = false, rateUntil = 0
@@ -278,6 +285,7 @@ export function controls (canvas, scene, drag) {
         : !gear.flight ? 'Space to jump · Mine and collect blocks · C to craft or change mode'
         : 'WASD to move · Ctrl to sprint · Shift to sneak or descend · Double-tap Space to toggle flight'
     resume.textContent = noting ? 'Back' : confirming ? 'Cancel' : 'Back to game'
+    showLevel()
     restart.textContent = confirming ? 'Erase and rebuild' : 'Rebuild world'
     if (!pause.open) pause.showModal()
     resume.focus()

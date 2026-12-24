@@ -15,8 +15,9 @@ export const attacks = {
 
 // Openings run 15 to 50 percent past their base time and the next windup
 // waits a little longer, so a counter has room and the rhythm isn't fixed.
+// `m.slack` stretches every warning and opening on Easy and trims them on Hard.
 export function open (m,now,base,rest=250) {
-  m.exposed = m.recover = now+base*(1.15+.35*Math.random())
+  m.exposed = m.recover = now+base*(m.slack || 1)*(1.15+.35*Math.random())
   m.ready = m.recover+rest+250*Math.random()
 }
 
@@ -58,7 +59,7 @@ export function pursue (m,now,feet,distance,angle,aggressive,clear,hurtPlayer,so
     if (contact) {
       hurtPlayer(now,m.type==='ram' ? 1.5 : 1,m.type)
       m.recoil = now+280
-      m.ready = now+(aggressive ? 900 : 1300)+400*Math.random()
+      m.ready = now+((aggressive ? 900 : 1300)+400*Math.random())*(m.slack || 1)
     } else {
       open(m,now,1400)
       sound('opening')
@@ -68,7 +69,7 @@ export function pursue (m,now,feet,distance,angle,aggressive,clear,hurtPlayer,so
   m.goal = angle
   if (now>=m.ready && distance<=attack.range && (m.grounded || m.aquatic) && clear(m.p,feet)) {
     if (attack.fuse && !attack.speed) return arm(m,now,sound)
-    m.warning = now+attack.windup
+    m.warning = now+attack.windup*(m.slack || 1)
     m.aim = distance
     m.speed = 0
     m.rush = leap ? distance*1000/attack.duration : attack.speed

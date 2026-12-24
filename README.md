@@ -46,6 +46,16 @@ Eclipse Wraith. `tests/campaign.mjs` plays all nine fights with a player
 who walks or flies at normal speed and heeds every warning. That player is
 never hit.
 
+Pause has a Monsters button with three levels: Easy, Normal and Hard. A
+hit from a monster or a guardian costs half as many hearts on Easy and
+half as many again on Hard. Every warning and opening lasts 35% longer
+on Easy and 25% shorter on Hard. Falls, fire, drowning and blasts cost
+the same on all three. The level belongs to the player, so two players
+in one world can each have their own, and a monster follows the level
+of the player it is after. It is saved with the player, and the last
+choice on a device starts its next world. Normal is the game as it was.
+Run `node tests/monster-level.mjs`.
+
 The host saves story milestones, lit towers and guardian health per world.
 Guests report milestones and attacks. Each player simulates the guardian's
 movement and attacks locally, so two players can see it in different
@@ -163,8 +173,8 @@ Run `node tests/player-notes.mjs` for the offline request.
 Each session sends Tim a short summary to fix and balance the game: how
 long it ran, quest progress with the time of each step, every guardian
 fight (tries, length, hits landed and taken), deaths and their cause, the
-frame rate, the screen size, the kinds of input used, places found and
-lost, and page errors. It holds no name, account or typed text. A typed
+frame rate, the screen size, the kinds of input used, the monster level,
+places found and lost, and page errors. It holds no name, account or typed text. A typed
 seed is sent as "custom". `libs/play-log.js` builds it and sends it when
 the page hides and every two minutes, to the `submit-play` action. The
 `plays` action reads it, for the owner only:

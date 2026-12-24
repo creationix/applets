@@ -50,9 +50,9 @@ function cast (m,now,feet,d,angle,all,clear,hurt,damage,call,sound) {
   if (m.warning) {
     if (now<m.warning) return false
     m.warning=0
-    m.ready=now+(healer?3900:2500)
+    m.ready=now+(healer?3900:2500)*(m.slack || 1)
     m.recover=now+800
-    m.exposed=now+1150*(1.15+.35*Math.random())
+    m.exposed=now+1150*(m.slack || 1)*(1.15+.35*Math.random())
     if (m.patient && !m.patient.dead && gap(m.patient.p,m.p)<10 && clear(m.p,m.patient.p)) {
       m.patient.hp=Math.min(m.patient.maxHP,m.patient.hp+2)
       m.patient.heartUntil=now+900
@@ -77,7 +77,7 @@ function cast (m,now,feet,d,angle,all,clear,hurt,damage,call,sound) {
   if (now>=m.ready && d<=a.range && clear(m.p,feet)) {
     m.patient=healer && all.find(o=>o!==m && o.hostile && !o.dead && o.hp<o.maxHP && gap(o.p,m.p)<9 && clear(m.p,o.p))
     m.goal=m.patient ? Math.atan2(m.patient.p[0]-m.p[0],m.patient.p[2]-m.p[2]) : angle
-    m.warning=now+a.windup
+    m.warning=now+a.windup*(m.slack || 1)
     m.aim=a.range
     m.speed=0
     sound('windup')

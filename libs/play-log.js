@@ -100,7 +100,7 @@ export function playLog (game) {
     return {
       v:1, page:game.page, secs:Math.round(clock), load:loaded,
       world:{seed:/^[0-9a-f]{8}$/.test(game.seed) || game.seed==='craft' ? game.seed : 'custom',open:!!game.open,
-        role:game.coop ? game.coop.hosting ? 'host' : 'guest' : 'solo',players:players+1,survival:!!gear.survival},
+        role:game.coop ? game.coop.hosting ? 'host' : 'guest' : 'solo',players:players+1,survival:!!gear.survival,level:gear.level},
       device:{w:view?.innerWidth,h:view?.innerHeight,dpr:round(view?.devicePixelRatio || 1),
         touch:(globalThis.navigator?.maxTouchPoints || 0)>0,app:globalThis.navigator?.userAgent.match(/\bCraft(Pad|Mac|Phone|TV)\b/)?.[1] || null,inputs},
       speed:frames ? {fps:Math.round(1000*frames/span),slow:round(100*slow/frames),worst:Math.round(worst)} : null,

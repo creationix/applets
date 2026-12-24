@@ -1,5 +1,6 @@
 import { materials } from './materials.js'
 import { guardians } from './quest-book.js'
+import { slack } from './gear.js'
 
 // One row per guardian. The Star Eater changes shell with its health.
 // Every guardian leaps at the player as well as making its own attack.
@@ -11,7 +12,7 @@ const range = [[3.2,5],[3.6,5.5],[3.2,5],[3.6,5],[3.4,5],[3.8,6],[4.6,6.5],[4.6,
 export function encounter (game,sound,send) {
   const gear=game.gear
   const api={tick,attack,reset,trail:[]}
-  let now=0, begin, rush, lead, next, ready, exposed, sealed, hit, stage, round, cooldown, feet, at, from, to, side=1
+  let now=0, begin, rush, lead, next, ready, exposed, sealed, hit, stage, round, cooldown, feet, at, from, to, side=1, give=1
   function reset () {
     api.active=api.warn=false
     api.leap=api.dive=api.progress=0
@@ -78,12 +79,14 @@ export function encounter (game,sound,send) {
     if (now>=next) {
       // A new round: it rushes to the player's flank, then winds up.
       const haste=1-.3*api.rage
+      // Each player sees their own fight, so the warning and the rest follow their own level.
+      give=slack[gear.level] ?? 1
       round++
       side=-side
       begin=now
       rush=650*haste
-      lead=rush+1100*haste
-      next=begin+lead+(shell==='Dodge' ? 1750 : 900)
+      lead=rush+1100*haste*give
+      next=begin+lead+(shell==='Dodge' ? 1750*give : 900)
       api.pattern=patterns[id][round%patterns[id].length]
       const bearing=Math.atan2(at[0]-px,at[2]-pz)+side*(.8+.5*(round%2))
       from=[at[0],at[2]]
@@ -134,7 +137,7 @@ export function encounter (game,sound,send) {
         if (danger) game.mobs.hurtPlayer(now,id>=5?2:1,'guardian')
         sound(pattern==='slam' ? 'boom' : 'smack')
         if (pattern==='slam') game.impact?.(at,true)
-        if (shell==='Dodge') exposed=now+1700
+        if (shell==='Dodge') exposed=now+1700*give
       }
       api.warn=false
       api.leap=0
@@ -170,7 +173,7 @@ export function encounter (game,sound,send) {
         api.shell==='Water' && input.build && materials[input.material]?.name==='Water' && gear.count('Water')
       if (ok) {
         if (api.shell==='Pickaxe') gear.wear(now)
-        exposed=now+3200
+        exposed=now+3200*give
         sealed=exposed+2600
         ready=now+280
         sound('opening')

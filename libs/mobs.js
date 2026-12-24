@@ -5,7 +5,7 @@ import { defuse, pursue, strike } from './combat.js'
 import { seededRandom } from './noise.js'
 import { findTrail } from './fox.js'
 import { ceiling, surface as groundHeight, slotY } from './height.js'
-import { makeGear } from './gear.js'
+import { makeGear, harm, slack } from './gear.js'
 import { blocks } from './blocks.js'
 import { makeSweep } from './player.js'
 import { households } from './council.js'
@@ -71,7 +71,9 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
   function hurtPlayer (now, damage = 1, cause = 'mob') {
     if (stats.respawn || now < stats.immune || gear.block(now)) return
     stats.cause = cause
-    stats.hearts = Math.max(0, stats.hearts - damage * (gear.survival ? gear.tier>=2 ? .75 : 1 : .25))
+    // The monster level scales what monsters and guardians do, not falls, fire, water or blasts.
+    const wild = !['fall','blast','burn','drown'].includes(cause)
+    stats.hearts = Math.max(0, stats.hearts - damage * (wild ? harm[gear.level] ?? 1 : 1) * (gear.survival ? gear.tier>=2 ? .75 : 1 : .25))
     stats.hit = now + 450
     stats.immune = now + 1450
     if (!stats.hearts) {
@@ -387,6 +389,8 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       const tactical=game?.town && m.hostile
       const prey=tactical && !fleeing ? sense(m,game,feet,now,clear) : feet
       const aggressive = m.angry && (m.prey!=null ? game.coop.players.get(m.prey)?.survival : gear.survival)
+      // Warnings and openings last as long as the player it is after has chosen.
+      m.slack = slack[(m.prey!=null ? game.coop.players.get(m.prey)?.level : gear.level) ?? 1] ?? 1
       const chasing = tactical ? !!prey && !fleeing : m.hostile && (gear.survival || m.angry) && feet && !fleeing && !stats.respawn &&
         distance < (aggressive ? 20 : 13) && (m.aquatic ? liquids.underwater(feet,.1) : Math.abs(feet[1] - p[1]) < 2.1)
       if (!chasing) m.warning = m.charge = m.exposed = m.recover = 0

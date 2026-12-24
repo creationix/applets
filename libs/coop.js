@@ -281,6 +281,7 @@ export async function connect (code, seed, observer, shared = true, open = false
       hands, oldHands: old?.hands, seat: Number.isInteger(data.seat) ? Math.abs(data.seat) : 0,
       look: data.look ? appearance(data.look) : undefined,
       survival: typeof data.survival === 'boolean' ? data.survival : undefined,
+      level: [0,1,2].includes(data.level) ? data.level : 1,
       comet: Number.isFinite(data.comet) ? Math.max(0,Math.min(1,data.comet)) : 0,
       magnet: !!data.magnet, respawning: !!data.respawning,
       using: !!data.using, burning: !!data.burning })
@@ -392,7 +393,7 @@ export async function connect (code, seed, observer, shared = true, open = false
     if (hosting && room.members.size===1 && !watched) return
     next = now + 100
     sentHeight=eye[1]
-    const pose = { count:hosting ? log.length : undefined, strike:strikePose(game,eye,yaw), hour, viewYaw, viewPitch, look:game.look, survival:game.gear.survival, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now }
+    const pose = { count:hosting ? log.length : undefined, strike:strikePose(game,eye,yaw), hour, viewYaw, viewPitch, look:game.look, survival:game.gear.survival, level:game.gear.level, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now }
     if (hosting) pose.story=game.quest?.state
     // Peers draw the wake of a fall or of fast flight from one figure.
     const heat = Math.max(game.comet || 0,game.wake || 0)

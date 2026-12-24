@@ -17,6 +17,19 @@ const parts = [
   { id:'coil', name:'Coil', effect:'Power a shield or loot magnet', icon:'🌀', cost:{copper:2, crystal:1} }
 ]
 const partNames = new Set(parts.map(r=>r.name))
+// Each player picks how hard monsters and guardians are for them. `harm`
+// scales the hearts a hit costs, and `slack` the length of every warning
+// and opening. The last choice on a device starts its next world.
+export const levels = ['Easy','Normal','Hard']
+export const harm = [.5,1,1.5], slack = [1.35,1,.75]
+// Node warns when its own localStorage is touched, so only a page asks for one.
+const store = globalThis.document && globalThis.localStorage
+function remembered () {
+  try {
+    const n = Number(store?.getItem('craft.monsters') ?? 1)
+    return levels[n] ? n : 1
+  } catch { return 1 }
+}
 export const choices = [...parts, ...recipes,
   { id:'bucket', name:'Bucket', effect:'Carry a water or lava source', icon:'🪣', cost: {cord:1, copper:3} },
   { id:'tnt', name:'TNT', effect:'Make a charge for the hotbar', icon:'💥', cost: {cord:1, sand:3, crystal:1} },
@@ -57,7 +70,7 @@ export function makeGear (stats, sound) {
   let write
   const record = {badges:[],kit:[],off:[],placed:0,built:0}
   function snapshot () {
-    return {record:{...record,badges:[...record.badges],kit:[...record.kit],off:[...record.off]},survival:gear.survival, items:[...inventory], gems:stats.gems, equipped:[...equipped], durability:{...durability}}
+    return {record:{...record,badges:[...record.badges],kit:[...record.kit],off:[...record.off]},survival:gear.survival, level:gear.level, items:[...inventory], gems:stats.gems, equipped:[...equipped], durability:{...durability}}
   }
   function save () {
     gear.version++
@@ -67,6 +80,7 @@ export function makeGear (stats, sound) {
     if (data) {
       if (data.record) Object.assign(record,data.record)
       gear.survival = data.survival !== false
+      if (levels[data.level]) gear.level = data.level
       for (const [name,count] of data.items) {
         if ((name==='TNT' || name==='Bucket' || resources.has(name)) && Number.isSafeInteger(count) && count>0) inventory.set(name,count)
       }
@@ -123,6 +137,13 @@ export function makeGear (stats, sound) {
     save()
     return true
   }
+  function setLevel (n, now) {
+    if (!levels[n]) return
+    gear.level = n
+    try { store?.setItem('craft.monsters',String(n)) } catch {}
+    notice('Monsters · '+levels[n],now)
+    save()
+  }
   function toggleMode (now) {
     gear.survival = !gear.survival
     hold()
@@ -163,7 +184,7 @@ export function makeGear (stats, sound) {
     get freeFlight () { return !gear.survival || gear.tier===5 },
     get flight () { return gear.freeFlight || gear.has('comet') },
     hold, wear, durability, equipped, stats, message: '', until: 0, ready: 0, open: false, cursor: 0,
-    exchange, notice, cost, survival:true, version:0, bind, snapshot, count, collect, take, toggleMode, reset, mine, craft, loot, status, block, gem }
+    exchange, notice, cost, survival:true, level:remembered(), setLevel, version:0, bind, snapshot, count, collect, take, toggleMode, reset, mine, craft, loot, status, block, gem }
   function reset () {
     equipped.clear()
     hold()
