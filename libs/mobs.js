@@ -56,10 +56,7 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
       m.dead = now + 320
       defeated.set(m.home, now + 30000)
       const game=api.game
-      if (m.hostile) {
-        if (m.stolen) game?.town?.recover(m.stolen)
-        game?.town?.victory(m.p,melee ? caller?.look?.name || game.look?.name : null)
-      }
+      if (m.hostile) game?.town?.victory(m.p,melee ? caller?.look?.name || game.look?.name || 'Explorer' : null)
       if (m.type==='villager') game?.town?.fallen(m)
       if (m.loot && caller) game.coop.reward(caller.id,m.loot)
       else if (m.loot) reward(m.p,now,m.loot)
@@ -240,16 +237,10 @@ export function makeMobs (world, liquids, solid = world.solid, reward = () => {}
     }
     const town=life?.near(eye)
     if (town && !night) {
-      // In older worlds the smith stays at the market. Keep the current
-      // quest givers available even when households have moved away.
+      // In older worlds the smith stays at the market.
       const fixed=life.market && town===life.towns[0]
-      const clue=households.indexOf(life.story().who)
-      const helper=life.favor(town).who
-      let rank=0
       for (let i=0;i<6;i++) {
-        if (town.gone?.includes(i)) continue
-        const kept=rank++<town.people || i===clue || i===helper
-        if (!kept || (fixed && !i)) continue
+        if (town.gone.includes(i) || (fixed && !i)) continue
         const spots=[0,1,2,3].map(k=>{
           const angle=i*1.05+Math.floor(now/500)*.52+k*.6, r=5+k*2
           return [Math.floor(town.x+Math.sin(angle)*r),Math.floor(town.z+Math.cos(angle)*r),town.y]

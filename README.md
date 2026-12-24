@@ -97,24 +97,25 @@ world moves a solo world to the open layout. Guests follow the host.
 
 Each speaker’s observation has its own follow-up. Story characters ask for
 help until their objective is met, then offer a decision. Change the subject
-to ask about work, village life or travel. These branches use local events,
-family ties, town stores and trust under the player's display name. There is no model,
-network dialogue service, free text or saved transcript.
+to ask about work, village life or travel. These branches use local events
+and the village’s latest news. There is no model, network dialogue service,
+free text or saved transcript.
 
-Town manages food, timber, stone, tools, housing, morale and danger.
-Set Harvest, Construction or Patrol, then spend the shared stores on
-projects. A Watchtower strikes one enemy near the square every three
-seconds. Buildings are town upgrades with floating project lights. Repair
-crews restore housing capacity without overwriting player edits. Place a
-Bench under a roof two to five blocks above it for two more beds. Leave
-four blocks between Benches. Each town tracks twelve sites.
+Town shows what a village needs next. Each delivery earns a gem and counts
+towards the next building: the granary after two, the watchtower after
+three, the guild hall after three and the star beacon after four. The
+watchtower strikes one enemy near the square every three seconds. The
+beacon starts a lantern festival, and three more deliveries start another.
+Buildings show as floating project lights, so player builds stay untouched.
+A favor asks for a delivery, a monster defeated near town or a letter
+carried from it. Each village makes a new request when one is kept.
 
-The host updates up to eight settlements in 15-second shifts. One site
-lookup per half second rotates among explorers. An outlying cottage or
-tower 80+ blocks from existing towns can join a trade road. Distant towns
-need only counters and a short news history. The host owns decisions and
-creatures. As with crafting, each client manages its own pack. Town data
-is saved alongside the campaign and shared when it changes.
+The host tracks up to sixteen villages. One site lookup per half second
+rotates among explorers. An outlying cottage 80+ blocks from existing
+villages can join the road. The host owns decisions and creatures. As with
+crafting, each client manages its own pack. Town data is saved alongside
+the campaign and shared when it changes. Older saves keep their buildings
+and story, and drop the stores, morale and housing they no longer need.
 
 Run `node tests/town.mjs` and `node tests/tactics.mjs` for story and combat checks.
 
@@ -184,7 +185,7 @@ Sharing is on by default on the website and in packages installed by hand,
 and off in a store build until the player turns it on. The switch is Share
 play data in the pause menu, the lobby and the offline menu. The wrappers
 add `CraftTest` to the user agent when installed by hand (iOS: a
-provisioning profile or a sandbox receipt; macOS: no store receipt;
+provisioning profile or a sandbox receipt;
 Android: no installer, or the system's). `CRAFT_VERSION=<commit> bun
 native/pack.js` stamps the package's version.
 Run `node tests/play-log.mjs`.
@@ -467,8 +468,8 @@ An orange ! means the enemy has committed to an attack. A rested sword
 strike in the last 260 ms of a windup parries it. Strike a winding-up
 bandit from behind or interrupt an archer or shaman from any angle.
 Sidestep a shot, build cover, or lure another enemy across its path.
-Shamans heal allies and can summon a hopper. Injured bandits can steal
-grain and flee. Defeat the thief to recover it.
+Shamans heal allies and can summon a hopper. Injured bandits flee
+before they attack again.
 Step outside a hopper’s landing ring, sidestep a ram or snapper, or
 back out of a bandit’s sword arc. Snappers stop chasing on dry land.
 

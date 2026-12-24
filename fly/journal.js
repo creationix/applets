@@ -33,12 +33,12 @@ export function journal (dialog,gear,back) {
       tab===3 ? gear.record.badges.length+' earned · '+gear.record.placed+' blocks placed' :
       (book.marketOpen() ? 'Village market open' : 'Visit a village square to shop')+' · '+gear.stats.gems+' gems'
     if (tab>=4) {
-      const {town:t,trust,near}=gear.town.view()
+      const {town:t,near}=gear.town.view()
       heading.textContent=t?.name || 'No village yet'
       root.querySelector('strong').textContent='Town council'
       root.querySelector('span').textContent=near
-        ? 'Day '+t.day+' · '+t.people+' people · Trust '+trust+' · '+(t.festival?'Lantern festival':t.risk>=5?'Danger near town':'Roads open')
-        : !t ? 'Villages lie a short walk from where you landed' : t.lost ? 'Nobody lives here now' : 'Visit X '+t.x+' Z '+t.z+' to participate'
+        ? t.festival ? 'Lantern festival tonight' : 'Bring what the village needs to help it build'
+        : !t ? 'Villages lie a short walk from where you landed' : t.lost ? 'Nobody lives here now' : 'Visit X '+t.x+' Z '+t.z+' to help'
     } else heading.textContent='The Shattered Sky'
     tabs.forEach((el,i)=>el.setAttribute('aria-pressed',i===tab))
     list.replaceChildren()

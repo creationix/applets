@@ -9,7 +9,7 @@ const mobs=makeMobs(world,{})
 const feet=[0,0,8]
 const guest={feet:[0,0,6],eye:[0,1.6,6],look:{name:'Bea'},survival:true}
 const players=new Map([['guest',guest]])
-const game=mobs.game={gear:mobs.gear,mobs,coop:{players},town:{steal:()=>true}}
+const game=mobs.game={gear:mobs.gear,mobs,coop:{players},town:{}}
 const m={type:'archer',home:'archer',p:[0,0,0],hp:5,ready:0,recover:0,stunned:0,hostile:true,tactical:true}
 mobs.animals.push(m)
 const clear=()=>true,noop=()=>{}
@@ -38,7 +38,7 @@ assert.equal(ally.hp,3)
 m.type='bandit'
 m.hp=2
 step(19000,feet)
-assert.ok(m.stolen && m.retreat>19000)
+assert.ok(m.retreat>19000)
 const sword={held:'sword',wear:noop,notice:noop}
 m.warning=21000
 m.goal=0

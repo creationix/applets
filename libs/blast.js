@@ -116,7 +116,7 @@ export function makeBlast (world, sound = () => {}) {
     world.edits.push(edit)
     if (guest!==undefined) world.publish?.()
     liquids.blast(center,radius)
-    game.town?.disaster(center,radius,'blast',impact ? (guest===undefined ? game.look?.name : game.coop?.players.get(guest)?.look?.name) : null)
+    game.town?.disaster(center,radius)
     fire.blast(center,radius,now)
     detonate(p,now,radius,!impact || guest!==undefined)
     for (const other of charges) {
@@ -225,7 +225,6 @@ export function makeBlast (world, sound = () => {}) {
       if (op === 'place') {
         liquids.remove(x,y,z)
         world.place(x,y,z,a,b)
-        game.town?.zone(p,a)
       }
     }
   }

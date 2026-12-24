@@ -90,10 +90,7 @@ function cast (m,now,feet,d,angle,all,clear,hurt,damage,call,sound) {
 export function tactics (m,game,now,feet,d,angle,aggressive,clear,hurt,damage,call,sound) {
   const all=game.mobs.animals
   if (!m.warning && !m.charge && !m.fuse && now>=m.recover && now>=m.stunned) {
-    if (m.type==='bandit' && m.hp<=2 && !m.retreat) {
-      m.retreat=now+2600
-      m.stolen=game.town?.steal(m.p)
-    }
+    if (m.type==='bandit' && m.hp<=2 && !m.retreat) m.retreat=now+2600
     if (m.retreat>now) {m.goal=angle+Math.PI;return true}
     if (now>=(m.plan||0)) {
       m.plan=now+650

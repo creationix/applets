@@ -176,11 +176,10 @@ export function adventure (game,world,map,sound) {
   function rows (tab) {
     if (tab===4) return game.town.rows()
     if (tab===1 || tab===2) return (tab===1 ? traders : upgrades).map(item=>{
-      const [icon,name,description,base,id]=item
-      const cost=tab===1 && game.town ? game.town.price(base) : base
+      const [icon,name,description,cost,id]=item
       const effect=id==='comet' && gear.freeFlight ? 'Safe landings · Flight is free' : description
       const owned=gear.record.kit.includes(id)
-      return [icon,name,effect,owned ? gear.has(id)?'Equipped':'Equip' : ingredients(cost),()=>trade([icon,name,description,cost,id],tab===2,effect)]
+      return [icon,name,effect,owned ? gear.has(id)?'Equipped':'Equip' : ingredients(cost),()=>trade(item,tab===2,effect)]
     })
     if (tab===3) return Object.entries(badges).map(([id,row])=>[...row,gear.record.badges.includes(id)?'★ Earned':'Locked'])
     const list=tasks.map(([icon,name,hint],i)=>[icon,name,i===3 && game.town && !done(state.tasks,i) ? game.town.locate(0) : hint,done(state.tasks,i)?'✓ Done':

@@ -8,7 +8,6 @@ Run the small platform packaging steps with that directory's absolute path.
 
     bash native/android/build.sh /tmp/craft-package
     bash native/ios/build.sh /tmp/craft-package
-    bash native/macos/build.sh /tmp/craft-package
 
 Android uses the local Android debug signing identity. The iPad build
 uses the Mac's Apple Development identity and matching wildcard profile.
@@ -29,10 +28,7 @@ the host while watching in 3D, and R3 resets the camera.
 The Android APK also runs on phones. It selects the touch menu on phones
 and the remote menu on TVs. Install with adb install -r on the target device.
 
-The Mac build produces a locally signed Craft.app for the build machine
-and Craft-macOS.zip. Copy the app to ~/Applications. Command-1 opens the
-main menu and Command-2 opens Family Games. Control-Command-F toggles
-full screen. Use the browser shortcut to create a guest login code.
+On a Mac, install Craft from the website instead. It plays offline too.
 
 On iPad, choose a mode from the main menu and tap Pause while playing to
 return. Family Games opens in WKWebView and accepts guest login codes.

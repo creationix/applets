@@ -23,29 +23,23 @@ const pool = ['Bran','Mira','Bea','Pip','Sol','Kit','Tam','Wren','Odo','Fen','Iv
   'Juno','Kai','Lumi','Nico','Orla','Reed','Skye','Thea']
 // Seven and forty share no factor, so six neighbors never share a name.
 export const nameOf = (seed,slot=0) => pool[(seed+slot*7)%pool.length]
-export const policies=['Harvest','Construction','Patrol']
+// What each building needs, one delivery at a time, as rows of `supplies`.
+// Once all four stand, the last row repeats.
 export const projects=[
-  ['Granary','Feeds two more households per shift',4,2],
-  ['Watchtower','Turns back raiders and guards the square',5,5],
-  ['Guild hall','Makes tools and adds four beds',7,6],
-  ['Star beacon','Protects trade and lights the night',7,9]
+  ['Granary','A dry place to keep the harvest.',[0,2]],
+  ['Watchtower','Its guard strikes monsters near the square.',[0,1,3]],
+  ['Guild hall','One table long enough for the whole country.',[0,1,2]],
+  ['Star beacon','Lights the night and starts a lantern festival.',[1,3,1,3]],
+  ['Lantern festival','Lanterns rise over the square.',[2,0,2]]
 ]
 export const supplies=[
   ['timber',{wood:5},'Chop logs or recycle planks.','The builders need beams for the next roof.'],
   ['stone',{stone:6},'Mine rock with a pickaxe.','A solid foundation keeps a tower standing.'],
   ['grain',{fiber:4},'Gather fiber from hay or leaves.','We trade the fiber for sacks of seed.'],
-  ['tools',{copper:2},'Look for copper roofs or dig into a cave.','Copper blades turn spare shifts into repairs.']
+  ['tools',{copper:2},'Look for copper roofs or dig into a cave.','Copper makes good blades, and we have a roof to cut.']
 ]
 export const costText = cost=>Object.entries(cost).map(([k,v])=>v+' '+k).join(' + ')
-export const beds = t=>Math.max(2,8+(t.path[4]===0?2:0)+(t.level>=3?4:0)+t.houses*2-t.damage*2)
-export function request (t) {
-  if (t.grain<t.people) return 2
-  if (t.damage) return t.timber<3 ? 0 : 3
-  if (t.risk>=5 && t.tools<2) return 3
-  const plan=projects[t.level]
-  if (plan) return t.timber<plan[2]?0:t.stone<plan[3]?1:3
-  return ['timber','stone','grain','tools'].reduce((a,k,i)=>t[k]<t[supplies[a][0]]?i:a,0)
-}
+export const request = t=>projects[t.level][2][t.given]
 
 // What each kind of person remembers about the night the bell rang.
 const witnesses=[
@@ -64,7 +58,7 @@ const witnesses=[
 const hints=[
   ['A ram lowers its horns before a charge.','Step aside in front of stone. A crash leaves its flank open.','Wait for the green mark before swinging.'],
   ['Archers draw a bright line across the ground.','Move across that line after the bow is drawn.','A wall between you and the archer stops a shot.'],
-  ['A bandit with friends will circle you.','Stay out of the orange arc. Hit from behind during the windup.','A bandit on the run may be carrying stolen grain.'],
+  ['A bandit with friends will circle you.','Stay out of the orange arc. Hit from behind during the windup.','A bandit that is hurt will run. Catch it before it recovers.'],
   ['Shamans mend the wounds of their pack.','Look for a violet staff. Strike while it glows.','A broken spell gives you time to counter.'],
   ['An ember beetle hides its latch on its back.','Circle around the fuse and hit the green latch.','Water puts out the fuse too.'],
   ['A snapper can drag you away from shore.','Move sideways when the water churns.','Stay on land until you have a clear way out.']
@@ -164,12 +158,12 @@ export function conversation (game,view,life) {
     }
     function work () {
       if (!t) return letter()
-      const {favor:f,job}=view()
+      const {favor:f,job,town}=view()
       const person=life.name(t,f.who)
       const [item,cost,where,why]=supplies[job]
       const line=f.ready?(f.who===slot?'I have':person+' has')+' a reward for you.':
         (f.who===slot?'I':person)+' could use a hand with “'+f.title+'”.'
-      say(line+' The village also needs '+item+'.',[
+      say(line+' The village also needs '+item+' for the '+projects[town.level][0].toLowerCase()+'.',[
         [f.ready?'I’m here for the reward.':'Tell me about the job.',favor],
         ['I can bring '+item+'.',()=>say(why+' '+where,[],'Town → Deliver '+item+' · '+costText(cost)+' · +1 gem')],
         ['Any letters to carry?',letter]
@@ -180,18 +174,12 @@ export function conversation (game,view,life) {
         ['Who are you close to?',()=>say('That would be '+friend+'. '+memory)],
         ['Ever seen anything strange?',()=>say(myth,[['Tell me about the bell.',bell]])]
       ]
-      if (t) {
-        const {trust}=view()
-        const news=t.memories[slot] || t.news[0]
-        replies.push(['What’s the latest news?',()=>say(news || 'It’s quiet today. We have '+t.grain+' grain for '+t.people+' people.',
-          news?[['Pass the news on.',()=>send('tell',slot,()=>say('I’ll pass it along.'))]]:[['I can help with supplies.',work]])])
-        if (trust<0) return say('We could use help repairing the damage. '+habit,replies)
-      }
+      if (t) replies.push(['What’s the latest news?',()=>say(t.news[slot%t.news.length] || 'It’s quiet today. Everyone is busy building.',
+        [['I can help with supplies.',work]])])
       say(habit,replies)
     }
     function travel () {
-      const danger=t?.risk>=5
-      say(danger?'Raiders are close. You’ll want to know how to dodge them.':'The roads are quiet, but keep an eye out for monsters.',[
+      say('The roads are quiet, but keep an eye out for monsters.',[
         ['Teach me how to fight.',fight],
         ['Who else lives out here?',()=>say(life.neighbors(here),[
           ['Can I fly there?',()=>say(game.gear.flight?'Double-tap Jump to take off.':'Get Comet Boots from Gear. Save a gem for takeoff.')]
@@ -200,7 +188,7 @@ export function conversation (game,view,life) {
       ])
     }
     function fight () {
-      const [warning,dodge,tip]=hints[(who+(t?.day||0)+encounters++)%hints.length]
+      const [warning,dodge,tip]=hints[(who+encounters++)%hints.length]
       say(warning,[['How do I stay safe?',()=>say(dodge+' '+tip,[['Teach me about another monster.',fight]])]])
     }
     const story=game.town.story()

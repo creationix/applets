@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict'
 import { makeBlast } from '../libs/blast.js'
-import { settlementLife, shift } from '../libs/town.js'
-import { blocks } from '../libs/blocks.js'
+import { settlementLife } from '../libs/town.js'
 import { bellScene, advanceBell } from '../libs/bell.js'
-import { beds, villagers } from '../libs/council.js'
+import { projects, supplies, request, villagers } from '../libs/council.js'
 import { mill, lodge, observatory } from '../libs/regional.js'
 import terrain from '../libs/chunk-data.js'
 
-let roof=true,saved
-const world={solid:(x,y)=>roof && y===12,loaded:()=>true,kindAt:()=>blocks.craftingTable.index}
+let saved
+const world={solid:()=>false,loaded:()=>true}
 const game=makeBlast(world)
 // An older world: the village is at spawn and everyone else lives apart.
 const lots={
@@ -71,7 +70,7 @@ assert.match(chat.current.line,/mint/)
 assert.equal(town.locate(2),farmer+' is right here, at a windmill. Visit by day.')
 select(/Goodbye/)
 home()
-assert.equal(town.view().favor.id,4)
+assert.equal(town.view().favor.key,'orders')
 const code=town.view().favor.code
 town.action('favor',code)
 assert.equal(town.view().favor.active,true)
@@ -81,14 +80,15 @@ gear.collect('Log',0,5)
 assert.match(town.action('supply',0),/Delivery/)
 assert.equal(town.story().ready,true)
 assert.equal(gear.stats.wood,0)
+assert.equal(t.given,1)
 assert.equal(gear.stats.gems,1)
 assert.equal(town.view().favor.ready,true)
 const finish=town.view().favor.code
 town.action('favor',finish)
 town.action('favor',finish)
 assert.equal(gear.stats.gems,3)
-assert.equal(town.view().trust,4)
-assert.deepEqual(town.price({wood:5}),{wood:4})
+// The next promise is a new kind of errand.
+assert.equal(town.view().favor.key,'defenses')
 assert.match(town.action('bell',3),/^Find .* the farmer first$/)
 visit(2)
 select(/missing clapper/)
@@ -115,29 +115,44 @@ const reload=settlementLife(game,world,gen)
 reload.bind(saved)
 reload.tick(0,square,10)
 assert.deepEqual(reload.story(),town.story())
-assert.equal(reload.view().trust,town.view().trust)
-town.zone([15,9,15],blocks.craftingTable.index)
-home()
-assert.equal(beds(t),12)
-roof=false
-home()
-assert.equal(beds(t),10)
-town.disaster(square,5,'blast','Kit')
-assert.equal(beds(t),8)
-t.policy=1
-shift(t,false)
-assert.equal(t.damage,0)
-assert.equal(t.repairs,1)
-const food=t.grain
-town.recover(town.steal(square))
-assert.equal(t.grain,food)
-for (let i=0;i<4;i++) {
-  t.timber=t.stone=20
-  assert.match(town.action('project',i),/built/)
+const told=v=>v.towns.map(a=>[a.name,a.orders,a.completed,a.path])
+assert.deepEqual(told(reload),told(town))
+// Beating a monster near the square, but not one the guard strikes, counts
+// towards a promise.
+town.victory(square,null)
+assert.equal(t.defenses,0)
+town.victory(square,'Kit')
+assert.equal(t.defenses,1)
+// Deliveries raise four buildings in order. The last one lights the lanterns.
+const bring=()=>{
+  const job=request(t)
+  for (const [k,n] of Object.entries(supplies[job][1])) gear.stats[k]=n
+  return town.action('supply',job)
 }
-assert.equal(beds(t),14)
-for (let i=0;i<100;i++) shift(t,i%48>24)
-assert.ok(t.people>0 && t.people<=beds(t))
+assert.match(town.action('supply',(request(t)+1)%4),/Bring|new request/)
+t.level=t.given=t.festival=0
+for (let i=0;i<4;i++) {
+  for (let k=1;k<projects[i][2].length;k++) assert.match(bring(),/^Delivery complete/)
+  assert.equal(t.level,i)
+  assert.equal(bring(),projects[i][0]+' ready · +1 gem')
+  assert.equal(t.level,i+1)
+}
+assert.equal(t.festival,6)
+assert.equal(town.rows().filter(row=>row[3]==='✓ Built').length,4)
+for (let i=0;i<8;i++) town.tick(clock+=16000,square,9)
+assert.equal(t.festival,0)
+for (let k=0;k<projects[4][2].length;k++) bring()
+assert.equal(t.level,4)
+assert.equal(t.festival,6)
+// A save from before keeps its buildings and story, and drops the stores.
+const old=settlementLife(game,world,gen)
+old.bind({towns:[{x:13,y:9,z:15,name:'Hearthvale',level:2,path:[0,1],news:['Hello.'],orders:3,grain:9,mood:20,people:2,
+  trust:[['Kit',4]],memories:[],posts:[],favor:{id:2,before:0}}],lost:[]})
+const kept=old.towns[0]
+assert.deepEqual([kept.level,kept.given,kept.orders,kept.path,kept.favor,kept.gone],[2,0,3,[0,1],null,[]])
+assert.ok(!('grain' in kept) && !('trust' in kept))
+assert.equal(old.view().job,0)
+assert.match(old.rows()[1][1],/Guild hall/)
 const routes=new Set()
 for (let bits=0;bits<32;bits++) {
   const city={...t,path:[]}
@@ -164,8 +179,8 @@ for (let bits=0;bits<32;bits++) {
 assert.equal(routes.size,32)
 let packet
 game.coop={hosting:false,council:v=>packet=v}
-town.action('policy',2)
-assert.equal(packet.op,'policy')
+town.action('bell',0)
+assert.equal(packet.op,'bell')
 const gems=gear.stats.gems
 town.complete({ticket:packet.ticket+1,reward:2})
 town.complete({ticket:packet.ticket,error:'Canceled'})
@@ -173,7 +188,7 @@ assert.equal(gear.stats.gems,gems)
 game.coop=null
 town.reset()
 assert.equal(town.story().stage,0)
-console.log('Story choices across places, favors, persistence, shelters, trade, co-op replies and all 32 paths passed')
+console.log('Story choices across places, favors, persistence, buildings, older saves, co-op replies and all 32 paths passed')
 
 // Letters run between places. Each one offers a village and a hermit.
 town.tick(clock+=600,[120,9,15],9)
@@ -204,6 +219,7 @@ assert.match(chat.current.line,/letter for me/)
 select(/Here you are/)
 assert.equal(gear.stats.gems,2)
 assert.equal(town.letter,null)
+assert.equal(town.towns[0].letters,1)
 select(/I’ll carry it/)
 assert.match(chat.current.answers[0][0],/^To \w+ the smith/)
 chat.close()

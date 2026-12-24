@@ -1,96 +1,41 @@
 import { favor } from './favors.js'
 import { advanceBell, bellScene } from './bell.js'
 import { blocks } from './blocks.js'
-import { villagers, households, hermits, nameOf, policies, projects, supplies, costText, request, beds, conversation } from './council.js'
+import { villagers, households, hermits, nameOf, projects, supplies, costText, request, conversation } from './council.js'
 import { atlas, hash, placeKinds } from './places.js'
 
 const front=['Hearth','Rowan','Mist','Copper','Fox','Cloud','Star','West','Amber','Birch','Clover','Dawn',
   'Elder','Fern','Heron','Juniper','Kestrel','Linden','Maple','Otter','Quarry','Raven','Thistle','Willow']
 const back=['vale',' Ford','wick',' Hollow','glove','mere','fall','reach','brook','stead','haven','moor']
-const partner=[2,3,0,1,5,4]
 const elders=['Bran','Tam','Wren','Pip','Odo','Fen']
 const limit=16
-const clamp=(n,max=40)=>Math.max(0,Math.min(max,n))
 const range=(t,p)=>Math.hypot(t.x-p[0],t.z-p[2],t.y-p[1])
-const reputation=(t,name)=>t.trust.find(r=>r[0]===name)?.[1]||0
-function remember (t,text,who=0) {
+function remember (t,text) {
   if (t.news[0]===text) return
   t.news.unshift(text)
   t.news.length=Math.min(t.news.length,6)
-  t.memories[who]=text
 }
-function respect (t,name,amount) {
-  const score=reputation(t,name)
-  t.trust=t.trust.filter(r=>r[0]!==name).slice(-15)
-  t.trust.push([name,Math.min(12,Math.max(-6,score+amount))])
+function found (x,y,z,name) {
+  return {x,y,z,name,key:'village:'+x+','+z,level:0,given:0,orders:0,startOrders:0,defenses:0,letters:0,
+    completed:0,favor:null,festival:0,lost:false,gone:[],news:[],path:[]}
 }
-function found (x,y,z,name,people) {
-  return {x,y,z,name,key:'village:'+x+','+z,people,grain:12,timber:3,stone:2,tools:1,damage:0,level:0,
-    risk:2,mood:65,policy:0,day:1,houses:0,posts:[],news:[],trust:[],memories:[],bonds:[0,0,0,0,0,0],
-    path:[],completed:0,arrivals:0,carts:0,defenses:0,shift:0,woodland:hash(x+','+z)%3,orders:0,festival:0,raids:0,repairs:0}
-}
-
-// A shift is half a world hour. No block queries, pathfinding or agents
-// are needed to keep a distant settlement trading and growing.
-export function shift (t,night) {
-  t.shift++
-  if (t.shift%48===0) t.day++
-  const farm=t.policy===0, build=t.policy===1, patrol=t.policy===2
-  if (!night) {
-    t.grain+=1+Number(farm)+Number(t.woodland===2)+(t.level>=1?2:0)
-    t.timber+=Number(build)+Number(t.woodland===1 || t.shift%3===0)
-    t.stone+=Number(build || t.woodland===0 || t.shift%3===0)
-    if (t.shift%4===0 && t.stone>=2 && t.timber && (build || t.level>=3)) {
-      t.stone-=2;t.timber--;t.tools++
-    }
-  }
-  if (t.shift%2===0) t.grain-=Math.ceil(t.people/6)
-  t.risk=clamp(t.risk+(night?1:-1)-Number(patrol)-Number(t.level>=2 && t.shift%2===0),10)
-  if (t.risk>=9) {
-    t.raids++
-    t.risk=4
-    t.grain-=3
-    t.mood-=7
-    remember(t,'Bandits took grain from the stores. We need a patrol.',1)
-  }
-  if (t.damage && t.timber>=3 && t.tools && (build || t.shift%4===0)) {
-    t.timber-=3;t.tools--;t.damage--;t.repairs++
-    remember(t,'The builders reopened two beds in the shelter.',0)
-  }
-  for (const k of ['grain','timber','stone','tools']) t[k]=clamp(t[k])
-  t.mood=clamp(t.mood+(t.grain?1:-4)-(t.risk>=5?2:0)-t.damage,100)
-  if (t.shift%6===0) {
-    if (t.people>2 && (t.mood<30 || t.people>beds(t))) {
-      t.people--;remember(t,'A family left to look for a safer home.',2)
-    } else if (t.grain>=t.people && t.people<beds(t) && t.mood>=70) {
-      t.people++;t.arrivals++;t.grain-=2;remember(t,'A traveler settled here. We shared our bread.',2)
-    }
-    if (t.level===4 && t.mood>=85 && t.grain>=12 && !t.festival) {
-      t.festival=6;t.grain-=6;remember(t,'Lantern festival! The guild is paying part of every trade.',4)
-    }
-  }
-  if (t.festival) t.festival--
-  const i=t.shift%6
-  if (t.memories[i]) t.memories[partner[i]]=t.memories[i]
-}
-function caravan (a,b) {
-  if (a.risk>=6 && a.level<4) return
-  for (const k of ['grain','tools','timber','stone']) {
-    if (a[k]<b[k]+5) continue
-    a[k]-=3;b[k]+=3;b.carts++
-    remember(b,'A cart from '+a.name+' brought three '+k+'.',1)
-    a.mood=clamp(a.mood+2,100)
-    break
-  }
+// Keep only what a village still uses. Older saves also hold stores,
+// morale and housing.
+function tidy (t) {
+  const fresh=found(t.x,t.y,t.z,t.name)
+  for (const k in fresh) if (t[k]!=null) fresh[k]=t[k]
+  if (!fresh.favor?.key) fresh.favor=null
+  if (projects[fresh.level][2][fresh.given]===undefined) fresh.given=0
+  return fresh
 }
 
 export function settlementLife (game,world,gen) {
   const gear=game.gear
   const open=!!gen.open
   const places=gen.sites ? atlas(gen) : {near:()=>[],nearest:()=>undefined}
-  let towns,lost,letter,sent,feet=[13,9,15],hour=8,elapsed=0,last,next=0,persist,dirty,version=0
-  let scan=0,nextGuard=0
-  let selected=0, pending, ticket=0, nextFire=0
+  let towns,lost,letter,sent,feet=[13,9,15],hour=8,next=0,persist,dirty,version=0
+  let scan=0, nextGuard=0, nextDim=0
+  let selected=0, pending, ticket=0
   const doors=new Map(), memo=new Map()
   const identity=()=>game.look?.name || 'Explorer'
   const alive=t=>t && !t.lost
@@ -101,16 +46,15 @@ export function settlementLife (game,world,gen) {
   const flat=(a,p)=>Math.hypot(a.x-p[0],a.z-p[2])
   function update () { dirty=true;version++;memo.clear() }
   function save () {
-    if (dirty && !game.guest) persist?.({towns,elapsed,lost,letter,sent})
+    if (dirty && !game.guest) persist?.({towns,lost,letter,sent})
     dirty=false
   }
   function reset () {
-    towns=open ? [] : [found(13,9,15,'Hearthvale',6)]
+    towns=open ? [] : [found(13,9,15,'Hearthvale')]
     lost=[]
     letter=null
-    elapsed=next=nextFire=selected=sent=0
-    pending=last=undefined
-    nextGuard=0
+    next=nextGuard=nextDim=selected=sent=0
+    pending=undefined
     update()
   }
   reset()
@@ -125,17 +69,17 @@ export function settlementLife (game,world,gen) {
   // over any promise they made.
   const home=(t,who)=>{
     const slot=households.indexOf(who)
-    return slot>=0 && !t.gone?.includes(slot)
+    return slot>=0 && !t.gone.includes(slot)
   }
   function localFavor (t) {
-    const f=favor(t,towns.filter(alive).length,beds)
-    for (let k=0;k<6 && t.gone?.includes(f.who);k++) f.who=(f.who+1)%6
+    const f=favor(t)
+    for (let k=0;k<6 && t.gone.includes(f.who);k++) f.who=(f.who+1)%6
     return f
   }
   function view () {
     const town=towns[selected] || towns[0]
-    if (!town) return {towns,hour,near:false,trust:0}
-    return {town,towns,hour,near:alive(town) && range(town,feet)<36,trust:reputation(town,identity()),job:request(town),favor:localFavor(town)}
+    if (!town) return {near:false}
+    return {town,near:alive(town) && range(town,feet)<36,job:request(town),favor:localFavor(town)}
   }
   // Names come from the place, so a village keeps its people when it is
   // found again and every player reads the same nameplate.
@@ -248,7 +192,7 @@ export function settlementLife (game,world,gen) {
     const t=townAt(key)
     if (t) {
       t.lost=true
-      remember(t,'Everyone has left '+t.name+'.',0)
+      remember(t,'Everyone has left '+t.name+'.')
     }
     reroute(key)
     gear.notice((text || (t ? t.name+' is abandoned' : 'A home was lost'))+' · Your journal has a new lead',game.now)
@@ -258,11 +202,9 @@ export function settlementLife (game,world,gen) {
     if (game.guest) return
     if (m.place) return lose(m.place.key,m.name ? m.name+' the '+title(m.role)+' is gone' : '')
     const t=m.town, slot=m.resident
-    if (!alive(t) || !(slot>=0 && slot<6) || t.gone?.includes(slot)) return
-    ;(t.gone??=[]).push(slot)
-    t.people=Math.max(1,t.people-1)
-    t.mood=clamp(t.mood-10,100)
-    remember(t,'We lost '+name(t,slot)+'. The village is in mourning.',(slot+1)%6)
+    if (!alive(t) || !(slot>=0 && slot<6) || t.gone.includes(slot)) return
+    t.gone.push(slot)
+    remember(t,'We lost '+name(t,slot)+'. The village is in mourning.')
     memo.clear()
     if (t.gone.length>=6) return lose(t.key)
     if (!slot) reroute(t.key)
@@ -275,51 +217,15 @@ export function settlementLife (game,world,gen) {
     // People who live alone wait at their own door.
     if (m.place) return [m.place.stand[0]+.5,m.place.stand[2]+.5]
     const {town:t,resident:i}=m
-    if (hour<12 && t.risk<6) {
+    if (hour<12) {
       if (!doors.has(t.key)) doors.set(t.key,gen.homes?.(t.x,t.z) || [])
       const list=doors.get(t.key)
       const s=list[i%list.length]
       if (s) return [s.x+[0,5,0,-5][s.turn],s.z+[5,0,-5,0][s.turn]]
     }
     const angle=i*1.047+(hour>=15?.5:0)
-    const r=t.risk>=6?2:hour<12?7:4
+    const r=hour<12?7:4
     return [t.x+r*Math.sin(angle),t.z+r*Math.cos(angle)]
-  }
-  function steal (p) {
-    const t=near(p)
-    if (!t?.grain) return
-    t.grain--
-    remember(t,'A bandit stole a sack of grain! Catch the thief.',2)
-    update()
-    return t
-  }
-  function recover (t) {
-    t.grain=clamp(t.grain+1)
-    remember(t,'The missing grain came home.',2)
-    update()
-  }
-  function zone (p,kind) {
-    if (kind!==blocks.craftingTable.index) return
-    const t=near(p)
-    if (!t || t.posts.length>=12 || t.posts.some(a=>Math.hypot(a[0]-p[0],a[2]-p[2])<4)) return
-    t.posts.push(p.slice())
-    update()
-  }
-  function housing (t) {
-    if (!t.posts.length) return
-    const i=scan%t.posts.length,p=t.posts[i]
-    const [x,y,z]=p
-    if (!world.loaded(x,z)) return
-    const before=!!p[3]
-    const exists=world.kindAt(x,y,z)===blocks.craftingTable.index
-    const covered=exists && [2,3,4,5].some(h=>world.solid(x,y+h,z))
-    if (!exists) t.posts.splice(i,1)
-    else p[3]=covered
-    if (before!==covered) {
-      t.houses+=covered?1:-1
-      remember(t,covered?'A new roof! Two more beds for travelers.':'A shelter closed. We lost two beds.',0)
-    }
-    if (!exists || before!==covered) update()
   }
   // Make room for a new village by forgetting an abandoned one.
   function room () {
@@ -329,16 +235,14 @@ export function settlementLife (game,world,gen) {
     return i>0
   }
   function settle (x,y,z,key,now) {
-    const town=found(x,y,z,townName(key),towns.length ? 5 : 6)
+    const town=found(x,y,z,townName(key))
     towns.push(town)
-    remember(town,towns.length>1 ? 'We joined the caravan road to '+towns[0].name+'.' : 'A traveler found our village.',1)
+    remember(town,towns.length>1 ? 'We joined the road to '+towns[0].name+'.' : 'A traveler found our village.')
     gear.notice(town.name+(towns.length>1 ? ' joined the road' : ' · Tap someone to talk')+' · Open Town',now)
     update()
   }
   function tick (now,p,h) {
     feet=p;hour=h
-    if (!game.guest) elapsed+=Math.max(0,Math.min(1000,now-(last??now)))
-    last=now
     if (now<next) return
     next=now+500
     if (!game.guest) {
@@ -361,14 +265,12 @@ export function settlementLife (game,world,gen) {
       }
       scan++
       const living=towns.filter(alive)
-      for (const a of living) housing(a)
-      if (elapsed>=15000) {
-        elapsed-=15000
-        for (const a of living) shift(a,h<6 || h>=18)
-        if (living.length>1 && living[0].shift%(towns[0].path[4]===1?2:4)===0) {
-          living.forEach((a,i)=>caravan(a,living[(i+1)%living.length]))
+      if (now>=nextDim) {
+        nextDim=now+15000
+        for (const t of living) if (t.festival) {
+          t.festival--
+          update()
         }
-        update()
       }
       if (now>=nextGuard) {
         nextGuard=now+3000
@@ -377,35 +279,18 @@ export function settlementLife (game,world,gen) {
           if (target) game.mobs.guard(target,now)
         }
       }
-      if (game.flames.size && now>=nextFire) {
-        for (const flame of game.flames.values()) if (flame.surface===null && near(flame.p)) {
-          disaster(flame.p,0,'fire')
-          nextFire=now+12000
-          break
-        }
-      }
       save()
     }
     const town=near(p)
     if (town) selected=towns.indexOf(town)
   }
-  function disaster (p,r,reason,actor) {
+  function disaster (p,r) {
     if (game.guest) return
-    const blast=reason!=='fire'
     for (const t of towns) {
-      if (!alive(t)) continue
       // The starter village of older worlds sits beside its own powder.
-      if (blast && range(t,p)<r+1 && (open || t!==towns[0])) { lose(t.key); continue }
-      if (range(t,p)>r+26 || (t.lastLoss===t.shift && t.damage)) continue
-      t.lastLoss=t.shift
-      t.damage=clamp(t.damage+(r>10?2:1),3)
-      t.mood=clamp(t.mood-14,100)
-      t.risk=clamp(t.risk+2,10)
-      if (actor) respect(t,actor,-2)
-      remember(t,(actor?actor+' caused ':'We had ')+(reason==='fire'?'a fire.':'a blast.')+' Two beds need repairs.',3)
-      update()
+      if (alive(t) && range(t,p)<r+1 && (open || t!==towns[0])) lose(t.key)
     }
-    if (blast) for (const place of places.near(p,r+2)) {
+    for (const place of places.near(p,r+2)) {
       if (place.kind!=='village' && Math.hypot(place.x-p[0],place.y-p[1],place.z-p[2])<r+1) {
         lose(place.key,personAt(place.key,0)+' the '+title(hermits[place.kind])+' has moved away')
       }
@@ -413,27 +298,22 @@ export function settlementLife (game,world,gen) {
   }
   function victory (p,actor) {
     const t=near(p)
-    if (!t || game.guest) return
-    t.risk=clamp(t.risk-2,10)
-    t.mood=clamp(t.mood+3,100)
-    if (actor) {
-      t.defenses++
-      respect(t,actor,1)
-      remember(t,actor+' defended the road. The watch owes them a favor.',5)
-    }
+    if (!t || !actor || game.guest) return
+    t.defenses++
+    remember(t,actor+' defended the road. The watch owes them a favor.')
     update()
   }
-  function price (base) {
-    const {town:t,near:here,trust}=view()
-    if (!here) return base
-    const discount=t.festival || trust>=4
-    const cost={...base}
-    for (const k in cost) {
-      if (cost[k]<2) continue
-      cost[k]+=discount ? -1 : t.mood<35 || trust<0 ? 1 : 0
-      break
-    }
-    return cost
+  // Each delivery fills one slot of the next building. The last building
+  // starts a lantern festival, and so does every full round after it.
+  function supply (t) {
+    const [building,,needs]=projects[t.level]
+    t.orders++
+    if (++t.given<needs.length) return 'Delivery complete'
+    t.given=0
+    t.level=Math.min(4,t.level+1)
+    if (t.level===4) t.festival=6
+    remember(t,'The '+building.toLowerCase()+' is ready. Come and see!')
+    return building+' ready'
   }
   // Story and letter choices happen wherever the right person lives.
   // Everything else belongs to the town the player is standing in.
@@ -445,10 +325,8 @@ export function settlementLife (game,world,gen) {
       if (!towns.length || !present(scene.who,p)) return 'Find '+call(scene.who)+' first'
       const answer=advanceBell(towns[0],scene,n,towns)
       if (!answer) return 'Check the next clue in Story'
-      const here=near(p)
-      if (here) respect(here,name,1)
       result=story().title+' · '+story().goal
-      remember(towns[0],name+' said “'+answer+'”',0)
+      remember(towns[0],name+' said “'+answer+'”')
     } else if (op==='letter') {
       const here=hereAt(p)
       const road=here && routes(here.key)[n]
@@ -458,14 +336,12 @@ export function settlementLife (game,world,gen) {
       result='Letter for '+road.label
     } else if (op==='deliver') {
       if (!letter || !around(p).some(place=>place.key===letter.to)) return 'This letter is for someone else'
+      const from=townAt(letter.from), here=near(p)
       letter=null
       sent++
       reward=2
-      const here=near(p)
-      if (here) {
-        respect(here,name,1)
-        remember(here,name+' brought a letter up the road.',1)
-      }
+      if (from) from.letters++
+      if (here) remember(here,name+' brought a letter up the road.')
       result='Letter delivered · +2 gems'
     } else {
       const t=towns[id]
@@ -476,41 +352,17 @@ export function settlementLife (game,world,gen) {
         if (f.ready) {
           t.completed++
           t.favor=null
-          respect(t,name,2)
-          t.bonds[f.who]++
           result=f.title+' · +2 gems'
           reward=2
-          remember(t,name+' kept a promise to '+personAt(t.key,f.who)+'.',f.who)
+          remember(t,name+' kept a promise to '+personAt(t.key,f.who)+'.')
         } else {
-          t.favor={id:f.id,before:f.progress}
+          t.favor={key:f.key,before:f.progress}
           result=f.goal
-          remember(t,name+' took on “'+f.title+'”.',f.who)
+          remember(t,name+' took on “'+f.title+'”.')
         }
-      } else if (op==='policy' && policies[n]) {
-        t.policy=n
-        result=policies[n]+' is the priority'
-        remember(t,name+' asked us to focus on '+policies[n].toLowerCase()+'.',4)
-      } else if (op==='project' && n===t.level && projects[n]) {
-        const [title,,wood,stone]=projects[n]
-        if (t.timber<wood || t.stone<stone) return 'Need '+wood+' timber and '+stone+' stone in town'
-        t.timber-=wood;t.stone-=stone;t.level++
-        result=title+' built'
-        remember(t,name+' opened the '+title.toLowerCase()+'.',0)
       } else if (op==='supply' && supplies[n] && n===request(t)) {
-        const item=supplies[n][0]
-        t[item]=clamp(t[item]+6)
-        t.orders++;t.mood=clamp(t.mood+4,100)
-        t.bonds[n]++
-        respect(t,name,1)
-        result='Delivery complete · +1 gem'
-        remember(t,name+' brought the '+item+' we needed.',n)
-      } else if (op==='tell' && partner[n]!==undefined) {
-        t.memories[partner[n]]=t.memories[n] || t.news[0] || 'The council met in the square.'
-        if (t.visits?.[n]!==t.shift) {
-          t.bonds[n]++
-          ;(t.visits??=[])[n]=t.shift
-        }
-        result='Word passed on'
+        remember(t,name+' brought the '+supplies[n][0]+' we needed.')
+        result=supply(t)+' · +1 gem'
       } else return 'The council has a new request'
     }
     update()
@@ -546,9 +398,9 @@ export function settlementLife (game,world,gen) {
     const roaming=op==='bell' || op==='letter' || op==='deliver'
     if (!roaming && !view().near) return 'Visit the town first'
     if (pending && performance.now()-pending.at<5000) return 'Waiting for the council'
-    if ((roaming || op==='favor') && !gear.survival) return 'Switch to Survival to decide'
+    if (!gear.survival) return 'Switch to Survival to help'
     const cost=op==='supply' && supplies[n][1]
-    if (cost && (!gear.survival || Object.entries(cost).some(([k,v])=>!(gear.stats[k]>=v)))) return 'Bring '+costText(cost)+' in Survival'
+    if (cost && Object.entries(cost).some(([k,v])=>!(gear.stats[k]>=v))) return 'Bring '+costText(cost)
     pending={respond,cost,ticket:++ticket,at:performance.now()}
     if (game.guest) {
       game.coop.council({id:selected,op,n,ticket})
@@ -558,39 +410,31 @@ export function settlementLife (game,world,gen) {
     return complete(typeof reply==='string'?{ticket,error:reply}:{ticket,...reply})
   }
   const atlasRows=()=>towns.map(a=>['🗺',a.name,a.lost ? 'Abandoned after a blast' :
-    a.people+' villagers · '+a.mood+'% happy · X '+a.x+' Z '+a.z,a.lost ? 'Empty' : range(a,feet)<36 ? 'Here' : 'Trade road'])
+    'X '+a.x+' Z '+a.z,a.lost ? 'Empty' : range(a,feet)<36 ? 'Here' : 'On the road'])
   function rows () {
-    const {town:t,job,trust,favor:f}=view()
+    const {town:t,job,favor:f}=view()
     if (!t) return [['🧭','No village found yet',locate(0),'Explore']]
     if (t.lost) return [['🏚',t.name+' is empty','The square was blown up and everyone left. '+locate(0),'Abandoned'],...atlasRows()]
     const [item,cost,where]=supplies[job]
-    const level=t.level
-    const plan=projects[level]
+    const [building,effect,needs]=projects[t.level]
     const list=[
-      ['📦','Deliver '+item,where+' Earn 1 gem and trust.',costText(cost),()=>action('supply',job)],
-      ['🏠','Households',t.people+' residents · '+beds(t)+' beds · '+t.damage+' damaged homes',t.mood+'% happy'],
-      ['🌾','Stores',t.grain+' grain · '+t.timber+' timber · '+t.stone+' stone · '+t.tools+' tools','Trust '+trust],
-      ['🛡','Night watch','Bandits raid at 9 danger. Patrol to protect trade.',t.risk+'/10 danger']
+      ['📦','Deliver '+item,where+' Earn 1 gem.',costText(cost),()=>action('supply',job)],
+      ['🔨','Next: '+building,effect,t.given+'/'+needs.length+' deliveries'],
+      ['✉',f.title,f.goal+' '+resident(t,f.who),(f.ready?'Report to ':f.active?'Helping ':'Ask ')+name(t,f.who)]
     ]
-    list.splice(1,0,['✉',f.title,f.goal+' '+resident(t,f.who),(f.ready?'Report to ':f.active?'Helping ':'Ask ')+name(t,f.who)])
-    if (plan) list.push(['🔨','Build '+plan[0],plan[1]+'. Uses town stores.',plan[2]+' timber + '+plan[3]+' stone',()=>action('project',level)])
-    else list.push(['✨','Star beacon','Happy towns with spare grain hold festivals.','✓ Lit'])
-    policies.forEach((p,i)=>list.push([['🌱','🪚','⚔'][i],p,['Grow grain for new families','Stock stone and timber, forge tools and repair beds','Hold back raids and keep the caravan road open'][i],i===t.policy?'✓ Priority':'Choose',()=>action('policy',i)]))
-    list.push(['🛏','Build a home','Place a Bench under a roof 2–5 blocks above it. Space tables 4 blocks apart.',t.houses+' homes'])
+    for (const [title,about] of projects.slice(0,t.level)) list.push(['🏠',title,about,'✓ Built'])
     list.push(...atlasRows())
     for (const text of t.news) list.push(['📜','Village news',text,''])
     return list
   }
-  const sound=t=>t && [t.x,t.y,t.z,t.level,t.people].every(Number.isFinite) && (!t.gone || Array.isArray(t.gone)) &&
-    typeof t.name==='string' && [t.path,t.news,t.bonds,t.trust,t.memories,t.posts].every(Array.isArray)
-  const api={locate,resident,name,call,find,lead,folk,fallen,gone,address,favor:localFavor,work,steal,recover,zone,story,tick,rows,view,action,decide,complete,reset,save,disaster,victory,near,chat,price,
+  const sound=t=>t && [t.x,t.y,t.z].every(Number.isFinite) && [0,1,2,3,4].includes(t.level) &&
+    typeof t.name==='string' && [t.path,t.news,t.gone].every(Array.isArray)
+  const api={locate,resident,name,call,find,lead,folk,fallen,gone,address,favor:localFavor,work,story,tick,rows,view,action,decide,complete,reset,save,disaster,victory,near,chat,
     market:open ? null : [13,9,15],
     bind(data,write) {
       persist=write
       if (!data?.towns || !(data.towns.length || open)) return
-      towns=data.towns
-      for (const t of towns) t.key??='village:'+t.x+','+t.z
-      elapsed=data.elapsed||0
+      towns=data.towns.map(tidy)
       lost=data.lost||[]
       letter=data.letter||null
       sent=data.sent||0
@@ -599,8 +443,7 @@ export function settlementLife (game,world,gen) {
     receive(data) {
       const list=Array.isArray(data) ? data : data?.towns
       if (!Array.isArray(list) || list.length>limit || !(list.length || open) || !list.every(sound)) return
-      towns=list
-      for (const t of towns) t.key??='village:'+t.x+','+t.z
+      towns=list.map(tidy)
       if (!Array.isArray(data)) {
         lost=Array.isArray(data.lost) ? data.lost.filter(k=>typeof k==='string').slice(-256) : []
         const mail=data.letter

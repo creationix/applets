@@ -26,7 +26,7 @@ export function bellScene (t,quest,towns,call) {
     case 1: return beat(garden?2:1,garden?'Roots in the bronze':'Footsteps on the wall',
       garden?Name(2)+' found a clue in the mint by the windmill.':Name(1)+' found silver footprints below the watchtower.',
       garden?'The mint bends toward a light under the village well. The village needs supplies before anyone goes down there.':'I followed silver tracks to a village well. A village needs a watchtower of its own to see who comes back.',
-      garden?'In any village, check Town for the delivery it needs. Bring the supplies there and choose Deliver.':'In any village, open Town. Build the granary first, then the watchtower.',
+      garden?'In any village, check Town for the delivery it needs. Bring the supplies there and choose Deliver.':'In any village, open Town and bring what it needs. The granary goes up first, then the watchtower.',
       garden?'Complete a Town delivery in any village.':'Build the watchtower in a village’s Town.',
       garden?orders>t.startOrders:level>=2,
       garden?'They’re packed. The well is glowing, but the piece that struck the bell is still missing. Which clue should we follow?':'From the new tower they can see a light in the well and a trail leading away. Which clue should we follow?',
@@ -42,7 +42,7 @@ export function bellScene (t,quest,towns,call) {
     case 3: return beat(3,share?'A chorus of wells':'The last page',
       share?Name(3)+' heard a second bell after the maps went out.':Name(3)+' found a warning on the back of the map.',
       share?'The well is calling out. I need a second village on the road to answer it.':'I need a table big enough to unroll the map and read the warning. Can you help build a guild hall?',
-      share?'Villages lie a few hundred blocks apart. Walk into another village square to open the road.':'Open Town in a village and build up to the guild hall. Choose Construction if it’s short on stone or timber.',
+      share?'Villages lie a few hundred blocks apart. Walk into another village square to open the road.':'Open Town in a village and keep bringing what it needs until the guild hall goes up.',
       share?'Walk into a second village to link it.':'Build the guild hall in a village’s Town.',
       share?living.length>1:level>=3,
       (share?'Another well answered!':'The map is spread out in the hall.')+' I can tune the bell to reach the stars or to hear danger coming. Which do we need?',
@@ -63,7 +63,7 @@ export function bellScene (t,quest,towns,call) {
           (share?'The wells echo. ':'The map is safe. ')+
           (sky?'The stars sing back. ':'The shadows retreat. ')+
           (hearth?'There’s a seat for you at every table.':'A new lantern answers on the horizon.'),
-        goal:hearth?'Two permanent beds in '+t.name+'.':'Caravans cross the country twice as often.'}
+        goal:hearth?'Lanterns rise over '+t.name+'.':'Lanterns light the road from '+t.name+'.'}
     }
   }
 }
@@ -72,13 +72,7 @@ export function advanceBell (t,scene,n,towns=[t]) {
   if (!scene.ready || (n!==2*scene.stage && n!==2*scene.stage+1)) return
   const choice=n%2
   t.path.push(choice)
-  if (scene.stage===0) {
-    t.startOrders=towns.reduce((sum,a)=>sum+a.orders,0)
-    t.policy=choice?2:0
-  }
-  if (scene.stage===1) t[choice?'tools':'stone']+=2
-  if (scene.stage===2) t[choice?'timber':'grain']+=4
-  if (scene.stage===3 && choice) t.risk=0
+  if (scene.stage===0) t.startOrders=towns.reduce((sum,a)=>sum+a.orders,0)
   if (scene.stage===4) t.festival=8
   return scene.answers[choice]
 }

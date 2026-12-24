@@ -39,7 +39,7 @@ export const badges = {
   tnt:['🧨','Chain reaction','Detonate 100 charges in a burst'], build:['🏰','Architect','Place 1,000 blocks'],
   sky:['🗼','Skyscraper','Build at Y 63'], family:['🏕','Family reunion','Play with four people'],
   team:['⚔','Teamwork','Defeat a guardian in co-op'], guardian:['🛡','Shard keeper','Defeat a guardian'],
-  steward:['🏡','Steward','Open a guild hall in the valley'], trade:['🛒','Caravan master','Connect three towns'], dawn:['🏮','Lightkeeper','Hold a lantern festival'],
+  steward:['🏡','Steward','Open a guild hall in the valley'], trade:['🛒','Road maker','Connect three towns'], dawn:['🏮','Lightkeeper','Hold a lantern festival'],
   victory:['👑','Skykeeper','Restore the sky'], storm:['🌩','Stormchaser','Defeat the three sky tyrants']
 }
 export const traders = [
