@@ -1,7 +1,7 @@
 import { updateWhenIdle } from './update.js'
 import { showVersion } from './phone.js'
 import { feedbackForm, answers, heard } from './libs/player-notes.js'
-import { sharingSwitch, words } from './libs/sharing.js'
+import { sharingSwitch, askToShare, explain } from './libs/sharing.js'
 import { action, identity, guestPlayers, editGuest, choosePlayer, rememberPlayer, appearance, colors, colorNames, styles, outfits, packs } from './libs/profile.js'
 
 updateWhenIdle()
@@ -185,11 +185,12 @@ editor.onclose = () => {
   paint()
 }
 document.querySelectorAll('[data-close]').forEach(b=>{ b.onclick=()=>b.closest('dialog').close() })
-// Anyone can write to Tim from here. His answers show the next time the
+// Anyone can send Tim feedback from here. His answers show the next time the
 // lobby opens, until the player has seen them.
 const note = feedbackForm($('#feedback'))
 sharingSwitch($('#share-play'))
-$('#share-words').textContent = words
+$('#share-words').textContent = explain()
+askToShare($('.intro'))
 $('#feedback-open').onclick = () => {
   note.clear()
   $('#feedback-dialog').showModal()
@@ -200,7 +201,7 @@ answers().then(list => {
     const row = document.createElement('div')
     row.className = 'row reply'
     const asked = document.createElement('small'), text = document.createElement('p')
-    asked.textContent = 'You wrote: '+reply.asked
+    asked.textContent = 'You said: '+reply.asked
     text.textContent = reply.text
     row.append(asked,text)
     $('#reply-list').append(row)

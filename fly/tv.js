@@ -21,6 +21,9 @@
   }
   if (!tv) return
   document.body.classList.add('tv')
+  // A remote can't scroll a long page, so a TV shows where to read it.
+  for (const link of document.querySelectorAll('a[href="/privacy"]')) link.replaceWith('Privacy: craft.revision.site/privacy')
+  for (const link of document.querySelectorAll('a[href^="https://testers"]')) link.replaceWith('Join at testers.revision.site')
   const style = document.createElement('style')
   style.textContent = '#install-bar,#fullscreen,#mouse-mode,#full{display:none!important} #pause a{display:block;padding:10px} .pad-keys{max-width:88vw} #players{font-size:1.6vw!important}'
   document.head.append(style)

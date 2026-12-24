@@ -6,11 +6,13 @@ body{margin:0;display:grid;place-items:center;min-height:100vh;background:#10192
 main{width:min(90vw,420px)}h1{font-size:58px;margin:0}p{font-size:17px;color:#bfcede}
 button{width:calc(100% - 28px);border:0;font:inherit}a,button{display:block;color:white;background:#253a50;padding:16px;margin:14px;border-radius:10px;text-decoration:none;font-weight:700}
 a:first-of-type{background:#a6f6c2;color:#102f24}:focus{outline:4px solid #ffce55;outline-offset:3px}
+#share-ask{display:grid;grid-template-columns:1fr 1fr}#share-ask p{grid-column:1/-1}#share-ask button{width:auto}
 @media(max-height:540px){
  main{width:min(90vw,640px);display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ #share-ask{grid-column:1/-1;gap:8px}
  h1,p,a:first-of-type,a:last-of-type,button{grid-column:1/-1;margin:0}
  h1{font-size:30px} p{font-size:14px} a,button{box-sizing:border-box;width:100%;font-size:17px;margin:0;padding:11px}
-
+ #share-ask button{grid-column:auto}
 }
 </style>
 <main><h1>Craft</h1>
@@ -22,6 +24,7 @@ a:first-of-type{background:#a6f6c2;color:#102f24}:focus{outline:4px solid #ffce5
 <p>Solo games work offline. Online saves are separate.</p>
 <button id="share-play" style="font-size:16px;padding:10px">Share play data</button>
 <p id="share-words" style="font-size:13px"></p>
+<a style="font-size:16px;padding:10px" href="/privacy">Privacy</a>
 <a style="font-size:16px;padding:10px" href="https://craft.revision.site/app/?browser">Open in browser for full sign-in ↗</a>
 </main>
 <script>

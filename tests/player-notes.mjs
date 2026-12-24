@@ -12,11 +12,11 @@ globalThis.fetch = async (url,init) => {
 }
 // A wrapper installed by hand says test. One that doesn't say is a store build.
 globalThis.revisionChannel = 'test'
-assert.deepEqual(await sendNote('  More dragons, please  ',4),{ok:true,id:'fb_1'})
+assert.deepEqual(await sendNote('It’s fun, Too easy',4),{ok:true,id:'fb_1'})
 assert.equal(request.url,'https://craft.revision.site/_revision/feedback')
 assert.equal(request.method,'POST')
 assert.equal(request.credentials,'omit')
-assert.deepEqual(request.body,{text:'More dragons, please',rating:4,channel:'test'})
+assert.deepEqual(request.body,{text:'It’s fun, Too easy',rating:4,channel:'test'})
 // Stars alone still make a note. No stars sends no rating.
 await sendNote('',5)
 assert.deepEqual(request.body,{text:'Rated 5 of 5',rating:5,channel:'test'})

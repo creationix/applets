@@ -45,7 +45,7 @@ public final class Main extends Activity {
     settings.setAllowFileAccess(false);
     settings.setAllowContentAccess(false);
     settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-    // Play data is on by default only in a copy installed by hand: one
+    // Only a copy installed by hand asks about play data: one
     // with no installer, or the system's own for a downloaded file.
     String installer = getPackageManager().getInstallerPackageName(getPackageName());
     boolean test = installer == null || installer.endsWith(".packageinstaller");

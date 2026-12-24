@@ -23,7 +23,7 @@ export function playLog (game) {
       view.addEventListener(type,() => { inputs[kind] = (inputs[kind] || 0)+1 },{capture:true,passive:true})
     }
     const failed = (message,where) => {
-      if (errors.length<6) errors.push([Math.round(clock),String(message).slice(0,160),String(where || '').slice(-80)])
+      if (errors.length<6) errors.push([Math.round(clock),String(message).slice(0,160),String(where || '').replace(/[?#].*(?=:\d+$)/,'').slice(-80)])
     }
     view.addEventListener('error',e => failed(e.message,e.filename && e.filename+':'+e.lineno))
     view.addEventListener('unhandledrejection',e => failed(e.reason?.message || e.reason,''))

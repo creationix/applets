@@ -458,7 +458,9 @@
     #pause.noting #feedback { display:block }
     #feedback .stars { display:flex; justify-content:center; gap:6px; margin:10px 0 }
     #feedback .stars button { display:inline-block; width:48px; margin:0; padding:6px 0; background:none; border-color:transparent; color:#ffd75e; font-size:30px; line-height:1 }
-    #feedback textarea { box-sizing:border-box; width:100%; padding:10px; border-radius:8px; border:2px solid #ffffff50; background:#0d151c; color:white; font:16px/1.4 system-ui; resize:none }
+    #feedback .picks { display:grid; grid-template-columns:repeat(3,1fr); gap:6px }
+    #feedback .picks button { margin:0; padding:10px 4px }
+    #feedback .picks [aria-pressed=true] { background:#326d4c }
     #feedback .send { background:#326d4c }
     #feedback p { min-height:1.5em; margin:8px 0 2px; color:#ffda89 }
     #feedback small { color:#b4c6d6 }
@@ -610,6 +612,7 @@
     <button id="monsters" type="button">Monsters</button>
     <button id="share-play" type="button" aria-pressed="false">Share play data</button>
     <small id="share-words"></small>
+    <a id="privacy-link" href="/privacy">Privacy</a>
     <button id="fullscreen" type="button" hidden>Fullscreen · F</button>
     <button id="host-code" type="button" hidden>Host by code</button>
     <button id="send-feedback" type="button">Send feedback</button>

@@ -7,8 +7,7 @@ const home = 'https://craft.revision.site'
 const client = async () => (await import('/_revision/feedback.js')).feedback
 
 export async function sendNote (text, rating, play) {
-  // A rating with no words still says something.
-  const note = text.trim() || 'Rated '+rating+' of 5'
+  const note = text || 'Rated '+rating+' of 5'
   try {
     if (hosted()) return await (await client()).send(note, {...rating && {rating}, ...play && {play}})
     const response = await fetch(home+'/_revision/feedback', {
@@ -31,13 +30,15 @@ export async function heard (ids) {
   try { await (await client()).heard(ids) } catch {}
 }
 
-// Stars, a note and a Send button. Used by the pause menu and the lobby.
+// Stars, answers to pick and a Send button. Used by the pause menu and the
+// lobby. There is no text box: children play this, and may type who they are.
+const picks = ['It’s fun','Too hard','Too easy','I got lost','Something broke','It’s slow']
 export function feedbackForm (root, play = () => {}) {
   root.innerHTML = '<div class="stars" role="group" aria-label="Rating, 1 to 5 stars"></div>'+
-    '<textarea maxlength="4000" rows="4" aria-label="Your note" placeholder="What should Tim know?"></textarea>'+
+    '<div class="picks" role="group" aria-label="What was it like?"></div>'+
     '<button type="button" class="send">Send to Tim</button><p role="status"></p>'+
-    '<small>Goes to Tim, who makes Craft, with your rating and the game’s version.</small>'
-  const stars = root.querySelector('.stars'), text = root.querySelector('textarea')
+    '<small>Goes to Tim, who makes Craft, with the game’s version.</small>'
+  const stars = root.querySelector('.stars'), answers = root.querySelector('.picks')
   const send = root.querySelector('.send'), status = root.querySelector('[role=status]')
   let rating = 0
   function rate (n) {
@@ -56,18 +57,30 @@ export function feedbackForm (root, play = () => {}) {
     stars.append(star)
   }
   rate(0)
-  text.oninput = () => { status.textContent = '' }
+  for (const label of picks) {
+    const pick = document.createElement('button')
+    pick.type = 'button'
+    pick.textContent = label
+    pick.setAttribute('aria-pressed','false')
+    pick.onclick = () => {
+      status.textContent = ''
+      pick.setAttribute('aria-pressed',pick.getAttribute('aria-pressed')!=='true')
+    }
+    answers.append(pick)
+  }
+  const picked = () => [...answers.children].filter(pick => pick.getAttribute('aria-pressed')==='true')
   send.onclick = async () => {
-    if (!rating && !text.value.trim()) {
-      status.textContent = 'Pick some stars or write a note first.'
+    const chosen = picked()
+    if (!rating && !chosen.length) {
+      status.textContent = 'Pick some stars or an answer first.'
       return
     }
     send.disabled = true
     status.textContent = 'Sending…'
-    const sent = await sendNote(text.value,rating,play())
+    const sent = await sendNote(chosen.map(pick => pick.textContent).join(', '),rating,play())
     send.disabled = false
     if (sent.ok) {
-      text.value = ''
+      for (const pick of chosen) pick.setAttribute('aria-pressed','false')
       rate(0)
     }
     status.textContent = sent.ok ? 'Thanks: Tim will see it.' : sent.error

@@ -34,6 +34,11 @@ async function bundle (entry) {
 worker = await bundle('./libs/terrain-worker.js')
 const game = await bundle('./fly/app.js')
 const tvScript = '<script>'+read('fly/tv.js')+'</script>'
+// The apps show their own copy of the website's privacy page.
+const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;')
+const privacy = '<dialog id="privacy" style="max-width:680px;background:#172737;color:white"><button autofocus style="width:auto;margin:0;padding:10px 20px" onclick="this.parentNode.close()">Close</button>'+
+  '<pre style="white-space:pre-wrap;text-align:left;font:15px/1.5 system-ui">'+escape(read('privacy.md').replace(/^#+ /gm,''))+'</pre></dialog>'+
+  '<script>document.addEventListener("click",e=>{if(e.target.closest?.(\'a[href="/privacy"]\')){e.preventDefault();document.getElementById("privacy").showModal()}})</script>'
 const html = read('fly/index.html')
   .replace('<script src="/fly/tv.js"></script>',()=>tvScript)
   .replace(/<link [^>]*>/g,'')
@@ -41,11 +46,11 @@ const html = read('fly/index.html')
   .replaceAll('../imgs/minecraft-block-textures.webp',tiles)
   .replace(/<script type="module" src="[^"]+"><\/script>/g,'')
   .replace('href="/app/">← Game lobby','href="index.html">← Game menu')
-  .replace('</body>',()=>'<script>'+read('native/input.js')+';\n'+game.replaceAll(/<\/script/gi,'<\\/script')+'</script></body>')
+  .replace('</body>',()=>privacy+'<script>'+read('native/input.js')+';\n'+game.replaceAll(/<\/script/gi,'<\\/script')+'</script></body>')
 mkdirSync('dist',{recursive:true})
 writeFileSync('dist/game.html',html)
 const solo = await bundle('./native/solo.js')
 for (const [file,source] of [['index','native/index.html'],['tv','native/android/home.html']]) {
   const script = solo+';'+read('fly/menu-pad.js')+(file==='tv' ? ';'+read('fly/tv.js') : '')
-  writeFileSync('dist/'+file+'.html',read(source).replace('</html>',()=>'<script>'+script+'</script></html>'))
+  writeFileSync('dist/'+file+'.html',read(source).replace('</html>',()=>privacy+'<script>'+script+'</script></html>'))
 }

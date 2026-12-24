@@ -1,11 +1,12 @@
 import { guestPlayers, guestPlayer, choosePlayer } from '../libs/profile.js'
-import { sharingSwitch, words } from '../libs/sharing.js'
+import { sharingSwitch, askToShare, explain } from '../libs/sharing.js'
 
 // The TV's menu has no switch of its own. The pause menu always has one.
 const share = document.getElementById('share-play')
 if (share) {
   sharingSwitch(share)
-  document.getElementById('share-words').textContent = 'Tells Tim, who makes Craft, how your games go when you’re online. '+words
+  document.getElementById('share-words').textContent = explain()
+  askToShare(document.querySelector('a[href="game.html"]'))
 }
 
 // Both offline menus use the same guest selection as the bundled game.

@@ -161,12 +161,14 @@ shadows off. XR defaults to low when enabled. Try `&shadows=off`,
 
 ### Feedback
 
-Pause → Send feedback, or Send feedback in the lobby, sends a note and an
-optional rating of one to five stars to Tim’s inbox through Revision’s
+Pause → Send feedback, or Send feedback in the lobby, sends answers
+to pick and a rating of one to five stars to Tim’s inbox through Revision’s
 `/_revision/feedback.js`. Craft keeps no table of its own. The offline
 package posts the same request to craft.revision.site and needs a
 connection. After the sky is restored, a Rate Craft button shows for a
-minute once the fireworks end. The lobby shows Tim’s answers the next time
+minute once the fireworks end. There is no text box,
+because children play this. Written feedback goes through
+https://testers.revision.site/. The lobby shows Tim’s answers the next time
 it opens, until the player taps OK. Headsets have no form yet.
 Run `node tests/player-notes.mjs` for the offline request.
 
@@ -182,13 +184,16 @@ the page hides and every two minutes, to the `submit-play` action. The
 `plays` action reads it, for the owner only:
 `node agent.mjs --sql craft plays '{"after": ""}'`.
 
-Sharing is on by default on the website and in packages installed by hand,
-and off in a store build until the player turns it on. The switch is Share
-play data in the pause menu, the lobby and the offline menu. The wrappers
-add `CraftTest` to the user agent when installed by hand (iOS: a
-provisioning profile or a sandbox receipt;
-Android: no installer, or the system's). `CRAFT_VERSION=<commit> bun
-native/pack.js` stamps the package's version.
+Sharing is on by default on the website and off in the apps until the
+player says yes. An app installed by hand asks once on its menu, with Share
+and No thanks. A store build only has the switch, Share play data, in the
+pause menu, the lobby and the offline menu. The wrappers add `CraftTest` to
+the user agent when installed by hand (iOS: a provisioning profile or a
+sandbox receipt; Android: no installer, or the system's).
+`CRAFT_VERSION=<commit> bun native/pack.js` stamps the package's version.
+Summaries older than 60 days are deleted as new ones arrive.
+`privacy.md` is the policy at `/privacy`, and `native/pack.js` puts the same
+text in the apps. Change it in the same commit as what's sent.
 Run `node tests/play-log.mjs`.
 
 ### Exploring the landscape

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-// A hand-installed package: sharing is on until the player turns it off.
+// A hand-installed package: nothing is sent until the player says yes.
 const kept = new Map(), listeners = {}
 globalThis.localStorage = {getItem:k=>kept.has(k) ? kept.get(k) : null,setItem:(k,v)=>kept.set(k,v)}
 globalThis.location = {protocol:'file:'}
@@ -19,6 +19,9 @@ const stats = {hearts:5,respawn:0}
 const quest = {state,title:'Find the smith',fight:{active:false}}
 const gear = {survival:true,record:{placed:3,badges:['pick']}}
 const game = {quest,gear,mobs:{stats},town:{shared:{towns:[{}],lost:['mill']}},seed:'My Secret Base',open:true,page:'fly',coop:null}
+assert.equal(sharing.on,false)
+assert.equal(sharing.choice,null)
+sharing.set(true)
 const log = playLog(game)
 const feet = [14,12,23]
 let now = 5000
@@ -62,7 +65,7 @@ run(1)
 quest.fight.active = false
 gear.record.placed = 10
 gear.record.badges.push('guardian')
-listeners.error({message:'x is not a function',filename:'https://craft.revision.site/libs/a.js',lineno:7})
+listeners.error({message:'x is not a function',filename:'https://craft.revision.site/libs/a.js?seed=Secret',lineno:7})
 run(1)
 
 const sent = log.send()
@@ -109,8 +112,6 @@ assert.equal(log.send(),undefined)
 sharing.set(true)
 assert.ok(log.send())
 // A very long session stays under the action's limit.
-kept.clear()
-globalThis.revisionChannel = 'test'
 for (let i=0;i<3000;i++) {
   state.tasks = i
   stats.respawn = i%2

@@ -9,8 +9,8 @@
 - (BOOL)prefersHomeIndicatorAutoHidden { return YES; }
 - (void)loadView {
     WKWebViewConfiguration *config = [WKWebViewConfiguration new];
-    // Play data is on by default only in a copy installed by hand or from
-    // TestFlight. A store copy has neither a profile nor a sandbox receipt.
+    // Only a copy installed by hand or from TestFlight asks about play data.
+    // A store copy has neither a profile nor a sandbox receipt.
     BOOL test = [NSBundle.mainBundle pathForResource:@"embedded" ofType:@"mobileprovision"] ||
         [NSBundle.mainBundle.appStoreReceiptURL.lastPathComponent isEqualToString:@"sandboxReceipt"];
     config.applicationNameForUserAgent = test ? @"CraftPad CraftTest" : @"CraftPad";

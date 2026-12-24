@@ -153,7 +153,8 @@ dialog.code-keys output { text-align:center; font:bold 4vh monospace; letter-spa
 .tv #multiplayer .join input { flex:1; min-width:0 }
 #feedback .stars { display:flex; justify-content:center; gap:6px; margin:14px 0 }
 #feedback .stars button { background:none; border-color:transparent; color:#ffd75e; font-size:30px; line-height:1; padding:6px 10px }
-#feedback textarea { box-sizing:border-box; width:100%; padding:10px; border-radius:9px; border:1px solid #405368; background:#101b28; color:inherit; font:inherit; resize:vertical }
+#feedback .picks { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px }
+#feedback .picks [aria-pressed=true] { background:#2f7d57 }
 #feedback .send { width:100%; margin-top:10px; background:#2f7d57 }
 #feedback p { min-height:1.5em }
 .reply { display:block }
