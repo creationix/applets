@@ -35,7 +35,7 @@ export function nameplates (gl) {
     if (!players?.size) return
     gl.useProgram(program)
     gl.activeTexture(gl.TEXTURE0)
-    gl.uniformMatrix4fv(u.vp.location,false,vp)
+    gl.uniformMatrix4fv(u.vp,false,vp)
     for (const [id,p] of players) {
       const head = p.head
       if (!head || Math.hypot(...head)>20) continue
@@ -60,8 +60,8 @@ export function nameplates (gl) {
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas)
       }
-      gl.uniform3fv(u.head.location,head)
-      gl.uniform1f(u.aspect.location,entry.aspect)
+      gl.uniform3fv(u.head,head)
+      gl.uniform1f(u.aspect,entry.aspect)
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
     }
   }

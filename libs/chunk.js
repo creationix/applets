@@ -4,13 +4,7 @@ import { blocks as kindsByName } from './blocks.js'
 import { makeFlowers } from './flowers.js'
 import { makeShadows } from './shadows.js'
 import { viewDistance } from './view-distance.js'
-import {
-  visible,
-  createArrayTexture,
-  createProgram,
-  loadImage,
-  setUniforms
-} from './gl.js'
+import { visible, createArrayTexture, createProgram, loadImage } from './gl.js'
 
 const vert = `#version 300 es
   precision highp float;
@@ -134,6 +128,28 @@ export default async function makeWorld (gl, seed, open = false) {
     location.pathname.startsWith('/xr/'), navigator.hardwareConcurrency, navigator.deviceMemory)
   let radius = 5
   const columns = new Map()
+  // Most lookups in a row land in the same column. Reset nearX whenever
+  // the map changes.
+  let near, nearX, nearZ
+  function at (x, z) {
+    const i = Math.floor(x / 16), j = Math.floor(z / 16)
+    if (i !== nearX || j !== nearZ) {
+      near = columns.get(i + ',' + j)
+      nearX = i
+      nearZ = j
+    }
+    return near
+  }
+  // Keep the simulation's copy of a column ahead of the mesh worker.
+  function empty (column, slot) {
+    column.kinds[slot] = 0
+    column.occupancy[word(slot)] &= ~bit(slot)
+  }
+  function fill (column, slot, kind, rotation) {
+    if (kind===kindsByName.stair.index) (column.stairs ??= new Map()).set(slot,rotation)
+    column.kinds[slot] = kind + 1
+    column.occupancy[word(slot)] |= bit(slot)
+  }
   const fields = makeFlowers(gl,columns)
   const offset = new Float32Array(3)
   const light1Pos = new Float32Array(3)
@@ -191,6 +207,7 @@ export default async function makeWorld (gl, seed, open = false) {
       if (busy) return
       for (const column of columns.values()) release(column)
       columns.clear()
+      nearX = undefined
       api.waterVersion++
       fields.refresh()
       uploads.length = 0
@@ -213,16 +230,9 @@ export default async function makeWorld (gl, seed, open = false) {
       for (const edit of edits) {
         const [bx, by, bz, radius, kind, rotation] = edit
         if (kind==='impact' && api.remote && radius>=16) openFloor(pending,edit)
-        const slot = index(bx,by,bz)
-        if (radius === 0 && kind == null && (bx >> 4) === x && (bz >> 4) === z) {
-          kinds[slot] = 0
-          occupancy[word(slot)] &= ~bit(slot)
-        }
-        if (typeof kind === 'number' && (bx >> 4) === x && (bz >> 4) === z) {
-          if (kind===kindsByName.stair.index) (pending.stairs ??= new Map()).set(slot,rotation)
-          kinds[slot] = kind + 1
-          occupancy[word(slot)] |= bit(slot)
-        }
+        if ((bx >> 4) !== x || (bz >> 4) !== z) continue
+        if (typeof kind === 'number') fill(pending,index(bx,by,bz),kind,rotation)
+        else if (radius === 0) empty(pending,index(bx,by,bz))
       }
       if ((pending.flowers.length || columns.get(id)?.flowers.length) &&
           Math.abs(x-cx)<=3 && Math.abs(z-cz)<=3) fields.refresh()
@@ -230,6 +240,7 @@ export default async function makeWorld (gl, seed, open = false) {
       const column = { x,z,parts,occupancy,kinds,fuel,stairs:pending.stairs,flowers:pending.flowers, treasures:pending.treasures,
         pond:pending.pond ?? old?.pond, lava:pending.lava ?? old?.lava, active:false }
       columns.set(id,column)
+      nearX = undefined
       if (old?.active) {
         column.active = true
         columnReady?.(x,z,performance.now())
@@ -252,6 +263,7 @@ export default async function makeWorld (gl, seed, open = false) {
         if (distance>radius+1) {
           release(column)
           columns.delete(id)
+          nearX = undefined
           if (column.pond?.length) api.waterVersion++
         }
       }
@@ -278,13 +290,20 @@ export default async function makeWorld (gl, seed, open = false) {
       light2Pos[i] = positions.light2Pos[i] - eyePos[i]
     }
     gl.useProgram(program)
-    gl.uniform1f(uniforms.lamp.location,lamp ? 1 : 0)
-    gl.uniform1f(uniforms.horizon.location,api.horizon)
-    gl.uniform1f(uniforms.cameraY.location, eyePos[1])
-    setUniforms(gl, uniforms, { viewProjection, blocks, light1Pos, light2Pos, tint, haze: fog })
-    gl.uniform3fv(uniforms.sun.location,sun)
+    gl.uniform1f(uniforms.lamp,lamp ? 1 : 0)
+    gl.uniform1f(uniforms.horizon,api.horizon)
+    gl.uniform1f(uniforms.cameraY, eyePos[1])
+    gl.uniform1i(uniforms.blocks, 0)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, blocks)
+    gl.uniformMatrix4fv(uniforms.viewProjection, false, viewProjection)
+    gl.uniform3fv(uniforms.light1Pos, light1Pos)
+    gl.uniform3fv(uniforms.light2Pos, light2Pos)
+    gl.uniform3fv(uniforms.tint, tint)
+    gl.uniform3fv(uniforms.haze, fog)
+    gl.uniform3fv(uniforms.sun,sun)
     shadows?.bind(uniforms,eyePos)
-    terrain(viewProjection,eyePos,attributes.data.location,uniforms.offset.location)
+    terrain(viewProjection,eyePos,attributes.data,uniforms.offset)
     fields.draw(viewProjection, eyePos, tint, cx, cz)
   }
 
@@ -297,13 +316,15 @@ export default async function makeWorld (gl, seed, open = false) {
       for (let i = 0; i < parts.length; i++) {
         const part = parts[i]
         offset[1] = floorY + i * 16 - eyePos[1]
-        if (!part || !visible(viewProjection, ...offset)) continue
+        if (!part || !visible(viewProjection, offset[0], offset[1], offset[2])) continue
         gl.uniform3fv(offsetLocation, offset)
         gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer)
         gl.vertexAttribPointer(location, 4, gl.FLOAT, false, 0, 0)
         gl.drawArrays(gl.TRIANGLES, 0, part.count)
       }
     }
+    // Later draws without buffers share this vertex state.
+    gl.disableVertexAttribArray(location)
   }
 
   function cast (now,day,body,framebuffer,mobs) {
@@ -319,55 +340,44 @@ export default async function makeWorld (gl, seed, open = false) {
     gl.deleteTexture(blocks)
   }
   function loaded (x, z) {
-    return !!columns.get(Math.floor(x / 16) + ',' + Math.floor(z / 16))?.active
+    return !!at(x,z)?.active
   }
   function solid (x, y, z) {
     if (y < floorY) return true
-    const column = columns.get(Math.floor(x / 16) + ',' + Math.floor(z / 16))
+    const column = at(x,z)
     if (!column) return true
     const slot = index(x,y,z)
     return y < ceiling && !!(column.occupancy[word(slot)] & bit(slot))
   }
   function kindAt (x, y, z) {
-    const column = columns.get((x >> 4) + ',' + (z >> 4))
-    if (!column?.kinds || y<floorY || y>=ceiling) return
+    const column = at(x,z)
+    if (!column || y<floorY || y>=ceiling) return
     return column.kinds[index(x,y,z)] - 1
   }
   solid.step = (x,y,z) => {
-    const column = columns.get((x>>4)+','+(z>>4))
+    const column = at(x,z)
     if (!column?.stairs || !editable(y)) return
     const slot = index(x,y,z)
     if (column.kinds[slot]===kindsByName.stair.index+1) return column.stairs.get(slot)
   }
   function melt (x,y,z) {
     // Water can start flowing before the mesh worker returns.
-    const column = columns.get((x >> 4) + ',' + (z >> 4))
-    const slot = index(x,y,z)
-    column.kinds[slot] = 0
-    column.occupancy[word(slot)] &= ~bit(slot)
+    empty(at(x,z),index(x,y,z))
     edits.push([x,y,z,0])
   }
   function place (x, y, z, kind, rotation) {
     // Reserve the new cell immediately so movement and rapid stacking see it.
-    const column = columns.get((x >> 4) + ',' + (z >> 4))
-    const slot = index(x,y,z)
-    if (kind===kindsByName.stair.index) (column.stairs ??= new Map()).set(slot,rotation)
-    column.kinds[slot] = kind + 1
-    column.occupancy[word(slot)] |= bit(slot)
+    fill(at(x,z),index(x,y,z),kind,rotation)
     edits.push([x, y, z, 0, kind, rotation])
   }
   function flammable (x, y, z) {
-    if (!editable(y)) return false
     const slot = index(x,y,z)
-    const fuel = columns.get((x >> 4) + ',' + (z >> 4))?.fuel
-    return !!(fuel && (fuel[word(slot)] & bit(slot)))
+    return editable(y) && !!((at(x,z)?.fuel[word(slot)] ?? 0) & bit(slot))
   }
   // Prevent re-ignition while the worker is still rebuilding this column.
   function clearFuel (x, y, z) {
-    if (!editable(y)) return
-    const slot = index(x,y,z)
-    const fuel = columns.get((x >> 4) + ',' + (z >> 4))?.fuel
-    if (fuel) fuel[word(slot)] &= ~bit(slot)
+    const slot = index(x,y,z), column = at(x,z)
+    if (column && editable(y)) column.fuel[word(slot)] &= ~bit(slot)
   }
   function rebuild () {
     api.saved = undefined

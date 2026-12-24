@@ -21,6 +21,34 @@ void main() {
   color = texture(art, uv);
 }`
 
+// A canvas drawn flat over the scene.
+function makePanel (gl) {
+  const { program, uniforms } = createProgram(gl, vertex, fragment)
+  const texture = gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D, texture)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  function upload (canvas) {
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas)
+  }
+  function draw (projection, x, y, width, height) {
+    gl.useProgram(program)
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    gl.uniformMatrix4fv(uniforms.panelProjection, false, projection)
+    gl.uniform4f(uniforms.panel, x, y, width, height)
+    gl.disable(gl.DEPTH_TEST)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    gl.enable(gl.DEPTH_TEST)
+  }
+  function dispose () {
+    gl.deleteTexture(texture)
+    gl.deleteProgram(program)
+  }
+  return { upload, draw, dispose }
+}
+
 const screen = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1])
 function canvas (w, h) {
   const el = document.createElement('canvas')
@@ -128,26 +156,16 @@ function paintGear (ctx, gear) {
 }
 
 export function makeCombatView (gl, game, seed) {
-  const { program, uniforms } = createProgram(gl, vertex, fragment)
-  const panel = gl.createTexture()
-  const vao = gl.createVertexArray()
+  const panel = makePanel(gl)
   const ctx = canvas(420, 74)
   const tv = document.body.classList.contains('tv')
   const stats = game.mobs.stats
   const gear = game.gear
-  let menu
-  gl.bindTexture(gl.TEXTURE_2D, panel)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-  let last
+  let menu, last
   function draw ({ hud, avatar }) {
     const dead = !!stats.respawn
     const hurt = stats.hit > game.now
     const healed = stats.pickup > game.now
-    gl.useProgram(program)
-    gl.bindVertexArray(vao)
-    gl.bindTexture(gl.TEXTURE_2D, panel)
     const reward = !dead && gear.rewardUntil > game.now && gear.reward
     const gems = !dead && gear.gemUntil > game.now
     const digging = game.mining?.tool
@@ -258,14 +276,13 @@ export function makeCombatView (gl, game, seed) {
         menu ??= canvas(720, 520)
         paintGear(menu, gear)
       }
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, gear.open ? menu.canvas : ctx.canvas)
+      panel.upload(gear.open ? menu.canvas : ctx.canvas)
     }
-    gl.uniformMatrix4fv(uniforms.panelProjection.location,false,hud || screen)
     if (hud && gear.open) {
-      gl.uniform4f(uniforms.panel.location, 0, gear.town?.chat.current ? -.12 : 0, .92, .92*520/720)
+      panel.draw(hud, 0, gear.town?.chat.current ? -.12 : 0, .92, .92*520/720)
     } else if (hud) {
       const width=dead ? .4 : .34, height=width*ctx.canvas.height/420
-      gl.uniform4f(uniforms.panel.location,0,dead?0:.11-height/2,width,height)
+      panel.draw(hud, 0, dead ? 0 : .11-height/2, width, height)
     } else {
       const age = game.now - Math.max(gear.rewardUntil-4200,gear.gemUntil-2500)
       const pop = age >= 0 && age < 320 ? .12*Math.sin(Math.PI*age/320) : 0
@@ -274,35 +291,19 @@ export function makeCombatView (gl, game, seed) {
       const w = Math.min((reward || gems ? 296 : 210)*(1+pop)*hudScale, gl.drawingBufferWidth*.52)
       const h = w*ctx.canvas.height/420
       const sx = w/gl.drawingBufferWidth, sy = h/gl.drawingBufferHeight
-      gl.uniform4f(uniforms.panel.location, dead ? 0 : -1+sx+20*scale/gl.drawingBufferWidth,
+      panel.draw(screen, dead ? 0 : -1+sx+20*scale/gl.drawingBufferWidth,
         dead ? 0 : 1-sy-20*scale/gl.drawingBufferHeight, sx*2, sy*2)
     }
-    gl.disable(gl.DEPTH_TEST)
-    gl.depthMask(false)
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
-    gl.depthMask(true)
-    gl.enable(gl.DEPTH_TEST)
-    gl.bindVertexArray(null)
   }
-  function dispose () {
-    gl.deleteVertexArray(vao)
-    gl.deleteTexture(panel)
-    gl.deleteProgram(program)
-  }
-  return { draw, dispose }
+  return { draw, dispose: panel.dispose }
 }
 
 // Keep the room code readable in the headset without putting it in the feed.
 export function makeRoomLabel (gl) {
-  const { program, uniforms } = createProgram(gl, vertex, fragment)
-  const texture = gl.createTexture()
-  const vao = gl.createVertexArray()
+  const panel = makePanel(gl)
   const ctx = canvas(480, 66)
   let last
   function draw (hud, label,onHand) {
-    gl.useProgram(program)
-    gl.bindVertexArray(vao)
-    gl.bindTexture(gl.TEXTURE_2D, texture)
     if (label !== last) {
       last = label
       ctx.fillStyle = '#142332'
@@ -311,21 +312,10 @@ export function makeRoomLabel (gl) {
       ctx.textAlign = 'center'
       ctx.font = 'bold 36px system-ui'
       ctx.fillText(label, 240, 46, 452)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ctx.canvas)
+      panel.upload(ctx.canvas)
     }
-    gl.uniformMatrix4fv(uniforms.panelProjection.location,false,hud)
     const width=onHand ? .34 : .48
-    gl.uniform4f(uniforms.panel.location,0,onHand ? .134 : -.39,width,width*66/480)
-    gl.disable(gl.DEPTH_TEST)
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
-    gl.enable(gl.DEPTH_TEST)
-    gl.bindVertexArray(null)
+    panel.draw(hud, 0, onHand ? .134 : -.39, width, width*66/480)
   }
-  function dispose () {
-    gl.deleteVertexArray(vao)
-    gl.deleteTexture(texture)
-    gl.deleteProgram(program)
-  }
-  return { draw, dispose }
+  return { draw, dispose: panel.dispose }
 }

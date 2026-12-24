@@ -108,10 +108,10 @@ export function makeFeedback (gl, blast) {
     const immersed = stats.airUntil != null
     if (!loss && pulse <= .075 && !burning && !immersed) return
     gl.useProgram(program)
-    gl.uniform1i(uniforms.immersed.location, Number(immersed))
-    gl.uniform1f(uniforms.heat.location, burning ? (reduced.matches ? 1 : 1 + (now*.007) % (2*Math.PI)) : 0)
-    gl.uniform2f(uniforms.center.location, projection?.[8] || 0, projection?.[9] || 0)
-    gl.uniform3f(uniforms.effect.location, loss, pulse, flash)
+    gl.uniform1i(uniforms.immersed, Number(immersed))
+    gl.uniform1f(uniforms.heat, burning ? (reduced.matches ? 1 : 1 + (now*.007) % (2*Math.PI)) : 0)
+    gl.uniform2f(uniforms.center, projection?.[8] || 0, projection?.[9] || 0)
+    gl.uniform3f(uniforms.effect, loss, pulse, flash)
     gl.disable(gl.DEPTH_TEST)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)

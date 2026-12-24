@@ -66,8 +66,8 @@ export function makeShadows (gl) {
     gl.enable(gl.POLYGON_OFFSET_FILL)
     gl.polygonOffset(1.4,2)
     gl.useProgram(program)
-    gl.uniformMatrix4fv(uniforms.vp.location,false,vp)
-    terrain(vp,origin,attributes.data.location,uniforms.offset.location,span+24)
+    gl.uniformMatrix4fv(uniforms.vp,false,vp)
+    terrain(vp,origin,attributes.data,uniforms.offset,span+24)
     gl.disable(gl.POLYGON_OFFSET_FILL)
     mobs.draw(vp,{eyePos:origin,avatar:body.observer ? null : body,casting:true},day)
     gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer)
@@ -77,10 +77,10 @@ export function makeShadows (gl) {
   function bind (u,eye) {
     gl.activeTexture(gl.TEXTURE2)
     gl.bindTexture(gl.TEXTURE_2D,depth)
-    gl.uniform1i(u.sunDepth.location,2)
-    gl.uniformMatrix4fv(u.sunVP.location,false,vp)
-    gl.uniform3f(u.relativeEye.location,eye[0]-origin[0],eye[1]-origin[1],eye[2]-origin[2])
-    gl.uniform1f(u.shadowStrength.location,strength)
+    gl.uniform1i(u.sunDepth,2)
+    gl.uniformMatrix4fv(u.sunVP,false,vp)
+    gl.uniform3f(u.relativeEye,eye[0]-origin[0],eye[1]-origin[1],eye[2]-origin[2])
+    gl.uniform1f(u.shadowStrength,strength)
     gl.activeTexture(gl.TEXTURE0)
   }
   function dispose () {

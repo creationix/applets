@@ -16,13 +16,6 @@ keepAwake()
 watchUpdates()
 setBusy(() => document.visibilityState === 'visible' || !!document.querySelector('#players:not([hidden])'))
 
-// if ('serviceWorker' in navigator) {
-//   navigator.serviceWorker.register('service-worker.js').then(function () {
-//     console.log('Service Worker Registered')
-//   })
-// }
-
-// document.body.textContent = ''
 const canvas = document.createElement('canvas')
 document.body.appendChild(canvas)
 
@@ -215,9 +208,7 @@ makeScene(gl).then(scene => {
   }
   showJumpSetting()
 
-  window.addEventListener('blur', () => {
-    releaseKeys()
-  })
+  window.addEventListener('blur', releaseKeys)
 
   let time = performance.now(), playTime = time
   let pace = 0

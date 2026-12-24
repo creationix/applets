@@ -1,23 +1,15 @@
-import {
-  createBuffer,
-  createCubeMap,
-  createProgram,
-  loadImage,
-  setBuffersAndAttributes,
-  setUniforms
-} from './gl.js'
+import { createCubeMap, createProgram, cubeCorner, loadImage } from './gl.js'
 
 const vert = `#version 300 es
   precision highp float;
-
-  in vec3 position;
   uniform mat4 viewProjection;
-
   out vec3 texCoord;
-
+  ${cubeCorner}
   void main() {
-      gl_Position = viewProjection * vec4(position, 1);
-      texCoord = position;
+    vec2 uv;
+    // Mirrored through its center, the cube faces inward.
+    texCoord = -1000. * cubeCorner(gl_VertexID / 6, gl_VertexID % 6, uv);
+    gl_Position = viewProjection * vec4(texCoord, 1);
   }
 `
 
@@ -81,56 +73,23 @@ const frag = `#version 300 es
  * @param {WebGL2RenderingContext} gl
  */
 export default async function makeSky (gl, url) {
-  const skyImage = loadImage(url)
-
-  const programInfo = createProgram(gl, vert, frag)
-
-  const bufferInfo = createBuffer(gl, programInfo.attributes, {
-    position: new Float32Array([
-      500, 500, 500,
-      500, 500, -500,
-      500, -500, 500,
-      500, -500, -500,
-      -500, 500, 500,
-      -500, 500, -500,
-      -500, -500, 500,
-      -500, -500, -500
-    ]),
-    indices: new Uint8Array([
-      0, 3, 2, 3, 0, 1, // +X
-      4, 7, 5, 7, 4, 6, // -X
-      0, 5, 1, 5, 0, 4, // +Y
-      2, 7, 6, 7, 2, 3, // -Y
-      0, 6, 4, 6, 0, 2, // +Z
-      1, 7, 3, 7, 1, 5 // -Z
-    ])
-  })
-
-  /**
-   * Skybox texture
-   */
-  const cubemap = createCubeMap(gl, await skyImage)
-
-  return {
-    draw: drawSky,
-    dispose () {
-      gl.deleteProgram(programInfo.program)
-      gl.deleteTexture(cubemap)
-      gl.deleteBuffer(bufferInfo.indices)
-      gl.deleteBuffer(bufferInfo.attribs.position.buffer)
-    }
+  const { program, uniforms } = createProgram(gl, vert, frag)
+  const cubemap = createCubeMap(gl, await loadImage(url))
+  function draw (viewProjection, { sun, fog, restored, moonAt }) {
+    gl.useProgram(program)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, cubemap)
+    gl.uniform1i(uniforms.cubemap, 0)
+    gl.uniformMatrix4fv(uniforms.viewProjection, false, viewProjection)
+    gl.uniform3fv(uniforms.sun, sun)
+    gl.uniform3fv(uniforms.moon, moonAt)
+    gl.uniform3fv(uniforms.fog, fog)
+    gl.uniform1f(uniforms.aurora, restored ? 1+performance.now()*.0004 : 0)
+    gl.drawArrays(gl.TRIANGLES, 0, 36)
   }
-
-  /**
-   * Draw the skybox
-   * @param {Float32Array} viewProjection
-   */
-  function drawSky (viewProjection, { sun, fog, restored, moonAt }) {
-    gl.useProgram(programInfo.program)
-    setUniforms(gl, programInfo.uniforms, { viewProjection, cubemap, sun, fog })
-    gl.uniform1f(programInfo.uniforms.aurora.location,restored ? 1+performance.now()*.0004 : 0)
-    gl.uniform3fv(programInfo.uniforms.moon.location,moonAt)
-    setBuffersAndAttributes(gl, bufferInfo)
-    gl.drawElements(gl.TRIANGLES, bufferInfo.numElements, gl.UNSIGNED_BYTE, 0)
+  function dispose () {
+    gl.deleteProgram(program)
+    gl.deleteTexture(cubemap)
   }
+  return { draw, dispose }
 }

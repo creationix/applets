@@ -100,7 +100,7 @@ export function adventure (game,world,map,sound) {
   }
   function send (event,id) {
     if (!gear.survival) return
-    if (game.coop && !game.coop.hosting) game.coop.quest?.(event,id)
+    if (game.guest) game.coop.quest?.(event,id)
     else accept(event,id,feet)
   }
   function task (i) {

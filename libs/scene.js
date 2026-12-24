@@ -53,22 +53,29 @@ export default async function makeScene (gl, observer) {
   const town=blast.town=blast.gear.town=settlementLife(blast,world,gen)
   const quest=blast.quest=adventure(blast,world,{...gen.sky,site:gen.site,cave:gen.cave,portal:open ? [11,gen.height(11,18)+1,18] : null},audio?.play || (()=>{}))
   let state, warned = false
+  function banner (place) {
+    const el=document.createElement('div')
+    el.style.cssText='position:fixed;z-index:150;background:#712;color:white;padding:8px;'+place
+    return el
+  }
   let notice
   function syncNotice (message) {
     if (!message) return notice?.remove()
-    notice ??= document.createElement('div')
+    notice ??= banner('bottom:20%;left:50%;transform:translateX(-50%)')
     notice.setAttribute('role','status')
-    notice.style.cssText='position:fixed;bottom:20%;left:50%;transform:translateX(-50%);z-index:150;background:#712;color:white;padding:8px'
     notice.textContent=message
     document.body.append(notice)
   }
   function saveFailed () {
     if (warned) return
     warned = true
-    const warning = document.createElement('div')
-    warning.style.cssText = 'position:fixed;top:0;left:0;z-index:150;background:#712;color:white;padding:8px'
+    const warning = banner('top:0;left:0')
     warning.textContent = 'Some changes cannot be saved. Check browser storage before leaving.'
     document.body.append(warning)
+  }
+  function updateWorld (eye) {
+    try { world.save?.flush() } catch { world.save = world.sourceChanged = null; saveFailed() }
+    world.update(eye,blast.scatter,blast.columnReady,blast.liquids.columnGone)
   }
   if (!observer) {
     const {owner,localOwner,slot,look} = await account
@@ -192,18 +199,17 @@ export default async function makeScene (gl, observer) {
         }
         return true
       }
-      const ready = state && world.loaded(feet[0],feet[2])
+      const landed = world.loaded(feet[0],feet[2]), ready = state && landed
       if (ready) state.start(now)
-      if (world.loaded(feet[0],feet[2])) log.tick(now,feet)
-      if (world.loaded(feet[0],feet[2]) && !blast.coop?.waiting) {
+      if (landed) log.tick(now,feet)
+      if (landed && !blast.coop?.waiting) {
         town.tick(now,feet,day.hour)
         quest.tick(now,feet,viewYaw??yaw-Math.PI)
       }
       blast.update(now, action, feet, eye, landing)
       town.save()
       if (ready) state.tick(now,day.time)
-      try { world.save?.flush() } catch { world.save = world.sourceChanged = null; saveFailed() }
-      world.update(eye, blast.scatter, blast.columnReady, blast.liquids.columnGone)
+      updateWorld(eye)
       const stats = blast.mobs.stats
       if (stats.respawn && now >= stats.respawn) {
         stats.hearts = maxHearts
@@ -218,8 +224,7 @@ export default async function makeScene (gl, observer) {
     serviceRoom (eye) {
       if (!coop?.hosting || !coop.players.size) return
       // The local menu pauses the host's character, not other players' edits.
-      try { world.save?.flush() } catch { world.save = world.sourceChanged = null; saveFailed() }
-      world.update(eye,blast.scatter,blast.columnReady,blast.liquids.columnGone)
+      updateWorld(eye)
     },
     solid: world.solid,
     draw (viewProjection, positions) {

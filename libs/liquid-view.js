@@ -1,5 +1,5 @@
 import { slotY } from './height.js'
-import { createProgram } from './gl.js'
+import { createProgram, cubeCorner, instances } from './gl.js'
 import { liquidLimit } from './liquids.js'
 
 // Each instance describes one exposed quad. The four sides only cover the
@@ -13,15 +13,10 @@ out vec2 uv;
 out float depth;
 flat out float kind;
 flat out float shade;
+${cubeCorner}
 void main() {
   int face = int(cell.w);
-  int corner = int[6](0, 1, 2, 2, 1, 3)[gl_VertexID];
-  uv = vec2(corner & 1, corner >> 1);
-  float signX = (face & 1) == 0 ? 1.0 : -1.0;
-  vec3 p = vec3((uv.x-.5)*signX, uv.y-.5, signX*.5);
-  if (face >= 4) p = p.yzx;
-  else if (face >= 2) p = p.zxy;
-  p += .5;
+  vec3 p = cubeCorner(face, gl_VertexID, uv) + .5;
   uv = face >= 4 ? p.xz : vec2(face >= 2 ? p.z : p.x, p.y);
   p.y = mix(shape.x, shape.y, p.y);
   vec3 rel = cell.xyz - eye + p;
@@ -62,24 +57,22 @@ void main() {
 
 export function makeLiquidView (gl, game, world) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
-  const vao = gl.createVertexArray()
-  const buffer = gl.createBuffer()
-  const data = new Float32Array(liquidLimit * 6 * 7)
-  gl.bindVertexArray(vao)
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-  gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
-  for (const [name, size, offset] of [['cell',4, 0], ['shape',3, 16]]) {
-    const loc = attributes[name].location
-    gl.enableVertexAttribArray(loc)
-    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 28, offset)
-    gl.vertexAttribDivisor(loc, 1)
-  }
-  gl.bindVertexArray(null)
+  const batch = instances(gl,attributes,[['cell',4],['shape',3]],liquidLimit*6)
+  const { data } = batch
   const flow = game.liquids
   const sides = [[0, 1], [0, -1], [1, 0], [-1, 0]]
   let version = -1, waterVersion = -1, n = 0
   const origin = [0, 0, 0]
   const height = flow.height
+  // A pond's slots never change, so find the ones with no water above once.
+  const surfaces = new WeakMap()
+  function surface (pond) {
+    if (!surfaces.has(pond)) {
+      const slots = new Set(pond)
+      surfaces.set(pond,pond.filter(slot => !slots.has(slot+256)))
+    }
+    return surfaces.get(pond)
+  }
   function rebuild (eye) {
     n = 0
     origin[0] = Math.floor(eye[0])
@@ -108,38 +101,34 @@ export function makeLiquidView (gl, game, world) {
     // Beyond the active area only the top of each pond is visible.
     for (const c of world.columns.values()) {
       if (c.active || !c.pond?.length) continue
-      for (const slot of c.pond) {
+      for (const slot of surface(c.pond)) {
         if (n+7>data.length) break
         const x=c.x*16+(slot&15), y=slotY(slot), z=c.z*16+((slot>>4)&15)
-        if (c.pond.includes(slot+256) || c.kinds[slot] || flow.missing(x,y,z)) continue
+        if (c.kinds[slot] || flow.missing(x,y,z)) continue
         quad({x,y,z,type:'water'},4,0,.9)
       }
     }
     waterVersion = world.waterVersion
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-    if (n) gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n)
+    batch.upload(n)
     version = flow.version
   }
   function draw (vp, { eyePos }, sky) {
     if (waterVersion !== world.waterVersion || version !== flow.version) rebuild(eyePos)
     if (!n) return
     gl.useProgram(program)
-    gl.bindVertexArray(vao)
-    gl.uniformMatrix4fv(uniforms.vp.location, false, vp)
-    gl.uniform3f(uniforms.eye.location, eyePos[0]-origin[0], eyePos[1], eyePos[2]-origin[2])
-    gl.uniform3fv(uniforms.tint.location, sky.tint)
-    gl.uniform3fv(uniforms.haze.location, sky.fog)
-    gl.uniform1f(uniforms.horizon.location,world.horizon)
-    gl.uniform1f(uniforms.time.location, (game.now % 60000) / 1000)
+    gl.uniformMatrix4fv(uniforms.vp, false, vp)
+    gl.uniform3f(uniforms.eye, eyePos[0]-origin[0], eyePos[1], eyePos[2]-origin[2])
+    gl.uniform3fv(uniforms.tint, sky.tint)
+    gl.uniform3fv(uniforms.haze, sky.fog)
+    gl.uniform1f(uniforms.horizon,world.horizon)
+    gl.uniform1f(uniforms.time, (game.now % 60000) / 1000)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n/7)
+    batch.draw(n, 6)
     gl.disable(gl.BLEND)
-    gl.bindVertexArray(null)
   }
   function dispose () {
-    gl.deleteVertexArray(vao)
-    gl.deleteBuffer(buffer)
+    batch.dispose()
     gl.deleteProgram(program)
   }
   return { draw, dispose }

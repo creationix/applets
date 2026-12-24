@@ -1,5 +1,5 @@
 import { slotY } from './height.js'
-import { createProgram } from './gl.js'
+import { createProgram, instances } from './gl.js'
 
 // Nearby flowers share one instance buffer and one draw per eye. They
 // don't add faces to the terrain mesh or obstruct movement and mining.
@@ -42,17 +42,8 @@ void main () {
 
 export function makeFlowers (gl, columns) {
   const { program, attributes, uniforms } = createProgram(gl,vertex,fragment)
-  const vao = gl.createVertexArray()
-  const buffer = gl.createBuffer()
-  const batch = new Float32Array(4096*4)
-  gl.bindVertexArray(vao)
-  gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
-  gl.bufferData(gl.ARRAY_BUFFER,batch.byteLength,gl.DYNAMIC_DRAW)
-  const loc = attributes.flower.location
-  gl.enableVertexAttribArray(loc)
-  gl.vertexAttribPointer(loc,4,gl.FLOAT,false,0,0)
-  gl.vertexAttribDivisor(loc,1)
-  gl.bindVertexArray(null)
+  const batch = instances(gl,attributes,[['flower',4]],4096)
+  const { data } = batch
   let dirty = true, count = 0
   function draw (vp, eye, tint, cx, cz) {
     if (dirty) {
@@ -62,29 +53,25 @@ export function makeFlowers (gl, columns) {
       for (const column of columns.values()) {
         const { flowers,x,z } = column
         if (Math.abs(x-cx)>3 || Math.abs(z-cz)>3) continue
-        for (let i=0; i<flowers.length && count<batch.length; i+=2) {
+        for (let i=0; i<flowers.length && count<data.length; i+=2) {
           const slot = flowers[i]
-          batch[count++] = x*16-left+(slot&15)+.28+((slot*13)%47)*.01
-          batch[count++] = slotY(slot)+1
-          batch[count++] = z*16-back+((slot>>4)&15)+.28+((slot*17)%43)*.01
-          batch[count++] = flowers[i+1]
+          data[count++] = x*16-left+(slot&15)+.28+((slot*13)%47)*.01
+          data[count++] = slotY(slot)+1
+          data[count++] = z*16-back+((slot>>4)&15)+.28+((slot*17)%43)*.01
+          data[count++] = flowers[i+1]
         }
       }
-      gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
-      if (count) gl.bufferSubData(gl.ARRAY_BUFFER,0,batch,0,count)
+      batch.upload(count)
     }
     if (!count) return
     gl.useProgram(program)
-    gl.bindVertexArray(vao)
-    gl.uniformMatrix4fv(uniforms.vp.location,false,vp)
-    gl.uniform3fv(uniforms.tint.location,tint)
-    gl.uniform3f(uniforms.eye.location,eye[0]-cx*16,eye[1],eye[2]-cz*16)
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,count/4)
-    gl.bindVertexArray(null)
+    gl.uniformMatrix4fv(uniforms.vp,false,vp)
+    gl.uniform3fv(uniforms.tint,tint)
+    gl.uniform3f(uniforms.eye,eye[0]-cx*16,eye[1],eye[2]-cz*16)
+    batch.draw(count,4,gl.TRIANGLE_STRIP)
   }
   function dispose () {
-    gl.deleteVertexArray(vao)
-    gl.deleteBuffer(buffer)
+    batch.dispose()
     gl.deleteProgram(program)
   }
   return { draw, dispose, refresh () { dirty = true } }

@@ -1,9 +1,10 @@
 import { stackLimit } from './salvage.js'
 import { rotations } from './orientation.js'
 import { fireLimit } from './fire.js'
-import { blastGravity, maxFragments, maxCharges } from './blast.js'
+import { blastGravity, maxCharges } from './blast.js'
+import { maxFragments } from './crater.js'
 import { blocks, blockNames } from './blocks.js'
-import { createProgram } from './gl.js'
+import { createProgram, cubeCorner, instances } from './gl.js'
 
 // One instanced draw for charges, the targeting outline and flying chips.
 const vertex = `#version 300 es
@@ -20,14 +21,11 @@ out vec2 uv;
 out float light;
 flat out vec2 paint;
 flat out int face;
+${cubeCorner}
 void main() {
   face = gl_VertexID / 6;
-  int corner = int[6](0,1,2,2,1,3)[gl_VertexID % 6];
-  uv = vec2(corner & 1, corner >> 1);
   float side = (face & 1) == 0 ? 1.0 : -1.0;
-  vec3 v = vec3((uv.x - 0.5) * side, uv.y - 0.5, side * 0.5);
-  if (face >= 4) v = v.yzx;
-  else if (face >= 2) v = v.zxy;
+  vec3 v = cubeCorner(face, gl_VertexID % 6, uv);
   light = face >= 4 ? (side > 0.0 ? 1.15 : 0.54) : face >= 2 ? 0.75 : 1.0;
   if (style.x == -1.0) v.y = v.y * 1.55 + 0.275;
   // Two boxes in local stair space share the terrain's uphill rotation.
@@ -156,21 +154,11 @@ function makeLabel () {
 export function makeBlastView (gl, game, terrain) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
   gl.useProgram(program)
-  gl.uniform1i(uniforms.terrain.location, 1)
-  gl.uniform3iv(uniforms['tiles[0]'].location, new Int32Array(blockNames.flatMap(name => blocks[name])))
-  const vao = gl.createVertexArray()
-  gl.bindVertexArray(vao)
-  const data = new Float32Array((430 + stackLimit*3 + maxCharges * 6 + maxFragments * 3 + fireLimit * 4) * 6)
-  const buffer = gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-  gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
-  for (const [name, size, offset] of [['cube',4,0], ['style',2,16]]) {
-    const loc = attributes[name].location
-    gl.enableVertexAttribArray(loc)
-    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 24, offset)
-    gl.vertexAttribDivisor(loc, 1)
-  }
-  gl.bindVertexArray(null)
+  gl.uniform1i(uniforms.terrain, 1)
+  gl.uniform3iv(uniforms['tiles[0]'], new Int32Array(blockNames.flatMap(name => blocks[name])))
+  const batch = instances(gl,attributes,[['cube',4],['style',2]],
+    430 + stackLimit*3 + maxCharges*6 + maxFragments*3 + fireLimit*4)
+  const { data } = batch
   const label = gl.createTexture()
   gl.bindTexture(gl.TEXTURE_2D, label)
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, makeLabel())
@@ -277,23 +265,19 @@ export function makeBlastView (gl, game, terrain) {
     else if (target) cube(target, 1.009, 7)
     if (!n) return
     gl.useProgram(program)
-    gl.bindVertexArray(vao)
     gl.activeTexture(gl.TEXTURE1)
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, terrain)
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D, label)
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n)
-    if (stair || game.preview?.rotation !== undefined) gl.uniformMatrix3fv(uniforms.previewRotation.location, false, rotations[stair || game.preview.rotation])
-    gl.uniformMatrix4fv(uniforms.vp.location, false, vp)
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, n / 6)
-    gl.bindVertexArray(null)
+    batch.upload(n)
+    if (stair || game.preview?.rotation !== undefined) gl.uniformMatrix3fv(uniforms.previewRotation, false, rotations[stair || game.preview.rotation])
+    gl.uniformMatrix4fv(uniforms.vp, false, vp)
+    batch.draw(n)
   }
   function dispose () {
     gl.deleteTexture(label)
     gl.deleteProgram(program)
-    gl.deleteVertexArray(vao)
-    gl.deleteBuffer(buffer)
+    batch.dispose()
   }
   return { draw, dispose }
 }

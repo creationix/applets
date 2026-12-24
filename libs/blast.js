@@ -103,7 +103,7 @@ export function makeBlast (world, sound = () => {}) {
   // effects, skipping blast damage for the player who already took the fall.
   function detonate (p, now, radius = blastRadius, hurt = true) {
     if (hurt) detonations.push({p,radius})
-    if (!game.coop || game.coop.hosting) mobs.frighten(p, now, radius)
+    if (!game.guest) mobs.frighten(p, now, radius)
     burst(p, now, true)
     if (game.mining && distance(p, game.mining.p) <= radius) game.mining = null
   }
@@ -128,7 +128,12 @@ export function makeBlast (world, sound = () => {}) {
     }
   }
   const pendingMines = new Map()
-  const game = { stairAt:world.solid.step, piles:[], confirmMine, apply, burst, detonate, columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild }
+  const game = { stairAt:world.solid.step, piles:[], confirmMine, apply, burst, detonate, columnReady, gear, mobs, liquids, flames: fire.flames, drops, charges, debris, fragments, scatter, loaded: world.loaded, target: null, mining: null, update, rebuild,
+    // A guest asks the host to change the world. Everyone else changes it here.
+    get guest () { return !!this.coop && !this.coop.hosting },
+    // One figure for the fire of a comet fall or of fast flight.
+    get heat () { return Math.max(this.comet || 0,this.wake || 0) }
+  }
   mobs.game=game
   const updatePiles = salvage(world,game)
   let lastMine = null, interacting = false
@@ -255,7 +260,7 @@ export function makeBlast (world, sound = () => {}) {
     game.preview = null
     if (!input?.mine) interacting = false
     game.now = now
-    if (!game.coop || game.coop.hosting) stores?.refresh(now,feet,game.coop?.players)
+    if (!game.guest) stores?.refresh(now,feet,game.coop?.players)
     if (landing && !mobs.stats.respawn && !liquids.underwater(landing.wetCheck)) {
       const { p } = landing
       const blocks = Math.round(landing.fall)
@@ -293,7 +298,7 @@ export function makeBlast (world, sound = () => {}) {
     }
     while (fragments.length && now - fragments[0].born > 1400) fragments.shift()
     while (debris.length && now - debris[0].born > 1100) debris.shift()
-    if (!game.coop || game.coop.hosting) {
+    if (!game.guest) {
       // Advance all crates before testing blast distances, regardless of list order.
       for (const charge of charges) advance(charge, now)
       for (let i = charges.length - 1; i >= 0; i--) {
@@ -332,7 +337,7 @@ export function makeBlast (world, sound = () => {}) {
         stats.air = 1
       }
     }
-    if (world.columns && eye && (!game.coop || game.coop.hosting)) {
+    if (world.columns && eye && !game.guest) {
       mobs.update(now,eye,materials[input?.material]?.name==='Grass',feet,game.night,false,game.sun)
     } else if (eye && mobs.stats.trail) mobs.track(now,eye)
     if (mobs.stats.respawn) {
@@ -544,7 +549,7 @@ export function makeBlast (world, sound = () => {}) {
   }
   function sendMine (job,now) {
     const {p,charge}=job
-    if (!charge && game.coop && !game.coop.hosting) {
+    if (!charge && game.guest) {
       job.sent = now
       pendingMines.set(p.join(),job)
       command('mine',p)

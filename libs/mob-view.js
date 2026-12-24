@@ -8,7 +8,7 @@ import { strikePose } from './held-tool.js'
 import { fox } from './fox.js'
 import { materialSound } from './mining.js'
 import { explorer } from './avatar.js'
-import { createProgram, visible } from './gl.js'
+import { createProgram, cubeCorner, instances, visible } from './gl.js'
 import { mobLimit, hostileLimit, enemyHealth } from './mobs.js'
 
 const chips = { wood:0xc78c51, soil:0x916240, metal:0xcedce2, dust:0xffffff, glass:0xbceffe, cloth:0xecc376 }
@@ -23,13 +23,12 @@ in vec3 size;
 in vec3 paint;
 in vec4 heading;
 out vec3 rgb;
+${cubeCorner}
 void main() {
   int face = gl_VertexID / 6;
-  int corner = int[6](0,1,2,2,1,3)[gl_VertexID % 6];
   float side = (face & 1) == 0 ? 1. : -1.;
-  vec3 v = vec3((float(corner & 1)-.5)*side, float(corner >> 1)-.5, side*.5);
-  if (face >= 4) v = v.yzx;
-  else if (face >= 2) v = v.zxy;
+  vec2 uv;
+  vec3 v = cubeCorner(face, gl_VertexID % 6, uv);
   v *= abs(size);
   v.yz = mat2(heading.z,heading.w,-heading.w,heading.z) * v.yz;
   v.xz = mat2(heading.x,-heading.y,heading.y,heading.x) * v.xz;
@@ -46,19 +45,9 @@ void main() { color = vec4(rgb,1.); }`
 
 export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
   const { program, attributes, uniforms } = createProgram(gl, vertex, fragment)
-  const vao = gl.createVertexArray()
-  const buffer = gl.createBuffer()
-  const data = new Float32Array(((mobLimit + hostileLimit) * 54 + 32 * 7 + 32 * (64 + 72) + 480) * 13)
-  gl.bindVertexArray(vao)
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-  gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
-  for (const [name, count, offset] of [['center',3,0], ['size',3,12], ['paint',3,24], ['heading',4,36]]) {
-    const loc = attributes[name].location
-    gl.enableVertexAttribArray(loc)
-    gl.vertexAttribPointer(loc, count, gl.FLOAT, false, 52, offset)
-    gl.vertexAttribDivisor(loc, 1)
-  }
-  gl.bindVertexArray(null)
+  const batch = instances(gl,attributes,[['center',3],['size',3],['paint',3],['heading',4]],
+    (mobLimit + hostileLimit) * 54 + 32 * 7 + 32 * (64 + 72) + 480)
+  const { data } = batch
 
   let n, x, y, z, c, s
   function box (a,b,d,w,h,l,color,yaw = 0,tilt = 0) {
@@ -295,7 +284,7 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
         Object.assign(body,body.strike)
         body.phase = (body.phase+Math.min(110,now-body.at)/350)%1
       }
-      const heat = id==='self' ? Math.max(game.comet || 0,game.wake || 0) : body.comet
+      const heat = id==='self' ? game.heat : body.comet
       const hidden = body.armOnly && body.phase==null
       if (hidden && !heat) return
       const { feet, yaw } = body
@@ -557,19 +546,15 @@ export function makeMobView (gl, game = { mobs: { animals: [] }, drops: [] }) {
     }
     if (!n) return
     gl.useProgram(program)
-    gl.bindVertexArray(vao)
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n)
-    gl.uniform3fv(uniforms.tint.location, sky.tint)
-    gl.uniform3fv(uniforms.haze.location, sky.fog)
-    gl.uniformMatrix4fv(uniforms.vp.location, false, vp)
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, n / 13)
-    gl.bindVertexArray(null)
+    batch.upload(n)
+    gl.uniform3fv(uniforms.tint, sky.tint)
+    gl.uniform3fv(uniforms.haze, sky.fog)
+    gl.uniformMatrix4fv(uniforms.vp, false, vp)
+    batch.draw(n)
   }
   function dispose () {
     names?.dispose()
-    gl.deleteBuffer(buffer)
-    gl.deleteVertexArray(vao)
+    batch.dispose()
     gl.deleteProgram(program)
   }
   return { draw, dispose }

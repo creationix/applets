@@ -93,7 +93,6 @@ export function settlementLife (game,world,gen) {
   let selected=0, pending, ticket=0, nextFire=0
   const doors=new Map(), memo=new Map()
   const identity=()=>game.look?.name || 'Explorer'
-  const guest=()=>game.coop && !game.coop.hosting
   const alive=t=>t && !t.lost
   const gone=key=>lost.includes(key)
   const near=(p)=>towns.find(t=>alive(t) && range(t,p)<36)
@@ -102,7 +101,7 @@ export function settlementLife (game,world,gen) {
   const flat=(a,p)=>Math.hypot(a.x-p[0],a.z-p[2])
   function update () { dirty=true;version++;memo.clear() }
   function save () {
-    if (dirty && !guest()) persist?.({towns,elapsed,lost,letter,sent})
+    if (dirty && !game.guest) persist?.({towns,elapsed,lost,letter,sent})
     dirty=false
   }
   function reset () {
@@ -242,7 +241,7 @@ export function settlementLife (game,world,gen) {
   // Nobody stays where the ground has been blown away or the last
   // neighbor has died. Quests then look for the next such place, however far.
   function lose (key,text) {
-    if (guest() || gone(key)) return
+    if (game.guest || gone(key)) return
     lost.push(key)
     if (lost.length>256) lost.shift()
     memo.clear()
@@ -256,7 +255,7 @@ export function settlementLife (game,world,gen) {
     update()
   }
   function fallen (m) {
-    if (guest()) return
+    if (game.guest) return
     if (m.place) return lose(m.place.key,m.name ? m.name+' the '+title(m.role)+' is gone' : '')
     const t=m.town, slot=m.resident
     if (!alive(t) || !(slot>=0 && slot<6) || t.gone?.includes(slot)) return
@@ -338,11 +337,11 @@ export function settlementLife (game,world,gen) {
   }
   function tick (now,p,h) {
     feet=p;hour=h
-    if (!guest()) elapsed+=Math.max(0,Math.min(1000,now-(last??now)))
+    if (!game.guest) elapsed+=Math.max(0,Math.min(1000,now-(last??now)))
     last=now
     if (now<next) return
     next=now+500
-    if (!guest()) {
+    if (!game.guest) {
       // Limit site lookups to one explorer per check, including guests.
       const peers=game.coop?.players
       const slot=peers?.size ? scan%(peers.size+1) : 0
@@ -391,7 +390,7 @@ export function settlementLife (game,world,gen) {
     if (town) selected=towns.indexOf(town)
   }
   function disaster (p,r,reason,actor) {
-    if (guest()) return
+    if (game.guest) return
     const blast=reason!=='fire'
     for (const t of towns) {
       if (!alive(t)) continue
@@ -414,7 +413,7 @@ export function settlementLife (game,world,gen) {
   }
   function victory (p,actor) {
     const t=near(p)
-    if (!t || guest()) return
+    if (!t || game.guest) return
     t.risk=clamp(t.risk-2,10)
     t.mood=clamp(t.mood+3,100)
     if (actor) {
@@ -537,7 +536,7 @@ export function settlementLife (game,world,gen) {
       respond(!!reply.error,text)
       return
     }
-    if (guest()) {
+    if (game.guest) {
       gear.result=text
       api.onReply?.(text)
     }
@@ -551,7 +550,7 @@ export function settlementLife (game,world,gen) {
     const cost=op==='supply' && supplies[n][1]
     if (cost && (!gear.survival || Object.entries(cost).some(([k,v])=>!(gear.stats[k]>=v)))) return 'Bring '+costText(cost)+' in Survival'
     pending={respond,cost,ticket:++ticket,at:performance.now()}
-    if (guest()) {
+    if (game.guest) {
       game.coop.council({id:selected,op,n,ticket})
       return 'Sent to the council'
     }

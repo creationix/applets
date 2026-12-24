@@ -9,7 +9,7 @@ export const stackLimit = 32
 export function salvage (world,game) {
   const piles = game.piles
   world.salvage = stacks => {
-    if (game.coop && !game.coop.hosting) return
+    if (game.guest) return
     for (const {kind,p,count} of stacks) {
       if (!byKind.has(kind)) continue
       const old = piles.find(d=>d.kind===kind && Math.hypot(d.p[0]-p[0],d.p[1]-p[1],d.p[2]-p[2])<=5)
@@ -28,7 +28,7 @@ export function salvage (world,game) {
     }
   }
   function update (now,feet) {
-    if (game.coop && !game.coop.hosting) return
+    if (game.guest) return
     for (let i=piles.length-1;i>=0;i--) {
       const pile = piles[i]
       if (now>=pile.due) { piles.splice(i,1); continue }

@@ -5,7 +5,11 @@ import { overlapsPlayer } from './player.js'
 export const liquidLimit = 3072
 const horizontal = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]
 const neighbors = [...horizontal, [0, 1, 0], [0, -1, 0]]
-const key = (x, y, z) => x + ',' + y + ',' + z
+// Water is looked up thousands of times a second, so cells use one exact
+// integer. X and Z wrap after eight million blocks, far past any loaded area.
+const key = (x, y, z) => ((x & 0x7fffff) * 0x800000 + (z & 0x7fffff)) * 128 + (y & 127)
+// Drained sources are sent to guests by name.
+const name = (x, y, z) => x + ',' + y + ',' + z
 
 // Recompute only the cells affected by a changing supply or support.
 // Each horizontal step costs one level. Falling resets the level, but
@@ -20,7 +24,7 @@ export function makeLiquids (world) {
   const craters = new Map()
   const inside = (x,y,z,[a,b,c,r]) => (x-a)**2+(y-b)**2+(z-c)**2<=r*r
   function missing (x,y,z) {
-    return drained.has(key(x,y,z)) || craters.get((x>>4)+','+(z>>4))?.some(e=>inside(x,y,z,e))
+    return (drained.size && drained.has(name(x,y,z))) || craters.get((x>>4)+','+(z>>4))?.some(e=>inside(x,y,z,e))
   }
   function blast ([x,y,z],r) {
     const sphere=[x,y,z,r]
@@ -129,7 +133,7 @@ export function makeLiquids (world) {
     const old = get(x, y, z)
     if (!old) return
     if (old.source) world.sourceChanged?.(x,y,z,'dry')
-    if (old.natural) drained.add(key(x,y,z))
+    if (old.natural) drained.add(name(x,y,z))
     cells.delete(key(x, y, z))
     version++
     wake(old)
@@ -169,7 +173,7 @@ export function makeLiquids (world) {
     } else put(x, y, z, type, type === 'water' ? water.range : lava.range, true)
   }
   function restore (x,y,z,type) {
-    drained.add(key(x,y,z))
+    drained.add(name(x,y,z))
     if (type !== 'water' && type !== 'lava') return
     const id = (x>>4) + ',' + (z>>4)
     if (!sleeping.has(id)) sleeping.set(id, [])
@@ -281,10 +285,14 @@ export function makeLiquids (world) {
     step(lava, 'lava', now, fire, feet, eye)
   }
   // Guests reconstruct unmodified ponds from the seed, just like terrain.
-  function replace (removed) {
+  function replace (removed, poured) {
     drained.clear()
     for (const id of removed) if (typeof id === 'string') drained.add(id)
-    for (const [id,cell] of cells) if (!cell.natural || drained.has(id)) cells.delete(id)
+    for (const [id,c] of cells) if (!c.natural || drained.has(name(c.x,c.y,c.z))) cells.delete(id)
+    for (const c of poured) {
+      if (cells.size >= liquidLimit) break
+      cells.set(key(c.x,c.y,c.z),c)
+    }
     water.queue.clear()
     lava.queue.clear()
     sleeping.clear()

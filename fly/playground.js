@@ -184,7 +184,7 @@ export function controls (canvas, scene, drag) {
   // can't skip ahead, and accumulate small trackpad movements proportionally.
   let wheel = 0, lastWheel = -Infinity
   window.addEventListener('wheel', e => {
-    if (talk.open || pause.open || bench.dialog.open || !palette.hidden || !e.deltaY || e.metaKey) return
+    if (blocked() || !e.deltaY || e.metaKey) return
     e.preventDefault()
     if (e.timeStamp - lastWheel > 600 || wheel * e.deltaY < 0) wheel = 0
     lastWheel = e.timeStamp
@@ -242,8 +242,10 @@ export function controls (canvas, scene, drag) {
   let desktop = matchMedia('(any-pointer:fine)').matches
   const mouse = mouseLook(canvas, {
     change:updateHint, lost:openPause, clear:clearInput,
-    blocked:()=>talk.open || pause.open || bench.dialog.open || !palette.hidden
+    blocked
   })
+  // Whether a menu or a conversation has the input.
+  function blocked () { return talk.open || pause.open || bench.dialog.open || !palette.hidden }
   const talk=dialogue(gear.town.chat,mouse,()=>!padMode)
   read.dialogue=talk
   const {locked, suspend:release} = mouse
@@ -330,7 +332,7 @@ export function controls (canvas, scene, drag) {
   }
   mouse.display()
   document.addEventListener('mousemove', e => {
-    if (!locked() || pause.open || bench.dialog.open || !palette.hidden) return
+    if (!locked() || blocked()) return
     padMode = false
     drag(e.movementX * 0.375, e.movementY * 0.3)
   })
@@ -524,7 +526,7 @@ export function controls (canvas, scene, drag) {
     }
     return bench.handle(pad)
   }
-  read.blocked = () => talk.open || pause.open || bench.dialog.open || !palette.hidden
+  read.blocked = blocked
   return read
   function read (pad, origin, rotation, aspect, now) {
     updateReset()

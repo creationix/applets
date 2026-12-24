@@ -9,6 +9,8 @@ import { worldId } from './character-save.js'
 import { roomCode } from './room-code.js'
 import { maxCharges, craterRadius } from './blast.js'
 import { materials } from './materials.js'
+import { liquidLimit } from './liquids.js'
+import { fireLimit } from './fire.js'
 import { overlapsPlayer } from './player.js'
 
 // Validate incoming work against the same coordinate domain as player poses.
@@ -221,15 +223,12 @@ export async function connect (code, seed, observer, shared = true, open = false
       if (validPoint(q?.[0])) game.charges.push({ p: q[0], due: Number.isFinite(q[1]) ? now + q[1] : Infinity, sweep: !!q[2] })
     }
     game.flames.clear()
-    for (const f of data.flames.slice(0,192)) {
+    for (const f of data.flames.slice(0,fireLimit)) {
       if (cell(f?.[0]) && Number.isFinite(f[1])) game.flames.set(f[0].join(), { p: f[0], start: now-f[1], surface: validPoint(f[2]) ? f[2] : null })
     }
     if (Array.isArray(data.water)) {
-      game.liquids.replace(Array.isArray(data.drained) ? data.drained : [])
-      for (const w of data.water.slice(0,3072)) {
-        if (game.liquids.cells.size >= 3072) break
-        if (w && cell([w.x,w.y,w.z]) && Number.isFinite(w.level)) game.liquids.cells.set([w.x,w.y,w.z].join(), w)
-      }
+      game.liquids.replace(Array.isArray(data.drained) ? data.drained : [],
+        data.water.slice(0,liquidLimit).filter(w => w && cell([w.x,w.y,w.z]) && Number.isFinite(w.level)))
     }
   }
   function command (op, p, a, b) {
@@ -396,8 +395,7 @@ export async function connect (code, seed, observer, shared = true, open = false
     const pose = { count:hosting ? log.length : undefined, strike:strikePose(game,eye,yaw), hour, viewYaw, viewPitch, look:game.look, survival:game.gear.survival, level:game.gear.level, eye: Array.from(eye), feet: Array.from(feet), yaw, hands, seat, using, burning: game.mobs.stats.burning > game.now }
     if (hosting) pose.story=game.quest?.state
     // Peers draw the wake of a fall or of fast flight from one figure.
-    const heat = Math.max(game.comet || 0,game.wake || 0)
-    if (heat) pose.comet = heat
+    if (game.heat) pose.comet = game.heat
     pose.magnet = game.gear.equipped.has('magnet')
     pose.respawning = !!game.mobs.stats.respawn
     if (watched || (hosting && players.size)) {

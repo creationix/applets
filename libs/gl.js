@@ -14,39 +14,16 @@ export function visible (m, x, y, z, size = 16) {
   return true
 }
 
-/**
- * @typedef {{location:number,vertex:WebGLBuffer,index:WebGLBuffer}} IndexedBufferInfo
- */
-
-/**
- * @typedef {{location:WebGLUniformLocation,size:number,type:number}} UniformInfo
- */
-
-/**
- * @typedef {{[name:string]:UniformInfo}} UniformInfos
- */
-
-/**
-* @typedef {{location:number,size:number,type:number,buffer:WebGLBuffer}} AttributeInfo
-*/
-
-/**
-* @typedef {{[name:string]:AttributeInfo} AttributeInfos
-*/
-
-/**
- * @typedef {Object} ProgramInfo
- * @property {WebGLProgram} program
- * @property {UniformInfos} uniforms
- * @property {AttributeInfos} attributes
- */
-
-/**
- * @typedef {Object} BufferInfo
- * @property {number} numElements
- * @property {WebGLBuffer|null} indices
- * @property {AttributeInfos} attribs
- */
+// GLSL for one corner of a unit cube centered on the origin, from the face
+// and a vertex number 0 to 5. Faces run +z, -z, +x, -x, +y, -y.
+export const cubeCorner = `
+vec3 cubeCorner(int face, int vertex, out vec2 uv) {
+  int corner = int[6](0,1,2,2,1,3)[vertex];
+  float side = (face & 1) == 0 ? 1. : -1.;
+  uv = vec2(corner & 1, corner >> 1);
+  vec3 v = vec3((uv.x-.5)*side, uv.y-.5, side*.5);
+  return face >= 4 ? v.yzx : face >= 2 ? v.zxy : v;
+}`
 
 /**
  * Load an image as a promise
@@ -63,11 +40,11 @@ export async function loadImage (src) {
 }
 
 /**
- * Create a program from shader source and look up attribute and uniform reflection data.
+ * Create a program from shader source and look up its attribute and uniform locations.
  * @param {WebGL2RenderingContext} gl
  * @param {string} vertSource
  * @param {string} fragSource
- * @returns {ProgramInfo}
+ * @returns {{program:WebGLProgram,uniforms:{[name:string]:WebGLUniformLocation},attributes:{[name:string]:number}}}
  */
 export function createProgram (gl, vertSource, fragSource) {
   const vert = gl.createShader(gl.VERTEX_SHADER)
@@ -91,80 +68,58 @@ export function createProgram (gl, vertSource, fragSource) {
     if (fragMessage) messages.push(fragMessage)
     throw new Error(messages.join('\n'))
   }
-  const numUniforms = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS)
-
-  /** @type {UniformInfos} */
-  const uniforms = {}
-  for (let i = 0; i < numUniforms; i++) {
-    const info = gl.getActiveUniform(program, i)
-    if (!info) throw new Error('Problem reflecting uniform')
-    const { name, size, type } = info
-    const location = gl.getUniformLocation(program, name)
-    uniforms[name] = { location, size, type }
+  const uniforms = {}, attributes = {}
+  for (let i = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i--;) {
+    const { name } = gl.getActiveUniform(program, i)
+    uniforms[name] = gl.getUniformLocation(program, name)
   }
-  /** @type {AttributeInfos} */
-  const attributes = {}
-  const numAttributes = gl.getProgramParameter(program, gl.ACTIVE_ATTRIBUTES)
-  for (let i = 0; i < numAttributes; i++) {
-    const info = gl.getActiveAttrib(program, i)
-    if (!info) throw new Error('Problem reflecting attribute')
-    const { name, size, type } = info
-    const location = gl.getAttribLocation(program, name)
-    attributes[name] = { location, size, type }
+  for (let i = gl.getProgramParameter(program, gl.ACTIVE_ATTRIBUTES); i--;) {
+    const { name } = gl.getActiveAttrib(program, i)
+    attributes[name] = gl.getAttribLocation(program, name)
   }
   return { program, uniforms, attributes }
 }
 
-const typeSizes = {
-  0x8b51: 3, // vec3
-  0x8b52: 4 // vec4
-}
-
 /**
+ * One buffer of per-instance attributes. Fill `data`, then upload and draw
+ * by the number of floats written.
  * @param {WebGL2RenderingContext} gl
- * @param {AttributeInfos} attribs
- * @param {{[name:string]:Float32Array|Uint8Array|null}} arrays
- * @returns {BufferInfo}
+ * @param {{[name:string]:number}} attributes
+ * @param {Array<[string,number]>} layout Each attribute and its number of floats
+ * @param {number} capacity Most instances ever drawn
  */
-export function createBuffer (gl, attribs, arrays) {
-  /** @type {number} */
-  let numElements
-  /** @type {WebGLBuffer?} */
-  let indices = null
-
-  const hasIndex = !!arrays.indices
-
-  function setNum (num) {
-    if (numElements === undefined) {
-      numElements = num
-    } else if (numElements !== num) {
-      throw new Error('Element number mismatch')
-    }
+export function instances (gl, attributes, layout, capacity) {
+  const stride = layout.reduce((sum, [, size]) => sum + size, 0)
+  const data = new Float32Array(capacity * stride)
+  const vao = gl.createVertexArray()
+  const buffer = gl.createBuffer()
+  gl.bindVertexArray(vao)
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+  gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
+  let offset = 0
+  for (const [name, size] of layout) {
+    const location = attributes[name]
+    gl.enableVertexAttribArray(location)
+    gl.vertexAttribPointer(location, size, gl.FLOAT, false, stride * 4, offset)
+    gl.vertexAttribDivisor(location, 1)
+    offset += size * 4
   }
-  for (const name in arrays) {
-    const array = arrays[name]
-    const isIndex = name === 'indices'
-    const target = isIndex ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER
-    const buffer = gl.createBuffer()
-    if (!buffer) throw new Error('Problem creating buffer')
-    gl.bindBuffer(target, buffer)
-    gl.bufferData(target, array, gl.STATIC_DRAW)
-    gl.bindBuffer(target, null)
-
-    if (isIndex) {
-      indices = buffer
-      setNum(array.length)
-    } else {
-      const info = attribs[name]
-      info.buffer = buffer
-      if (!hasIndex) {
-        const typeSize = typeSizes[info.type]
-        if (!typeSize) throw new Error(`No known size for type 0x${info.type.toString(16)}`)
-        setNum(array.length / typeSize)
-      }
-    }
+  gl.bindVertexArray(null)
+  function upload (floats) {
+    if (!floats) return // A zero length would send the whole array.
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, floats)
   }
-  return { numElements, indices, attribs }
+  function draw (floats, vertices = 36, mode = gl.TRIANGLES) {
+    gl.bindVertexArray(vao)
+    gl.drawArraysInstanced(mode, 0, vertices, floats / stride)
+    gl.bindVertexArray(null)
+  }
+  function dispose () {
+    gl.deleteVertexArray(vao)
+    gl.deleteBuffer(buffer)
+  }
+  return { data, upload, draw, dispose }
 }
 
 /**
@@ -229,107 +184,6 @@ export function createArrayTexture (gl, w, h, d, img) {
   gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, null)
   return texture
-}
-
-const attributeSetters = {
-  /**
-     * @param {WebGL2RenderingContext} gl
-     * @param {number} location
-     * @param {number} size
-     * @param {WebGLBuffer} value
-     */
-  0x8b51: function setFloatVec3Buffer (gl, location, size, value) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, value)
-    gl.enableVertexAttribArray(location)
-    gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 0, 0)
-  },
-  /**
-     * @param {WebGL2RenderingContext} gl
-     * @param {number} location
-     * @param {number} size
-     * @param {WebGLBuffer} value
-     */
-  0x8b52: function setFloatVec4Buffer (gl, location, size, value) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, value)
-    gl.enableVertexAttribArray(location)
-    gl.vertexAttribPointer(location, 4, gl.FLOAT, false, 0, 0)
-  }
-}
-
-/**
- * @param {WebGL2RenderingContext} gl
- * @param {AttributeInfos} attributeInfo
- * @param {BufferInfo} bufferInfo
- */
-export function setBuffersAndAttributes (gl, bufferInfo) {
-  const { attribs, indices } = bufferInfo
-  for (const name in attribs) {
-    const info = attribs[name]
-    if (!info) throw new Error(`Unknown attribute '${name}'`)
-    const { location, size, type, buffer } = info
-    const setter = attributeSetters[type]
-    if (!setter) throw new Error(`Unsupported type 0x${type.toString(16)}`)
-    setter(gl, location, size, buffer)
-  }
-  if (indices) {
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices)
-  }
-}
-
-const uniformSetters = {
-  /**
-     * @param {WebGL2RenderingContext} gl
-     * @param {WebGLUniformLocation} location
-     * @param {number} size
-     * @param {Float32Array} value
-     */
-  0x8b5c: function setFloatMat4 (gl, location, size, value) {
-    gl.uniformMatrix4fv(location, false, value)
-  },
-  0x8b51: function setFloatVec3 (gl, location, size, value) {
-    gl.uniform3fv(location, value)
-  },
-  /**
-     * @param {WebGL2RenderingContext} gl
-     * @param {WebGLUniformLocation} location
-     * @param {number} size
-     * @param {WebGLTexture} value
-     */
-  0x8b60: function setSamplerCube (gl, location, size, value) {
-    gl.uniform1i(location, 0)
-    gl.activeTexture(gl.TEXTURE0)
-    gl.bindTexture(gl.TEXTURE_CUBE_MAP, value)
-    gl.bindSampler(0, null)
-  },
-  /**
-     * @param {WebGL2RenderingContext} gl
-     * @param {WebGLUniformLocation} location
-     * @param {number} size
-     * @param {WebGLTexture} value
-     */
-  0x8dc1: function setSampler2dArray (gl, location, size, value) {
-    gl.uniform1i(location, 0)
-    gl.activeTexture(gl.TEXTURE0)
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, value)
-    gl.bindSampler(0, null)
-  }
-}
-
-/**
- * @param {WebGL2RenderingContext} gl
- * @param {UniformInfos} uniformInfo
- * @param {{[name:string]:WebGLTexture|Float32Array}} uniforms
- */
-export function setUniforms (gl, uniformInfo, uniforms) {
-  for (const name in uniforms) {
-    const info = uniformInfo[name]
-    if (!info) throw new Error(`Unknown uniform '${name}'`)
-    const value = uniforms[name]
-    const { location, size, type } = info
-    const setter = uniformSetters[type]
-    if (!setter) throw new Error(`Unsupported type 0x${type.toString(16)}`)
-    setter(gl, location, size, value)
-  }
 }
 
 // TV WebViews expose a logical viewport (often 960×540 on a 1080p surface).
