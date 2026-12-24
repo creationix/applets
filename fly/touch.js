@@ -17,6 +17,13 @@ export function pushStick (stick, x, y, radius, aim) {
   stick.fast = !aim && reach >= (stick.fast ? 1.25 : 1.5)
 }
 
+// Rise and Lower have no stick to push past its ring. Sliding the finger
+// off the pressed spot boosts instead, and sliding back ends it.
+export function slideBoost (press, x, y) {
+  const reach = Math.hypot(x-press.x,y-press.y)/press.size
+  press.fast = reach >= (press.fast ? .45 : .6)
+}
+
 // Include the dashed sprint ring. Claim this pointer before tap/hold detection.
 export function onMoveStick ({left,top,width,height},{clientX,clientY}) {
   return Math.hypot(clientX-left-width/2, clientY-top-height/2) <= width*.76
@@ -52,7 +59,7 @@ export function touchControls (canvas, playground, scene) {
   function clear () {
     stop(move)
     stop(aim)
-    for (const button of held.keys()) button.classList.remove('held')
+    for (const button of held.keys()) button.classList.remove('held','fast')
     held.clear()
     lock(false)
     lastJump = -Infinity
@@ -109,7 +116,7 @@ export function touchControls (canvas, playground, scene) {
     }
     if (held.has(el)) return
     if (el===sneak && !flying) lock(!locked)
-    held.set(el,e.pointerId)
+    held.set(el,{id:e.pointerId,x:e.clientX,y:e.clientY,size:el.offsetWidth || 64,fast:false})
     el.classList.add('held')
     if (el===jump) {
       toggle=e.timeStamp-lastJump<=300 && scene.blast.gear.flight
@@ -127,6 +134,10 @@ export function touchControls (canvas, playground, scene) {
       touches.delete(e.pointerId)
       start(finger.clientX<innerWidth/2 ? move : aim,finger)
     }
+    for (const [button,press] of held) if (press.id===e.pointerId) {
+      slideBoost(press,e.clientX,e.clientY)
+      button.classList.toggle('fast',press.fast && !!flying)
+    }
     if (move.id===e.pointerId) moveStick(move,e)
     if (aim.id===e.pointerId) moveStick(aim,e)
   })
@@ -138,9 +149,9 @@ export function touchControls (canvas, playground, scene) {
           Math.hypot(e.clientX-finger.clientX,e.clientY-finger.clientY)<10) tap=finger
     }
     for (const stick of [move,aim]) if (stick.id===e.pointerId) stop(stick)
-    for (const [button,id] of held) if (id===e.pointerId) {
+    for (const [button,press] of held) if (press.id===e.pointerId) {
       held.delete(button)
-      button.classList.remove('held')
+      button.classList.remove('held','fast')
     }
   }
   for (const event of ['pointerup','pointercancel','lostpointercapture']) window.addEventListener(event,end)
@@ -167,7 +178,7 @@ export function touchControls (canvas, playground, scene) {
     input.touch=true
     input.x=move.x
     input.z=-move.y
-    input.fast=move.fast && !locked
+    input.fast=(move.fast && !locked) || (flight && [...held.values()].some(press=>press.fast))
     input.lookX=aim.x*Math.abs(aim.x)
     input.lookY=aim.y*Math.abs(aim.y)
     input.lift=Number(held.has(jump))-Number(flight && held.has(sneak))

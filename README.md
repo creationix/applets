@@ -343,7 +343,8 @@ Use Mine to remove mistakes. New wood can catch fire.
   to use the selected item, or tap an enemy to attack it. Hold on a block to mine.
   Sliding off the block cancels mining. Push a little to sneak, farther to walk,
   or past the dashed ring to sprint. Tap Sneak to lock or unlock crouching.
-  Double-tap Jump or Rise in Creative to change flight. Tap Pause for
+  Double-tap Jump or Rise in Creative to change flight. Hold Rise or
+  Lower and slide the finger off the button to boost straight up or down. Tap Pause for
   the lobby or to rebuild.
 - Gamepad — aim with the right stick. LB/RB (L1/R1) cycle through all nine
   hotbar items. RT (R2) mines regardless of selection. LT (L2) uses the

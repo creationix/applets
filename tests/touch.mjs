@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { pushStick, onMoveStick } from '../fly/touch.js'
+import { pushStick, onMoveStick, slideBoost } from '../fly/touch.js'
 
 const bounds={left:40,top:110,width:100,height:100}
 for (const [x,y,expected] of [[90,160,true],[90,85,true],[157,190,true],[180,160,false],[15,85,false]]) {
@@ -27,7 +27,14 @@ assert.equal(aim.x,1)
 assert.equal(aim.fast,false)
 assert.equal(aim.cx,857.5)
 assert.equal(move.cx,80)
-console.log('Floating sticks, independent dead zones, drift and sprint thresholds passed')
+// Sliding a held Rise or Lower button off its pressed spot boosts. It
+// takes a clear slide to start and holds until the finger is nearly back.
+const press={x:500,y:400,size:80,fast:false}
+for (const [x,y,fast] of [[500,400,false],[500,360,false],[500,350,true],[500,362,true],[500,366,false],[530,430,false],[545,445,true],[500,470,true]]) {
+  slideBoost(press,x,y)
+  assert.equal(press.fast,fast,'at '+x+','+y)
+}
+console.log('Floating sticks, independent dead zones, drift, sprint thresholds and the button slide passed')
 
 // A hold can wobble within a block. Crossing a face or lifting cancels
 // the job, even on the frame it would otherwise have completed.

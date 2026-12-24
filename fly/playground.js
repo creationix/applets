@@ -274,7 +274,7 @@ export function controls (canvas, scene, drag) {
     pause.querySelector('p').textContent = confirming
       ? 'Your buildings and all other changes will be erased.'
       : document.body.classList.contains('touch') ? 'Left stick to sneak, walk or sprint · Tap Sneak to lock · Drag right to look · Tap a block to use · Hold to mine' +
-          (gear.flight ? ' · Double-tap Jump or Rise to toggle flight' : '')
+          (gear.flight ? ' · Double-tap Jump or Rise to toggle flight · Slide off Rise or Lower to boost' : '')
         : !gear.flight ? 'Space to jump · Mine and collect blocks · C to craft or change mode'
         : 'WASD to move · Ctrl to sprint · Shift to sneak or descend · Double-tap Space to toggle flight'
     resume.textContent = noting ? 'Back' : confirming ? 'Cancel' : 'Back to game'
