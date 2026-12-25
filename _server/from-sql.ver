@@ -1,0 +1,50 @@
+// Craft's rows from its SQL actions, carried over once, by the first Verso
+// deploy at each address. The SQL database stays as it was.
+//
+// Not carried: Craft's own devices, login codes, friend codes and friends
+// (revision keeps devices and friends now: people re-link a TV with a QR code
+// and pair again on app.revision.studio), and live games, which last a minute.
+
+migration m001_players_from_sql {
+  for row in legacy.rows("profiles") {
+    let int = (name: String, start: Int) => row.get(name).and_then(v => v.int()).or(start)
+    let Some(owner) = UserId.from(row.get("owner").and_then(v => v.text()).or("")) else { continue }
+    put Roster { owner }
+    put Player {
+      owner, slot: int("slot", 1), name: row.get("name").and_then(v => v.text()).or("Explorer"),
+      coat: int("coat", 0), trim: int("trim", 3), hat: int("hat", 0), pack: int("pack", 0),
+      outfit: int("outfit", 0), skin: int("skin", 0), hair: int("hair", 0), dye: int("dye", 20)
+    }
+  }
+  // An account that had its starting players and then changed them all.
+  for row in legacy.rows("guide_rosters") {
+    let Some(owner) = UserId.from(row.get("owner").and_then(v => v.text()).or("")) else { continue }
+    put Roster { owner }
+  }
+}
+
+migration m002_characters_from_sql {
+  for row in legacy.rows("character_saves") {
+    let Some(owner) = UserId.from(row.get("owner").and_then(v => v.text()).or("")) else { continue }
+    let Some(world) = row.get("world").and_then(v => v.text()) else { continue }
+    put CharacterSave {
+      owner, slot: row.get("slot").and_then(v => v.int()).or(1), world,
+      generation: row.get("generation").and_then(v => v.int()).or(1),
+      sequence: row.get("sequence").and_then(v => v.int()).or(0),
+      snapshot: row.get("snapshot").and_then(v => v.text())
+    }
+  }
+}
+
+migration m003_plays_from_sql {
+  for row in legacy.rows("plays") {
+    let Some(id) = row.get("id").and_then(v => v.text()) else { continue }
+    let at = row.get("at").and_then(v => v.time()).or(now)
+    put Play {
+      id, at, updated: row.get("updated").and_then(v => v.time()).or(at),
+      build: row.get("build").and_then(v => v.text()).or("unknown"),
+      channel: row.get("channel").and_then(v => v.text()).or("web"),
+      log: row.get("log").and_then(v => v.text()).or("{}")
+    }
+  }
+}

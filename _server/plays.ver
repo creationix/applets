@@ -1,0 +1,61 @@
+// One row for each session a player shared: a short summary of how it went,
+// with no name, account or visitor. See libs/play-log.js and privacy.md.
+//
+// Anyone can call submit_play, and the offline package calls it from another
+// origin (it's in "cors"), so it checks sizes, keeps at most 4,000 plays of
+// 12,000 characters, takes 500 new ones a day and drops what's older than 60
+// days. A session sends its summary again as it goes on: only a play begun in
+// the last day can be replaced.
+
+newtype PlayId(String) where s => s.len() >= 8 && s.len() <= 64 else "That isn't a play."
+newtype Build(String) where s => s.len() <= 64 else "That isn't a play."
+newtype Channel(String) where c => c == "web" || c == "test" || c == "store" else "That isn't a play."
+newtype PlayLog(String) where s => s.len() <= 12000 else "That play is too long to send."
+
+table Play key id {
+  id: String
+  at: Time
+  updated: Time
+  build: String
+  channel: String
+  log: String
+  index by_at(at)
+  index by_updated(updated)
+}
+
+/// A seed someone typed may hold their name, so only a random one (eight
+/// hex digits), craft or custom is taken. Verso can't read part of a JSON
+/// document yet, so this reads what follows each "seed": in the log.
+fn seed_ok(rest: String) -> Bool {
+  if rest.starts_with("null") { return true }
+  if !rest.starts_with("\"") { return false }
+  let seed = rest.split("\"").get(1).or("")
+  seed == "craft" || seed == "custom" || (seed.len() == 8 && seed.split("").all(c => "0123456789abcdef".contains(c)))
+}
+
+fn seeds_ok(log: String) -> Bool {
+  let parts = log.split("\"seed\":")
+  log.starts_with("{") && parts.slice(1, parts.count()).all(rest => seed_ok(rest))
+}
+
+action submit_play(id: PlayId, build: Build, channel: Channel, log: PlayLog) -> Result<Bool, Refused> {
+  if !seeds_ok(log.value) { return refuse("That isn't a play.") }
+  for old in Play.by_at.where(p => p.at < now - 60.days).limit(100) {
+    delete Play[old.id]
+  }
+  if let Some(play) = Play[id.value] {
+    if play.at <= now - 1.day { return Ok(false) }
+    update Play[id.value] { log: log.value, updated: now }
+    return Ok(true)
+  }
+  if Play.by_at.where(p => p.at > now - 1.day).count() >= 500 { return refuse("That's enough for today.") }
+  if Play.by_at.where(p => p.at > now - 60.days).count() >= 4000 { return refuse("There are enough plays.") }
+  insert Play { id: id.value, at: now, updated: now, build: build.value, channel: channel.value, log: log.value }
+  Ok(true)
+}
+
+/// For Tim: node agent.mjs --call craft plays '{"after": 0}', then again with
+/// the last row's updated time.
+query plays(owner: Owner, after: Time) -> List<Play> {
+  Play.by_updated.where(p => p.updated > after).limit(200)
+}

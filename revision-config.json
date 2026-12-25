@@ -1,4 +1,6 @@
 {
+  "server": "verso",
+  "guests": true,
   "exclude": [
     "native",
     "dev",
@@ -9,6 +11,6 @@
     ".vscode"
   ],
   "cors": [
-    "submit-play"
+    "submit_play"
   ]
 }

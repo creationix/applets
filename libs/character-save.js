@@ -1,4 +1,4 @@
-import { action } from './profile.js'
+import { call } from './profile.js'
 
 // A room code is temporary. Use the same lifetime and namespace as the host's build.
 export function worldId (seed, shared) {
@@ -12,10 +12,10 @@ export function worldId (seed, shared) {
   return id
 }
 
-export async function resumeCharacter (owner, slot, world, notify) {
-  const key = {owner,slot,world}
-  const [{generation,snapshot}] = await action('resume-character',key)
-  const saved = JSON.parse(snapshot)
+export async function resumeCharacter (slot, world, notify) {
+  const key = {slot,world}
+  const {generation,snapshot} = await call('resumeCharacter',key)
+  const saved = snapshot ? JSON.parse(snapshot) : null
   let sequence = 0, last, stopped = false
   async function save (state) {
     if (stopped) return
@@ -25,13 +25,14 @@ export async function resumeCharacter (owner, slot, world, notify) {
     const n = ++sequence
     try {
       // Keep the final flush alive across navigation. Regular writes also cover a dead battery.
-      const res = await fetch('/_revision/sql/save-character',{method:'POST',keepalive:true,
+      const res = await fetch('/_revision/call/save_character',{method:'POST',keepalive:true,
         headers:{'content-type':'application/json'},
         body:JSON.stringify({...key,generation,sequence:n,snapshot})})
       if (!res.ok) throw Error()
-      const [row] = (await res.json()).rows
+      // A refusal has no ok: reading it throws, and the save is retried.
+      const row = (await res.json()).ok
       if (stopped || n!==sequence) return
-      if (row?.generation!==generation) {
+      if (row.generation!==generation) {
         stopped = true
         notify('This character moved to another session. Progress here will no longer save.')
       } else notify('')

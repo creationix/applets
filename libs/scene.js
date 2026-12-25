@@ -90,7 +90,7 @@ export default async function makeScene (gl, observer) {
     if (owner && coop && !coop.hosting) {
       try {
         const { info, code } = coop.room
-        remote = await resumeCharacter(owner,slot,info.world || 'session:'+code+':'+info.host,syncNotice)
+        remote = await resumeCharacter(slot,info.world || 'session:'+code+':'+info.host,syncNotice)
       } catch {
         coop.close()
         world.dispose()

@@ -180,9 +180,10 @@ fight (tries, length, hits landed and taken), deaths and their cause, the
 frame rate, the screen size, the kinds of input used, the monster level,
 places found and lost, and page errors. It holds no name, account or typed text. A typed
 seed is sent as "custom". `libs/play-log.js` builds it and sends it when
-the page hides and every two minutes, to the `submit-play` action. The
-`plays` action reads it, for the owner only:
-`node agent.mjs --sql craft plays '{"after": ""}'`.
+the page hides and every two minutes, to the `submit_play` entry
+(`_server/plays.ver`). The `plays` query reads it, for the owner only:
+`node agent.mjs --call craft plays '{"after": 0}'`, then again with the last
+row's `updated`.
 
 Sharing is on by default on the website and off in the apps until the
 player says yes. An app installed by hand asks once on its menu, with Share
@@ -554,45 +555,50 @@ from [Impact Sounds](https://kenney.nl/assets/impact-sounds),
 
 ## Profiles and live games
 
-Sign in with Revision on a phone or laptop. Choose **Create login code**.
-On another device open the lobby (Family Games on TV), choose **Sign in
-with code**, enter the 12 characters and optionally name the device.
-Each code works once for five minutes. Creating a new one replaces it.
+Sign in with Revision on a phone or laptop. On a TV, a tablet or anything
+else that can't sign in, choose **Sign in with a phone** in the lobby. It
+shows a code: scan it with a signed-in phone, or type it at
+app.revision.studio/devices/approve, and approve the device as a guest.
+Craft lets guest devices in (`"guests": true` in `revision-config.json`).
 
-Devices lists Full and Guest devices. Full logins can rename devices and
-revoke one or all guest logins. Guests cannot unlink themselves.
-They can rename their own device, view the list, select, rename and edit characters,
-host, play and watch for 30 days or until revoked. Account management,
-creating players and friend pairing require a full login. Revocation removes
-account access and game listings. An already open room or a shared room
-code continues to work until the host closes that room.
+A guest device plays as the account and manages nothing. It can select,
+rename and dress the account's players, host, play, watch and carry a
+character between hosted worlds. Adding a player needs a device signed in
+to the account. Devices and friends are managed on app.revision.studio,
+under Devices and Friends, which the lobby links to (inside the apps and on
+a TV it shows the address to open on a phone). A guest lasts 30 days after
+it was last used, or until it's removed there. An already open room or a
+shared room code continues to work until the host closes that room.
 
 On a fully signed-in device, under Switch player,
 choose Add player to create a profile or select an existing player. Each
 tab remembers who is playing. On a new device, accounts with several
 players open the picker. New tabs start with the device’s last choice.
 Choose Edit avatar to change a nickname, jacket, trim, headwear or backpack.
+An account new to Craft starts with Pip, Sol and Kit.
 
 For a family game, start a Playground on one device. On the others, select
 different players and choose Play or Watch beside the host under Family & friends.
-Names and outfits follow the account. Signed-in and paired guests can resume
+Names and outfits follow the account. Signed-in players, guest devices included, can resume
 a character on another device by selecting that player and rejoining the same
 hosted world. Signed-out guest progress stays on the device. The host provides
 the shared world. Offline-only games stay local. Online family discovery works across networks.
 
-Open Friends and create a single-use code. A second signed-in player
-enters it within ten minutes to pair both accounts, including all their
-profiles. Either player can
-remove the friendship. This stops discovery. Previously shared room
-codes remain usable until that session ends.
+Friends pair on app.revision.studio, under Friends: one shows a code and the
+other scans it. Either can end it there, which stops discovery. Craft lists
+a friend once they have played Craft too, by their first player's name.
+Previously shared room codes remain usable until that session ends.
 
 Family & friends lists your own sessions and paired friends’ sessions. Each
 hosted Playground offers Play and Watch. Play detects VR automatically. A guest’s own perspective
 offers Watch only. The game list refreshes every
 five seconds and entries expire after a minute without a heartbeat.
-Revision stores device registrations, profiles, friendships, temporary invitations and active
-room listings and multiplayer character saves. Solo and host saves stay in browser storage.
+Craft's server code is Verso, in `_server/`: players, character saves in
+hosted worlds, live game listings and shared play summaries. Revision keeps
+the account, its devices and its friends. Solo and host saves stay in browser storage.
 Preview and production have separate sign-ins and databases.
+Run `node tests/server.mjs` (it needs `verso.mjs` at the repository's root:
+`curl -fsSLO https://revision.studio/_revision/verso.mjs`).
 
 ## Watching and building together
 

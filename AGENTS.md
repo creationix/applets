@@ -53,7 +53,9 @@ Zoom: `/fly/` and `/xr/` behave like a native app and never zoom. The landing pa
 
 `gl-matrix` is vendored at `vendor/gl-matrix-3.3.0/` because Revision does not serve git submodules.
 
-This app has no saved player data yet. Keep that model until there is a reason to add SQL.
+Server code is Verso, in `_server/` (players, characters, lobby, plays, and `from-sql.ver`, which carried the SQL rows over). Revision keeps accounts, devices and friends; Craft keeps only its players. With `"guests": true`, a guest device plays as the account and manages nothing: an entry that changes the account takes `account: Account`. Run `node tests/server.mjs`, with `verso.mjs` at the root (`curl -fsSLO https://revision.studio/_revision/verso.mjs`; git ignores it).
+
+The installed apps (`native/`) load the lobby from craft.revision.site, but their offline package posts plays to `/_revision/call/submit_play` from its own files, so keep that entry, its parameters and `cors` working for builds already installed.
 
 Chunk meshing runs in Encantis. Edit `libs/mesh.ents`, then run `sh dev/mesh.sh` and commit the wasm: Revision has no build step. The script pins the Encantis version and refuses another.
 

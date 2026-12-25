@@ -1,0 +1,85 @@
+// Live games: a hosting page says so every 18 seconds, and a game is gone a
+// minute after the last. The lobby lists the account's own games, on every
+// device, and its friends' (revision says who they are), with the code to
+// join. Guest devices host and join as the account.
+
+newtype Instance(String) where s => s.len() == 24 && s.split("").all(c => "0123456789abcdef".contains(c)) else "Sign in again to host."
+newtype Room(String) where s => s.len() >= 4 && s.len() <= 8 && s.split("").all(c => "BCDFGHJKLMNPQRSTVWXZ23456789".contains(c)) else "Invalid room."
+newtype Kind(String) where k => k == "Playground" || k == "Guest" else "Unknown game."
+
+table Game key (owner, instance) {
+  owner: UserId
+  instance: String
+  slot: Int
+  code: String
+  kind: String
+  xr: Bool
+  device_name: String
+  seen: Time
+  index by_owner(owner, slot)
+  index by_seen(seen)
+}
+
+record LiveGame {
+  slot: Int
+  name: String
+  kind: String
+  xr: Bool
+  code: String
+  /// The device hosting it, for the account's own games only.
+  device: Option<String>
+}
+
+record Friend {
+  id: UserId
+  name: String
+  games: List<LiveGame>
+}
+
+record Lobby {
+  players: List<Player>
+  games: List<LiveGame>
+  friends: List<Friend>
+}
+
+fn games_of(owner: UserId, mine: Bool) -> List<LiveGame> {
+  Game.by_owner.where(g => g.owner == owner && g.seen > now - 1.minute).limit(20).map(g => LiveGame {
+    slot: g.slot,
+    name: Player[owner, g.slot].map(p => p.name).or("Explorer"),
+    kind: g.kind,
+    xr: g.xr,
+    code: g.code,
+    device: if mine { Some(g.device_name) } else { None }
+  })
+}
+
+/// The account's players and live games, and each friend's first player's name and live games.
+query lobby(user: User, friends: Friends) -> Lobby {
+  Lobby {
+    players: players_of(user.id),
+    games: games_of(user.id, true),
+    friends: friends.ids.limit(50).map(id => Friend {
+      id,
+      name: players_of(id).first().map(p => p.name).or("A friend"),
+      games: games_of(id, false)
+    })
+  }
+}
+
+/// A heartbeat from a page hosting a game as one of the account's players.
+action online(user: User, slot: Int, instance: Instance, code: Room, kind: Kind, xr: Bool) -> Result<Bool, Refused> {
+  if Player[user.id, slot].is_none() { return refuse("Choose a player on this account.") }
+  for old in Game.by_seen.where(g => g.seen <= now - 1.minute).limit(100) {
+    delete Game[old.owner, old.instance]
+  }
+  put Game {
+    owner: user.id, instance: instance.value, slot, code: code.value, kind: kind.value, xr,
+    device_name: user.device.name, seen: now
+  }
+  Ok(true)
+}
+
+/// The page stopped hosting.
+action offline(user: User, instance: String) -> Bool {
+  delete Game[user.id, instance]
+}

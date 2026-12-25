@@ -1,0 +1,106 @@
+// Craft's players: the people who share an account, each with a name and a
+// look. Revision keeps the account, its devices and its friends; Craft keeps
+// only the players. A guest device plays as the account: it may pick any of
+// its players and change one's name and look, but only a device signed in to
+// the account (an Account) adds players.
+
+newtype Name(String) where s => s.trim().len() >= 1 && s.trim().len() <= 18 && !s.contains("\u{0}") else "Pick a name of 1 to 18 characters."
+newtype Color(Int) where n => n >= 0 && n <= 23 else "Choose a color."
+newtype Hat(Int) where n => n >= 0 && n <= 8 else "Choose a style."
+newtype Pack(Int) where n => n >= 0 && n <= 5 else "Choose a style."
+newtype Outfit(Int) where n => n >= 0 && n <= 7 else "Choose a valid outfit."
+newtype Skin(Int) where n => n >= 0 && n <= 6 else "Choose a valid skin."
+newtype Hair(Int) where n => n >= 0 && n <= 8 else "Choose a valid hair."
+
+table Player key (owner, slot) {
+  owner: UserId
+  slot: Int
+  name: String
+  coat: Int
+  trim: Int
+  hat: Int
+  pack: Int
+  outfit: Int
+  skin: Int
+  hair: Int
+  dye: Int
+  index by_owner(owner, slot)
+}
+
+/// An account that has had its starting players, so they're never added twice.
+table Roster key owner { owner: UserId }
+
+record Look {
+  name: Name
+  coat: Color
+  trim: Color
+  hat: Hat
+  pack: Pack
+  outfit: Outfit
+  skin: Skin
+  hair: Hair
+  dye: Color
+}
+
+/// Who's playing here: the account, whether this is a guest device, and its players.
+record Players {
+  owner: UserId
+  guest: Bool
+  device: String
+  players: List<Player>
+}
+
+fn players_of(owner: UserId) -> List<Player> {
+  Player.by_owner.where(p => p.owner == owner).limit(40)
+}
+
+fn players(user: User) -> Players {
+  Players { owner: user.id, guest: user.device.kind == Guest, device: user.device.name, players: players_of(user.id) }
+}
+
+fn starter(owner: UserId, slot: Int, name: String, coat: Int, hat: Int, pack: Int) {
+  insert Player { owner, slot, name, coat, trim: if slot == 3 { 7 } else { 3 }, hat, pack, outfit: 0, skin: 0, hair: 0, dye: 20 }
+}
+
+/// Says who's playing, and gives an account that's new to Craft its three
+/// starting players. Any device of the account may: they're the game's own.
+action hello(user: User) -> Players {
+  if Roster[user.id].is_none() {
+    put Roster { owner: user.id }
+    if players_of(user.id).count() == 0 {
+      starter(user.id, 1, "Pip", 0, 2, 0)
+      starter(user.id, 2, "Sol", 2, 1, 1)
+      starter(user.id, 3, "Kit", 1, 0, 0)
+    }
+  }
+  players(user)
+}
+
+query roster(user: User) -> Players { players(user) }
+
+fn name_taken(owner: UserId, slot: Int, name: String) -> Bool {
+  players_of(owner).any(p => p.slot != slot && p.name.lower() == name.lower())
+}
+
+fn keep(owner: UserId, slot: Int, look: Look) -> Player {
+  put Player {
+    owner, slot, name: look.name.value.trim(),
+    coat: look.coat.value, trim: look.trim.value, hat: look.hat.value, pack: look.pack.value,
+    outfit: look.outfit.value, skin: look.skin.value, hair: look.hair.value, dye: look.dye.value
+  }
+}
+
+/// Changes one of the account's players: its name and look. A guest device may.
+action customize(user: User, slot: Int, look: Look) -> Result<Player, Refused> {
+  if Player[user.id, slot].is_none() { return refuse("Choose a player on this account.") }
+  if name_taken(user.id, slot, look.name.value.trim()) { return refuse("Choose a different name for each player.") }
+  Ok(keep(user.id, slot, look))
+}
+
+/// Adds a player to the account: on a device signed in to it, never a guest.
+action add_player(account: Account, look: Look) -> Result<Player, Refused> {
+  let mine = players_of(account.id)
+  if mine.count() >= 32 { return refuse("This account already has 32 players.") }
+  if name_taken(account.id, 0, look.name.value.trim()) { return refuse("Choose a different name for each player.") }
+  Ok(keep(account.id, mine.last().map(p => p.slot).or(0) + 1, look))
+}

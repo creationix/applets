@@ -5,3 +5,4 @@ node_modules/
 .vercel
 
 agent.mjs
+verso.mjs

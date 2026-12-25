@@ -18,8 +18,7 @@
     <header>
       <h1><svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true"><path fill="#abf3a6" d="M18 0 36 10 18 20 0 10Z"/><path fill="#46c795" d="M0 10 18 20V40L0 30Z"/><path fill="#23977f" d="M36 10 18 20V40L36 30Z"/></svg>Craft</h1>
       <div class="accounts">
-        <button id="manage-devices" hidden>Devices</button>
-        <button id="link-device" hidden>Sign in with code</button>
+        <button id="link-device" hidden>Sign in with a phone</button>
         <button id="account" disabled>Sign in</button>
       </div>
     </header>
@@ -53,7 +52,7 @@
       </div>
     </section>
     <a id="players" hidden href="/app/">Leave world</a>
-    <p id="account-note">Sign in with Revision to find your games and pair with friends.</p>
+    <p id="account-note">Sign in with Revision to find your games and your friends’.</p>
     <p id="share-note"><span id="share-words"></span> <button id="share-play" type="button" aria-pressed="false">Share play data</button> <a href="/privacy">Privacy</a></p>
     <div id="notice" role="status"></div>
     <section class="card" id="replies" hidden>
@@ -78,34 +77,6 @@
     <div class="bar"><h2 id="feedback-title">Send feedback</h2><button type="button" data-close>Close</button></div>
     <div id="feedback"></div>
     <small><a href="/privacy">Privacy</a> · Want to write to Tim? <a href="https://testers.revision.site/">Join his testers</a></small>
-  </dialog>
-  <dialog id="devices" aria-labelledby="device-title">
-    <div class="bar"><h2 id="device-title">Sign in with code</h2><button type="button" data-close>Close</button></div>
-    <section id="issue-code" hidden>
-      <p>Only enter this on your own device. A guest can rename and edit your Craft characters, see devices and friends’ games, and play as you for 30 days.</p>
-      <output id="login-code"></output>
-      <p>On the other device, open Craft’s online lobby and choose <b>Sign in with code</b>. The code works once and expires in five minutes.</p>
-      <button id="renew-code">New code</button>
-    </section>
-    <section id="device-list" hidden>
-      <p id="permissions"></p>
-      <div id="registered"></div>
-      <button id="revoke">Sign out all guest devices</button>
-    </section>
-    <form id="redeem" hidden>
-      <p>On a signed-in phone or laptop, go to <b>craft.revision.site/app/</b> and select <b>Create login code</b>. Use your own account only.</p>
-      <div class="join">
-        <input id="device-code" aria-label="Login code" placeholder="12-character login code" autocomplete="off" maxlength="16" required>
-      </div>
-      <label>Device name (optional)
-        <input id="device-label" maxlength="32" autocomplete="off">
-      </label>
-      <div class="join">
-        <button class="primary">Sign in</button>
-      </div>
-      <p>Stay signed in to Craft on this device for 30 days. Worlds and inventory stay on each device.</p>
-    </form>
-    <p role="status"></p>
   </dialog>
   <dialog id="party" aria-labelledby="party-title">
     <div class="bar"><h2 id="party-title">Who’s playing?</h2><button data-close>Done</button></div>
@@ -150,16 +121,10 @@
     </form>
   </dialog>
   <dialog id="friend-panel" aria-labelledby="friend-title">
-    <div class="bar"><h2 id="friend-title">Friends</h2><button data-close>Done</button></div>
-    <p>Pair once to share games across both accounts, including every player profile. Only share your friend code with people you trust.</p>
-    <button id="generate">Create friend code</button>
-    <output id="invite"></output>
-    <form id="pair" class="join">
-      <input aria-label="Friend code" placeholder="Friend code" required maxlength="16" autocomplete="off">
-      <button class="primary">Pair</button>
-    </form>
-    <p role="status"></p>
+    <div class="bar"><h2 id="friend-title">Friends and devices</h2><button data-close>Done</button></div>
     <div id="people"></div>
+    <p id="studio-note">Revision keeps your friends and devices for all of Tim’s games. Add a friend by showing your code under Friends, or scanning theirs. To add a TV or tablet, choose Sign in with a phone on it.</p>
+    <div class="row" id="studio-links"></div>
   </dialog>
   <script src="/fly/menu-pad.js"></script>
   <script src="/fly/tv.js"></script>

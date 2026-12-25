@@ -28,9 +28,16 @@ export function appearance (data) {
   return result
 }
 
-export async function action (name, params) {
-  const { sql } = await import('/_revision/sql.js')
-  return sql(name,params)
+// Calls one of Craft's Verso entries (_server/*.ver). A refusal, or a guest
+// device asking for what only a full one may do, throws an Error with
+// refused set and words to show. Signed out, its status is 401.
+export async function call (name, args) {
+  const answer = await (await import('/_revision/server.js'))[name](args).catch(error => {
+    error.refused = error.status===400 || error.status===403
+    throw error
+  })
+  if (answer?.err) throw Object.assign(new Error(answer.err.message),{refused:true})
+  return answer?.ok ?? answer
 }
 
 // Pin a player in this tab. A new tab starts on this device's last choice.
@@ -98,13 +105,15 @@ export async function identity () {
     try { previous = sessionStorage.getItem('craft.departed') } catch {}
     if (previous) {
       try {
-        await action('offline',{instance:previous})
+        await call('offline',{instance:previous})
         sessionStorage.removeItem('craft.departed')
       } catch {}
     }
-    const profiles = await action('profile')
+    let roster
+    try { roster = await call('hello') } catch (error) { if (error.status!==401) throw error }
+    const profiles = roster?.players || []
     if (profiles.length) {
-      const owner = profiles[0].owner
+      const owner = roster.owner
       const key = 'craft.active.'+owner
       let selected
       try { selected = Number(sessionStorage.getItem(key) || localStorage.getItem(key)) } catch {}
@@ -115,7 +124,7 @@ export async function identity () {
         if (!previousPlayer && profiles.length===1) localStorage.setItem(key,String(row.slot))
       } catch {}
       rememberPlayer(owner,row.slot,row)
-      return { owner, linked:!!row.linked, slot:row.slot, look:appearance(row),
+      return { owner, guest:roster.guest, slot:row.slot, look:appearance(row),
         choices:!previousPlayer && profiles.length>1 ? profiles : null }
     }
     try { localStorage.removeItem('craft.offline-owner') } catch {}
@@ -141,7 +150,7 @@ export function advertise (account, room, kind, xr) {
   let timer, stopped = false, online = true, owner, slot
   async function beat () {
     if (stopped || !online || !owner) return
-    try { await action('online',{owner,slot,instance,code:room.code,kind,xr:Number(xr)}) } catch {}
+    try { await call('online',{slot,instance,code:room.code,kind,xr:!!xr}) } catch {}
   }
   function close () {
     if (stopped) return
@@ -150,7 +159,7 @@ export function advertise (account, room, kind, xr) {
     window.removeEventListener('pagehide',close)
     if (!owner) return
     try { sessionStorage.setItem('craft.departed',instance) } catch {}
-    fetch('/_revision/sql/offline',{method:'POST',keepalive:true,
+    fetch('/_revision/call/offline',{method:'POST',keepalive:true,
       headers:{'content-type':'application/json'},body:JSON.stringify({instance})}).then(r=>{
       if (r.ok && sessionStorage.getItem('craft.departed')===instance) sessionStorage.removeItem('craft.departed')
     }).catch(()=>{})

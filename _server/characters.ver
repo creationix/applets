@@ -1,0 +1,53 @@
+// A player's character in a world someone else hosts: position, health and
+// pack, so it carries on from another device. Only the latest session may
+// save it: resuming takes it over with a new generation, and a save from an
+// older generation, or an older sequence of this one, changes nothing.
+
+newtype World(String) where s => s.len() >= 1 && s.len() <= 128 else "Invalid world."
+
+table CharacterSave key (owner, slot, world) {
+  owner: UserId
+  slot: Int
+  world: String
+  generation: Int
+  sequence: Int
+  snapshot: Option<String>
+}
+
+record Resumed { generation: Int, snapshot: Option<String> }
+record Saved { generation: Int, sequence: Int }
+
+fn playing(user: User, slot: Int) -> Bool { Player[user.id, slot].is_some() }
+
+/// Verso can't read part of a JSON document yet, so this checks its outline:
+/// an object of at most 32 KB with feet and a pack of items and equipment.
+fn save_shape(snapshot: String) -> Bool {
+  snapshot.len() <= 32768 && snapshot.starts_with("{") && snapshot.ends_with("}") &&
+    snapshot.contains("\"feet\":[") && snapshot.contains("\"items\":[") && snapshot.contains("\"equipped\":[")
+}
+
+/// Takes the character over in this world for this session, and gives its last save.
+action resume_character(user: User, slot: Int, world: World) -> Result<Resumed, Refused> {
+  if !playing(user, slot) { return refuse("Choose a player on your account.") }
+  let before = CharacterSave[user.id, slot, world.value]
+  let generation = before.map(c => c.generation + 1).or(1)
+  let snapshot = before.and_then(c => c.snapshot)
+  put CharacterSave { owner: user.id, slot, world: world.value, generation, sequence: 0, snapshot }
+  Ok(Resumed { generation, snapshot })
+}
+
+/// Saves the character, unless another session has taken it over since.
+action save_character(user: User, slot: Int, world: World, generation: Int, sequence: Int, snapshot: String) -> Result<Saved, Refused> {
+  if !playing(user, slot) { return refuse("Choose a player on your account.") }
+  if sequence < 1 { return refuse("Invalid checkpoint.") }
+  if !save_shape(snapshot) { return refuse("Invalid character save.") }
+  let Some(row) = CharacterSave[user.id, slot, world.value] else { return Ok(Saved { generation: 0, sequence: 0 }) }
+  if row.generation != generation || row.sequence >= sequence { return Ok(Saved { generation: row.generation, sequence: row.sequence }) }
+  update CharacterSave[user.id, slot, world.value] { snapshot: Some(snapshot), sequence }
+  Ok(Saved { generation, sequence })
+}
+
+/// A character's last save, without taking it over: for checking a save by hand.
+query character(user: User, slot: Int, world: World) -> Option<CharacterSave> {
+  CharacterSave[user.id, slot, world.value]
+}

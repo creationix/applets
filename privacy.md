@@ -39,14 +39,14 @@ server so they work on your other devices:
 
 - an account number from Revision, which runs the sign-in
 - your players' names and looks
-- the names of your linked devices, and when each was last used
-- which accounts you paired with as friends
 - your character and pack in worlds that other people host
-- the code of a game you are hosting or playing, which other people stop
-  seeing about a minute after it ends
+- the code of a game you are hosting or playing, and the name of the device
+  hosting it, which only your own devices see. Other people stop seeing the
+  game about a minute after it ends
 
-These have no time limit. You can remove friends and linked devices in the
-game lobby.
+These have no time limit. Revision keeps your devices and friends, for all
+of Tim's games: you can remove them at app.revision.studio. Craft only asks
+Revision which of your friends play Craft too, to show them your games.
 
 When you play together, the other players see your player's name, look,
 position and what you do. Use a nickname. Anyone with a game's code can join

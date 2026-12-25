@@ -3,7 +3,7 @@ import { sharing, hosted } from './sharing.js'
 // A short summary of each session, sent to Tim to fix and balance the game:
 // where the story stalls, how fights and deaths go, how fast it ran and
 // what broke. It holds no name, account or typed text, and nothing leaves
-// unless sharing is on when it's sent. See _sql/actions/submit-play.sql.
+// unless sharing is on when it's sent. See _server/plays.ver.
 const home = 'https://craft.revision.site'
 const limit = 12000
 const round = n => Math.round(n*10)/10
@@ -132,7 +132,7 @@ export function playLog (game) {
     if (log.length>limit) return
     sent = clock
     const build = (globalThis.document?.querySelector('meta[name="version"]')?.content || 'unknown').slice(0,64)
-    const request = [(hosted() ? '' : home)+'/_revision/sql/submit-play',{
+    const request = [(hosted() ? '' : home)+'/_revision/call/submit_play',{
       method:'POST', keepalive:true, credentials:hosted() ? 'same-origin' : 'omit',
       headers:{'content-type':'application/json'}, body:JSON.stringify({id,build,channel:sharing.channel,log})
     }]

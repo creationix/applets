@@ -24,18 +24,16 @@
     const value = dialog.querySelector('output')
     value.textContent = input.value
     const room = input.name==='coop' && document.body.classList.contains('tv')
-    const login = input.id === 'device-code'
-    if (login) dialog.classList.add('code-keys')
     if (room) dialog.querySelector('section').style.gridTemplateColumns = 'repeat(6,1fr)'
-    dialog.columns = room ? 6 : login ? 4 : 8
-    const keys = room ? [...'BCDFGHJKLMNPQRSTVWXZ23456789','⌫','Done'] : login ? [...'0123456789ABCDEF','⌫','Done'] : [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789','Space','-','⌫','Done']
+    dialog.columns = room ? 6 : 8
+    const keys = room ? [...'BCDFGHJKLMNPQRSTVWXZ23456789','⌫','Done'] : [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789','Space','-','⌫','Done']
     function type (key) {
       if (key === 'Done') {
         input.value = value.textContent
         input.dispatchEvent(new Event('input',{bubbles:true}))
         dialog.close()
       } else if (key === '⌫') value.textContent = value.textContent.slice(0,-1)
-      else if (value.textContent.length < (login ? 12 : input.maxLength)) value.textContent += key === 'Space' ? ' ' : key
+      else if (value.textContent.length < input.maxLength) value.textContent += key === 'Space' ? ' ' : key
     }
     for (const key of keys) {
       const button = document.createElement('button')
