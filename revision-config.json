@@ -1,5 +1,8 @@
 {
-  "server": "verso",
+  "server": {
+    "language": "verso",
+    "breaks": ["hello answers nothing for a signed-out visitor, where it gave a 401"]
+  },
   "guests": true,
   "exclude": [
     "native",
