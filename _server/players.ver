@@ -64,7 +64,9 @@ fn starter(owner: UserId, slot: Int, name: String, coat: Int, hat: Int, pack: In
 
 /// Says who's playing, and gives an account that's new to Craft its three
 /// starting players. Any device of the account may: they're the game's own.
-action hello(user: User) -> Players {
+/// Signed out, nobody is, and the page plays with its own guest players.
+action hello(user: Option<User>) -> Option<Players> {
+  let Some(user) = user else { return None }
   if Roster[user.id].is_none() {
     put Roster { owner: user.id }
     if players_of(user.id).count() == 0 {
@@ -73,7 +75,7 @@ action hello(user: User) -> Players {
       starter(user.id, 3, "Kit", 1, 0, 0)
     }
   }
-  players(user)
+  Some(players(user))
 }
 
 query roster(user: User) -> Players { players(user) }

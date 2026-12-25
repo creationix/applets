@@ -37,11 +37,13 @@ test('signing in is needed for everything but plays', () => {
   const { app } = world()
   const nobody = app.as({})
   for (const [name, args] of [
-    ['hello', {}], ['roster', {}], ['lobby', {}],
+    ['roster', {}], ['lobby', {}],
     ['customize', { slot: 1, look: look('X') }], ['add_player', { look: look('X') }],
     ['online', { slot: 1, instance: 'a'.repeat(24), code: 'BCDF', kind: 'Playground', xr: false }],
     ['resume_character', { slot: 1, world: 'w' }],
   ]) fails(() => nobody.call(name, args), /401|sign/i)
+  // The lobby asks who's playing before it knows: signed out, nobody is.
+  assert.equal(nobody.call('hello'), null)
 })
 
 test('a guest device plays and dresses its players, but only a full device adds one', () => {

@@ -109,8 +109,7 @@ export async function identity () {
         sessionStorage.removeItem('craft.departed')
       } catch {}
     }
-    let roster
-    try { roster = await call('hello') } catch (error) { if (error.status!==401) throw error }
+    const roster = await call('hello')
     const profiles = roster?.players || []
     if (profiles.length) {
       const owner = roster.owner
