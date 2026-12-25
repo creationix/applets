@@ -36,6 +36,11 @@
         decide(WKNavigationActionPolicyAllow);
         return;
     }
+    // Revision's own pages sign an iPad in, with a code a signed-in phone approves.
+    if ([url.scheme isEqualToString:@"https"] && [url.host isEqualToString:@"app.revision.studio"] && !url.port) {
+        decide(WKNavigationActionPolicyAllow);
+        return;
+    }
     if ([url.scheme isEqualToString:@"https"] && [url.host isEqualToString:@"craft.revision.site"] && !url.port) {
         if ([url.path isEqualToString:@"/ipad-menu"]) {
             decide(WKNavigationActionPolicyCancel);

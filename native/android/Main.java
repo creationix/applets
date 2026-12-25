@@ -76,7 +76,8 @@ public final class Main extends Activity {
         if (url.startsWith(ROOT)) return web.getUrl()==null || !web.getUrl().startsWith(ROOT);
         if (!"https".equals(uri.getScheme()) || uri.getPort()!=-1) return true;
         String host = uri.getHost();
-        if ("craft.revision.site".equals(host)) return false;
+        // Revision's own pages sign a TV or phone in, with a code a signed-in phone approves.
+        if ("craft.revision.site".equals(host) || "app.revision.studio".equals(host)) return false;
         android.widget.Toast.makeText(Main.this,"This link is unavailable in Craft",0).show();
         return true;
       }
